@@ -54,8 +54,6 @@
   @container classes (min-width: 24em) {
     .theme-article-infobox .theme-article-classes:not(:has(dd > :nth-child(2))) > div:not(:only-child) {
       flex: 1 1 0;
-      text-align: center;
-      & dd { justify-content: center; }
     }
   }
 }

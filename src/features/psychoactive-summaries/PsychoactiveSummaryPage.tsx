@@ -10,7 +10,8 @@ import {
   resolveArtistCreditLink,
   type ArtistCreditLinks,
 } from "@/features/effects/vcode/artistCreditLinks";
-import { t } from "@/i18n/server";
+import { getRequestLocale, t } from "@/i18n/server";
+import { curlyQuotes, unbrokenCompounds } from "@/utils/proseTypography";
 import { slugify } from "@/utils/slug";
 import type { PublicEffectSummary } from "@server/data/publicData";
 
@@ -30,6 +31,8 @@ interface PsychoactiveSummaryPageProps {
   artistCreditLinks?: ArtistCreditLinks;
 }
 
+const proofread = (html: string) => unbrokenCompounds(getRequestLocale() === "en" ? curlyQuotes(html) : html);
+
 export function PsychoactiveSummaryPage({
   definition,
   sections,
@@ -43,7 +46,7 @@ export function PsychoactiveSummaryPage({
 
   return (
     <PublicContentShell width="standard" focusTarget>
-      <PageHeader title={t(definition.title)} icon={definition.icon} />
+      <PageHeader title={t(definition.title)} icon={definition.icon} mobileTitleLayout="wrap" />
 
       <div className="mx-auto max-w-4xl space-y-10">
         <section className="flow-root">
@@ -69,7 +72,7 @@ export function PsychoactiveSummaryPage({
                 className={
                   paragraph.italic ? "theme-text-muted italic" : undefined
                 }
-                dangerouslySetInnerHTML={{ __html: t(paragraph.html) }}
+                dangerouslySetInnerHTML={{ __html: proofread(t(paragraph.html)) }}
               />
             ))}
           </div>
@@ -87,7 +90,7 @@ export function PsychoactiveSummaryPage({
           >
             <p
               className="theme-accent-emphasis-scope theme-text-muted max-w-[72ch] text-base leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: t(section.definitionHtml) }}
+              dangerouslySetInnerHTML={{ __html: proofread(t(section.definitionHtml)) }}
             />
 
             {section.effects.length > 0 ? (

@@ -13,7 +13,7 @@ interface BlogPostPageProps {
 export function BlogPostPage({ post }: BlogPostPageProps) {
   return (
     <PublicContentShell width="narrow" focusTarget>
-      <PageHeader align="left" className="mb-0" title={post.title} icon={icons.notebookText} />
+      <PageHeader align="left" className="mb-0" title={post.title} titleClassName="type-item-title sm:max-w-none" mobileTitleLayout="wrap" icon={icons.notebookText} />
 
       {post.dateLabel || post.author ? (
         <p className="theme-text-faint mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">

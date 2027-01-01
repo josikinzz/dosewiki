@@ -8,7 +8,8 @@ function isReference(node: string | VCodeNode): node is VCodeNode {
 
 /**
  * Joins consecutive `[ref]` nodes into one run so they render inside a single
- * superscript. Whitespace between two markers is dropped, as in "[1][2]".
+ * superscript. Whitespace between two markers is dropped, as in "[1][2]", and
+ * so is the space before a marker, so it stays with the words it supports.
  */
 export function groupAdjacentReferences(
   children: readonly (string | VCodeNode)[],
@@ -31,6 +32,9 @@ export function groupAdjacentReferences(
   for (const child of children) {
     if (isReference(child)) {
       trailingSpace = [];
+      const before = grouped.length - 1;
+      const text = grouped[before];
+      if (run.length === 0 && typeof text === "string") grouped[before] = text.trimEnd();
       run.push(child);
     } else if (run.length > 0 && typeof child === "string" && child.trim() === "") {
       trailingSpace.push(child);

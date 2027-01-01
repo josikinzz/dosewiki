@@ -24,7 +24,7 @@ export default async function SearchIndexPage({ searchParams }: SearchIndexPageP
     : [];
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <LiveSearchResultsPage initialQuery={query} initialResults={initialResults} />
     </Suspense>
   );

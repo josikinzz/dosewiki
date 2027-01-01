@@ -37,6 +37,14 @@ function uniqueCitationIds(text: string | null | undefined): string[] {
   return ids;
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "agonist" with "partial" reads "partial agonist"; a longer qualifier follows in brackets. */
+function describeAction(activity?: string, qualifier?: string) {
+  if (!activity || !qualifier) return activity;
+  return /\s/.test(qualifier) ? `${activity} (${qualifier})` : `${qualifier} ${activity}`;
+}
+
 interface PharmacologySectionProps {
   article: SubstanceArticle;
   onSelectMechanism?: (slug: string, qualifier?: string) => void;
@@ -97,13 +105,26 @@ export const PharmacologySection = memo(function PharmacologySection({
       const mechanismLink =
         tag && base ? getMechanismPath(base, qualifier) : undefined;
       const { site, activity } = splitMechanismActivity(base);
+      const action = describeAction(activity, qualifier);
+      const efficacy = stripCitationTokens(entry.efficacy ?? "").trim();
+      const affinity = stripCitationTokens(entry.affinity ?? "").trim();
+      // An efficacy such as "Partial agonist" restates the action in the tag.
+      const restated = [activity, action].some(
+        (words) => words?.toLowerCase() === efficacy.toLowerCase(),
+      );
+      const extended =
+        !restated && action && efficacy.toLowerCase().startsWith(action.toLowerCase());
+      const shownAction = extended ? efficacy : action;
+      const target = site.replace(/ receptor$/i, "");
       return {
-        site,
-        activity: activity ?? "",
-        qualifier,
+        site: qualifier && !activity ? `${target} (${qualifier})` : target,
+        action: shownAction ? capitalize(shownAction) : undefined,
         mechanismLink,
-        affinity: stripCitationTokens(entry.affinity ?? ""),
-        efficacy: stripCitationTokens(entry.efficacy ?? ""),
+        efficacy: restated || extended ? "" : action ? efficacy : capitalize(efficacy),
+        affinity:
+          action || efficacy
+            ? affinity.replace(/^(?:very|high|moderate|low|weak)\b/i, (word) => word.toLowerCase())
+            : affinity,
       };
     },
   );

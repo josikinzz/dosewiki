@@ -9,6 +9,13 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Diagrams are measured as they render; even a 0.01ms transition makes
+     their labels report the wrong size. */
+  svg,
+  svg * {
+    transition-property: none !important;
+  }
 }
 
 html[data-appearance-transition-lock] *,

@@ -1,6 +1,7 @@
 import { SmartLink } from "@/components/common/SmartLink";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
+import { proseLinkClassName } from "@/components/common/ProseLink";
 import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -161,31 +162,29 @@ export function ArticleStubBannerViewMarkup({
   className,
   t,
 }: ArticleStubBannerViewProps & { t: Translate }) {
+  const [before, after] = t("This article is a stub. Missing: {{sections}}.").split("{{sections}}");
   return (
     <div
       role="status"
       className={cn(
-        "theme-article-stub-banner flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border px-4 py-2.5",
+        "theme-article-stub-banner flex items-start gap-3 rounded-card border px-4 py-2.5",
         className,
       )}
       title={buildArticleStubCopy(t, verdict, ARTICLE_GAP_ORDER.length)}
     >
-      <Icon icon={STUB_ICON} size={24} className="theme-icon-accent shrink-0" />
-      <span className="theme-text-primary text-sm font-semibold">
-        {t("This article is a stub")}
-      </span>
-      <span className="theme-text-faint text-xs">{t("missing:")}</span>
-      <span className="flex flex-wrap gap-1.5">
-        {missing.map((key) => (
-          <Badge
-            key={key}
-            variant="outline"
-            className="text-2xs normal-case tracking-normal"
-          >
-            {t(ARTICLE_GAP_POLICIES[key].label)}
-          </Badge>
+      <Icon icon={STUB_ICON} size={20} className="theme-icon-accent shrink-0" />
+      <p className="theme-text-secondary min-w-0 text-sm leading-5 text-pretty">
+        {before}
+        {missing.map((key, index) => (
+          <Fragment key={key}>
+            {index > 0 ? ", " : null}
+            <a href={`#${ARTICLE_GAP_POLICIES[key].id}`} className={proseLinkClassName}>
+              {t(ARTICLE_GAP_POLICIES[key].label)}
+            </a>
+          </Fragment>
         ))}
-      </span>
+        {after}
+      </p>
     </div>
   );
 }

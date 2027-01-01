@@ -1,7 +1,8 @@
 import { SmartLink } from "@/components/common/SmartLink";
-import { memo, type ReactNode } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { useT, useUiLocale } from "@/i18n/client";
 import { Icon } from "@/components/common/Icon";
+import { isolateFact } from "@/components/i18n/bidi";
 import { PublicPill } from "@/components/common/PublicTokens";
 import {
   interactiveSurfaceVariants,
@@ -13,10 +14,14 @@ import type {
   TripReportSubstance,
 } from "@/types/tripReport";
 import { cn } from "@/lib/utils";
+import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
+import { formatDoseText, formatRouteText } from "@/utils/factFormat";
 import { substanceIconName } from "@/utils/josieIcons";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorLink } from "./AuthorLink";
+import { FeaturedStar } from "./FeaturedStar";
+import { isReportTitle } from "../domain/tripReportIndex";
 
 export type TripReportCardDensity = "full" | "compact";
 export type TripReportCardSurfaceTone = "default" | "dense";
@@ -59,6 +64,8 @@ export interface TripReportCardProps {
   href?: string;
   onClick?: () => void;
   report: TripReportCardSource;
+  /** False where every card is by the same person, such as a profile. */
+  showAuthor?: boolean;
   showFeatured?: boolean;
   showSubstances?: boolean;
   surfaceTone?: TripReportCardSurfaceTone;
@@ -70,6 +77,7 @@ export const TripReportCard = memo(function TripReportCard({
   href,
   onClick,
   report,
+  showAuthor = true,
   showFeatured = true,
   showSubstances = true,
   surfaceTone = "default",
@@ -89,6 +97,7 @@ export const TripReportCard = memo(function TripReportCard({
         disableNestedLinks={disableNestedLinks}
         showFeatured={showFeatured}
         showSubstances={showSubstances}
+        showAuthor={showAuthor}
         surfaceTone={surfaceTone}
       />
     );
@@ -151,28 +160,33 @@ function FullTripReportCardContent({
   report,
   showFeatured,
   showSubstances,
+  showAuthor,
   surfaceTone,
 }: {
   disableNestedLinks: boolean;
   report: TripReportCardProjection;
   showFeatured: boolean;
   showSubstances: boolean;
+  showAuthor: boolean;
   surfaceTone: TripReportCardSurfaceTone;
 }) {
   return (
     <>
-      <div className="hidden shrink-0 overflow-hidden rounded-full ring-1 ring-[color:color-mix(in_srgb,var(--theme-accent)_15%,transparent)] sm:block">
-        <AuthorAvatar
-          authorName={report.authorName}
-          avatarUrl={report.authorAvatarUrl}
-          size={40}
-        />
-      </div>
+      {showAuthor ? (
+        <div className="hidden shrink-0 overflow-hidden rounded-full ring-1 ring-[color:color-mix(in_srgb,var(--theme-accent)_15%,transparent)] sm:block">
+          <AuthorAvatar
+            authorName={report.authorName}
+            avatarUrl={report.authorAvatarUrl}
+            size={40}
+          />
+        </div>
+      ) : null}
 
       <TripReportCardTitleBlock
         report={report}
         disableNestedLinks={disableNestedLinks}
         featuredBadge={showFeatured && report.featured ? <FeaturedReportBadge /> : null}
+        showAuthor={showAuthor}
       />
 
       {showSubstances ? (
@@ -211,11 +225,7 @@ function CompactTripReportCardContent({
       />
 
       {showFeatured && report.featured ? (
-        <Icon
-          icon="lucide:star"
-          size={20}
-          className="theme-icon-accent flex-shrink-0 self-center fill-current"
-        />
+        <FeaturedStar size={20} className="theme-icon-accent shrink-0 self-center" />
       ) : null}
     </>
   );
@@ -226,16 +236,33 @@ function TripReportCardTitleBlock({
   disableNestedLinks,
   featuredBadge = null,
   report,
+  showAuthor = true,
 }: {
   compact?: boolean;
   disableNestedLinks: boolean;
   featuredBadge?: ReactNode;
+  showAuthor?: boolean;
   report: TripReportCardProjection;
 }) {
   const t = useT();
   const locale = useUiLocale();
   const dateLabel = formatTripDateLabel(report.tripDate, locale, t);
-  const byLabel = t("by");
+  const author = (
+    <AuthorLink
+      authorName={report.authorName}
+      profileKey={report.authorProfileKey}
+      className="theme-report-author-link"
+      disableLink={disableNestedLinks}
+    />
+  );
+  const compactParts = [
+    report.substances
+      .filter(({ name }) => !isReportTitle(report.title, name))
+      .map(({ name }) => t(substanceNameMessageId(name)))
+      .join(" + "),
+    dateLabel ? <span className="whitespace-nowrap">{dateLabel}</span> : null,
+    author,
+  ].filter(Boolean);
 
   return (
     <div className="min-w-0 flex-1">
@@ -252,33 +279,23 @@ function TripReportCardTitleBlock({
         </h3>
         {featuredBadge}
       </div>
-      <div
-        className={cn(
-          compact
-            ? "theme-report-metadata-text mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-            : "theme-report-metadata-text mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm",
-        )}
-      >
-        {dateLabel ? (
-          compact ? (
-            <span className="flex items-center gap-1">
-              <Icon icon="lucide:calendar" size={14} />
-              {dateLabel}
+      {compact ? (
+        <p className="theme-report-metadata-text mt-1 text-xs">
+          {compactParts.map((part, index) => (
+            <Fragment key={index}>{index > 0 && " \u00b7\u00a0"}{isolateFact(locale, part)}</Fragment>
+          ))}
+        </p>
+      ) : (
+        <div className="theme-report-metadata-text mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          {dateLabel ? <span>{isolateFact(locale, dateLabel)}</span> : null}
+          {showAuthor ? (
+            <span className="flex items-center gap-1 italic">
+              <span>{t("by")}</span>
+              {author}
             </span>
-          ) : (
-            <span>{dateLabel}</span>
-          )
-        ) : null}
-        <span className={compact ? "flex items-center gap-1" : "flex items-center gap-1 italic"}>
-          {compact ? <Icon icon="lucide:user" size={14} /> : <span>{byLabel}</span>}
-          <AuthorLink
-            authorName={report.authorName}
-            profileKey={report.authorProfileKey}
-            className="theme-report-author-link"
-            disableLink={disableNestedLinks}
-          />
-        </span>
-      </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
@@ -291,6 +308,7 @@ function TripReportSubstanceList({
   substances: TripReportSubstance[];
 }) {
   const isDense = surfaceTone === "dense";
+  const locale = useUiLocale();
 
   return (
     <div
@@ -301,33 +319,36 @@ function TripReportSubstanceList({
           : "gap-2 sm:before:bg-gradient-to-b sm:before:from-transparent sm:before:via-[color:color-mix(in_srgb,var(--theme-accent)_20%,transparent)] sm:before:to-transparent",
       )}
     >
-      {substances.map((substance, index) => (
-        <div
-          key={`${substance.name}-${index}`}
-          className={
-            isDense
-              ? "px-0 py-0.5"
-              : "theme-name-chip rounded-card p-3 ring-1"
-          }
-        >
-          <span className="flex min-w-0 items-start gap-1.5">
-            <Icon
-              icon={substanceIconName(substance.name) ?? "lucide:beaker"}
-              size={16}
-              className="theme-icon-accent mt-[0.15em] shrink-0"
-              aria-hidden
-            />
-            <span className="theme-report-substance-text min-w-0 text-sm font-medium tracking-wide [overflow-wrap:anywhere]">
-              {substance.name}
+      {substances.map((substance, index) => {
+        const intake = [formatDoseText(substance.dose), formatRouteText(substance.roa)].filter(Boolean).join(", ");
+        return (
+          <div
+            key={`${substance.name}-${index}`}
+            className={
+              isDense
+                ? "px-0 py-0.5"
+                : "theme-name-chip rounded-card p-3 ring-1"
+            }
+          >
+            <span className="flex min-w-0 items-start gap-1.5">
+              <Icon
+                icon={substanceIconName(substance.name) ?? "lucide:beaker"}
+                size={16}
+                className="theme-icon-accent mt-[0.15em] shrink-0"
+                aria-hidden
+              />
+              <span className="theme-report-substance-text min-w-0 text-sm font-medium tracking-wide [overflow-wrap:anywhere]">
+                {substance.name}
+              </span>
             </span>
-          </span>
-          {(substance.dose || substance.roa) ? (
-            <span className="theme-text-faint mt-1 block ps-[calc(15px+0.375rem)] text-xs">
-              {[substance.dose, substance.roa].filter(Boolean).join(" ")}
-            </span>
-          ) : null}
-        </div>
-      ))}
+            {intake ? (
+              <span className="theme-text-faint mt-1 block ps-[calc(15px+0.375rem)] text-xs">
+                {isolateFact(locale, intake)}
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

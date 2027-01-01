@@ -45,16 +45,19 @@
 }
 
 .list dt > button > span:last-child {
-  @apply mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full border border-dose-accent/35 bg-dose-accent/10 px-2.5 text-dose-accent-strong transition-colors;
-  font-size: var(--type-size-chip-label);
+  @apply mt-0.5 inline-flex min-h-6 items-center gap-1.5 py-1 rounded-full border border-dose-accent/35 bg-dose-accent/10 px-2.5 text-dose-accent-strong transition-colors;
+  font-size: var(--type-size-caption);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: var(--type-tracking-label);
-  text-transform: uppercase;
 }
 
 .list dt > button:hover > span:last-child {
   @apply border-dose-accent-strong bg-dose-accent/20;
+}
+
+/* Matches the term's own padding, so a term and its definition share a line. */
+.list dd {
+  @apply sm:pt-1.5;
 }
 
 .list dd > * + * {

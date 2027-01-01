@@ -59,8 +59,8 @@ describe("DosageDurationSection route tabs", () => {
     const label = screen.getByText("Insufflated").closest(".theme-route-label");
     expect(label).not.toBeNull();
     expect(label?.querySelector(".theme-route-label-icon")).not.toBeNull();
-    expect(screen.getByText("4-8 mg")).toBeInTheDocument();
-    expect(screen.getByText("5-10 minutes")).toBeInTheDocument();
+    expect(screen.getByText("4–8 mg")).toBeInTheDocument();
+    expect(screen.getByText("5–10 minutes")).toBeInTheDocument();
   });
 
   it("retains open notes per route and only presents the selected panel", async () => {
@@ -137,8 +137,8 @@ describe("DosageDurationSection route tabs", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Dosage" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Duration" })).toBeInTheDocument();
-    expect(screen.getByText("4-8 mg")).toBeInTheDocument();
-    expect(screen.getByText("5-10 minutes")).toBeInTheDocument();
+    expect(screen.getByText("4–8 mg")).toBeInTheDocument();
+    expect(screen.getByText("5–10 minutes")).toBeInTheDocument();
   });
 });
 
@@ -178,7 +178,7 @@ describe("DosageDurationSection duration units", () => {
     const user = userEvent.setup();
     const { commit } = renderEditing(articleWithRoutes([], [mixedScaleRoute("oral")]));
 
-    expect(screen.getByText("2-7 hours")).toBeInTheDocument();
+    expect(screen.getByText("2–7 hours")).toBeInTheDocument();
     const field = await openEditor(user, "Oral onset duration");
     expect(field.min).toHaveValue("120");
     expect(field.max).toHaveValue("420");

@@ -40,14 +40,18 @@ export const publicMarkdownComponents = {
     if (isExternal) {
       return (
         <a
-          className={`${proseLinkClassName} inline-flex items-center gap-0.5`}
+          className={proseLinkClassName}
           href={href}
           target="_blank"
           rel="noopener noreferrer"
           {...rest}
         >
           {children}
-          <Icon icon="lucide:external-link" size={14} className="opacity-60" />
+          {/* The word joiner keeps the icon on the last word's line. */}
+          <span className="whitespace-nowrap">
+            {"\u2060"}
+            <Icon icon="lucide:external-link" size={14} className="ms-0.5 inline-block align-[-0.1em] opacity-60" />
+          </span>
         </a>
       );
     }

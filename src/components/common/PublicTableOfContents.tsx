@@ -253,18 +253,20 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
                           : "theme-text-secondary",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "theme-article-toc-item-icon flex h-4 w-4 shrink-0 items-center justify-center transition-colors motion-reduce:transition-none",
-                        isWarning
-                          ? "text-[var(--theme-warning-text)]"
-                          : isAccent
-                            ? "theme-accent-emphasis"
-                            : "theme-text-faint group-hover:text-[var(--theme-accent-strong)]",
-                      )}
-                    >
-                      <Icon icon={item.icon} size={16} />
-                    </span>
+                    {item.icon ? (
+                      <span
+                        className={cn(
+                          "theme-article-toc-item-icon flex h-4 w-4 shrink-0 items-center justify-center transition-colors motion-reduce:transition-none",
+                          isWarning
+                            ? "text-[var(--theme-warning-text)]"
+                            : isAccent
+                              ? "theme-accent-emphasis"
+                              : "theme-text-faint group-hover:text-[var(--theme-accent-strong)]",
+                        )}
+                      >
+                        <Icon icon={item.icon} size={16} />
+                      </span>
+                    ) : null}
                     <span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
                   </a>
                 </li>

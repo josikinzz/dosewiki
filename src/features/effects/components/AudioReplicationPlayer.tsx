@@ -30,10 +30,12 @@ function readDuration(audio: HTMLAudioElement) {
 interface AudioReplicationPlayerProps {
   src: string;
   label: string;
+  /** Stored length in seconds, shown until the file itself loads. */
+  knownDuration?: number;
   className?: string;
 }
 
-export function AudioReplicationPlayer({ src, label, className }: AudioReplicationPlayerProps) {
+export function AudioReplicationPlayer({ src, label, knownDuration, className }: AudioReplicationPlayerProps) {
   const t = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [loadState, setLoadState] = useState<LoadState>("idle");
@@ -222,7 +224,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
                 onChange={(event) => handleSeek(Number(event.currentTarget.value))}
                 aria-label={t("Seek")}
                 aria-valuetext={describePlaybackPosition(currentTime, duration)}
-                className="peer absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 outline-none disabled:cursor-not-allowed"
+                className="theme-audio-scrubber-input peer absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 outline-none disabled:cursor-not-allowed"
               />
               <div
                 aria-hidden="true"
@@ -252,7 +254,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
 
             <div className="theme-text-faint mt-1.5 flex items-center justify-between gap-2 text-2xs tabular-nums">
               <span>{formatPlaybackTime(currentTime)}</span>
-              <span>{formatPlaybackTime(duration)}</span>
+              <span>{formatPlaybackTime(duration ?? knownDuration)}</span>
             </div>
           </div>
         )}

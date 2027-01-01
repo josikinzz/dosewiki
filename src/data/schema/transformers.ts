@@ -9,7 +9,7 @@ export function parseRangeString(str: string): { min: number | null; max: number
   if (!trimmed) return null;
   if (CITATION_MARKER_START.test(trimmed)) return null;
 
-  const rangeMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(.*)$/);
+  const rangeMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*(.*)$/);
   if (rangeMatch) {
     return {
       min: parseFloat(rangeMatch[1]),

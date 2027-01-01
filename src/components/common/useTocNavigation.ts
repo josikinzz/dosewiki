@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { isPlainLeftClick, scrollIntoViewRespectingMotion } from "@/utils/navigation";
+import { isPlainLeftClick } from "@/utils/navigation";
+import { jumpToSection } from "./jumpToSection";
 
 const SCROLLSPY_TOP_OFFSET = 140;
 
@@ -145,6 +146,7 @@ function subscribe(ids: readonly string[], listener: Listener) {
 export function useTocNavigation(ids: string[]) {
   const [activeId, setActiveId] = useState<string | null>(() => ids[0] ?? null);
   const spyRef = useRef<ScrollSpy | null>(null);
+  const cancelJumpRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!ids.length) return;
@@ -169,10 +171,14 @@ export function useTocNavigation(ids: string[]) {
     } else {
       setActiveId(id);
     }
-    scrollIntoViewRespectingMotion(element);
-    const hash = `#${id}`;
-    if (window.location.hash !== hash) window.location.hash = hash;
+    cancelJumpRef.current?.();
+    const cancel = jumpToSection(element, () => {
+      if (cancelJumpRef.current === cancel) cancelJumpRef.current = null;
+    });
+    cancelJumpRef.current = cancel;
   }, []);
+
+  useEffect(() => () => cancelJumpRef.current?.(), []);
 
   return { activeId, handleClick };
 }

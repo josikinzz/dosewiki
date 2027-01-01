@@ -252,10 +252,17 @@ export const readPublicLanguageDirectory = publicDataCache(
       const rows = renderings.get(language.code);
       if (!rows?.length) return [];
       const readiness = readinessFor(language.code, required, rows);
+      const verified = rows.filter((row) => row.provenance === "human_review" && requiredTerms.has(row.term)).length;
       return [{
-        destination: { ...language, href: readiness.href, readiness: readiness.state },
+        destination: {
+          ...language,
+          href: readiness.href,
+          readiness: readiness.state,
+          checked: verified,
+          total: requiredTerms.size,
+        },
         contributors: rows[0].languageContributors,
-        verified: rows.filter((row) => row.provenance === "human_review" && requiredTerms.has(row.term)).length,
+        verified,
         approved: rows.filter((row) => row.status === "approved").length,
       }];
     });
@@ -266,6 +273,6 @@ export const readPublicLanguageDirectory = publicDataCache(
       a.destination.name.localeCompare(b.destination.name, "en")
     ).map((row) => row.destination);
   },
-  ["public-language-directory-v2"],
+  ["public-language-directory-v3"],
   { revalidate: GLOSSARY_ROWS_REVALIDATE_SECONDS, tags: GLOSSARY_ROW_TAGS },
 );

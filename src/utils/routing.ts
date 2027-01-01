@@ -118,6 +118,18 @@ export function parsePath(
         return { type: "substances" };
       case "about":
       case "data":
+      case "api":
+      case "articles":
+      case "blog":
+      case "changes":
+      case "china":
+      case "contact":
+      case "copyright-disclaimer":
+      case "discord":
+      case "docs":
+      case "documentation-style-guide":
+      case "donate":
+      case "feedback":
         return { type: "about" };
       case "category":
         if (slug) {
@@ -148,6 +160,8 @@ export function parsePath(
           }
           return { type: "mechanism", mechanismSlug: slug };
         }
+        return { type: "substances" };
+      case "chemical-classes":
         return { type: "substances" };
       case "chemical":
         if (slug) {

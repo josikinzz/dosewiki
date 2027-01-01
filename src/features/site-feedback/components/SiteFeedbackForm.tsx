@@ -208,6 +208,7 @@ export function SiteFeedbackForm() {
         <FeedbackField id={`${fieldPrefix}-details`} label={t("Details")} required>
           <Textarea
             id={`${fieldPrefix}-details`}
+            rows={4}
             {...fieldErrorProps("details")}
             value={draft.details}
             required

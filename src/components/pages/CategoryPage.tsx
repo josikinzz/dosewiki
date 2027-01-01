@@ -19,6 +19,7 @@ import type { CategoryDetail } from "../../data/builders/library";
 import { hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
 import { substanceSectionHref } from "@/data/config/categoryLinks";
 import { resolveEffectCategoryHref } from "@/features/effects/pages/effectCategoryLinks";
+import { sortSubstances, substanceGroupName } from "@/data/config/substanceGroups";
 import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import {
   getDrugClassContent,
@@ -36,6 +37,7 @@ import {
   type CategorySectionWithEffects,
 } from "./categoryPageContents";
 import { publicHref } from "@/utils/publicHref";
+import { unbrokenCompounds } from "@/utils/proseTypography";
 import { slugify } from "@/utils/slug";
 import { icons } from "@/utils/iconNames";
 import { effectIconName } from "@/utils/josieIcons";
@@ -203,9 +205,9 @@ function DrugClassArticleSection({
         />
         <div
           className="theme-text-secondary prose prose-fuchsia type-lead type-reading-measure"
-          dangerouslySetInnerHTML={{ __html: localizeParagraphHtml(content.introHtml) }}
+          dangerouslySetInnerHTML={{ __html: unbrokenCompounds(localizeParagraphHtml(content.introHtml)) }}
         />
-        <p className={ASIDE_COPY_CLASS}>{t(content.applicableSubstances)}</p>
+        <p className={ASIDE_COPY_CLASS}>{unbrokenCompounds(t(content.applicableSubstances))}</p>
         <p className={ASIDE_COPY_CLASS}>
           {t(
             "The article begins with simpler effects and works up toward more complex experiences. Each effect links to its full article.",
@@ -281,7 +283,7 @@ export function CategoryPage({
             count={detail.total}
           >
             <IndexCardList>
-              {detail.groups.flatMap((group) => group.drugs).map((drug) => {
+              {sortSubstances(detail.groups.flatMap((group) => group.drugs), getRequestLocale()).map((drug) => {
                 const locale = getRequestLocale();
                 const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
                 const retainedLatin = isRtlLocale(locale) && displayName === drug.name;
@@ -301,7 +303,7 @@ export function CategoryPage({
             href={chemical ? "/chemical-classes" : publicHref.substances()}
             className="theme-text-secondary theme-focus-ring type-supporting-copy mx-auto mt-6 block w-fit underline underline-offset-4"
           >
-            {chemical ? t("Chemical Class Index") : t("Substance Index")}
+            {chemical ? t("All chemical classes") : t("All substances")}
           </SmartLink>
         </div>
       </PublicContentShell>
@@ -324,27 +326,26 @@ export function CategoryPage({
   }));
   const hasTableOfContents = tocItems.length > 1;
   const substanceGroups: CategoryGridGroup[] = detail.groups.map((group) => {
-    const sectionIcon =
-      group.name === detail.definition.name
-        ? undefined
-        : getSubstanceSectionIcon(group.name);
+    // A class with one list would only repeat the page title and icon.
+    const isWholeClass = group.name === detail.definition.name;
     return {
       key: slugify(group.name),
-      name: group.name,
-      titleHref: group.name === detail.definition.name ? undefined : substanceSectionHref(group.name),
-      icon: sectionIcon ?? detail.definition.icon,
-      hideIcon: !sectionIcon,
+      name: isWholeClass ? "Substances" : group.name,
+      titleHref: isWholeClass ? undefined : substanceSectionHref(group.name),
+      icon: (isWholeClass ? undefined : getSubstanceSectionIcon(group.name)) ?? detail.definition.icon,
+      hideIcon: isWholeClass,
       total: group.drugs.length,
       drugs: group.drugs,
     };
   });
+  const repeatsCount = substanceGroups.length === 1 && substanceGroups[0].hideIcon;
   const listSummary = (
     <p className="theme-text-muted type-supporting-copy text-balance">
       <span className="theme-text-secondary font-medium">
         {detail.total === 1 ? t("1 substance") : t("{{count}} substances", { count: detail.total })}
       </span>
       {hasCommonShortcuts(detail.groups) && (
-        <span className="mt-1 block">{t("Common picks also appear in their families.")}</span>
+        <span className="mt-1 block">{t("Common substances are also listed in their chemical families.")}</span>
       )}
     </p>
   );
@@ -368,10 +369,10 @@ export function CategoryPage({
         {hasTableOfContents && <PublicTocStrip items={tocItems} />}
 
         <PageHeader
-          title={t(detail.definition.name)}
+          title={t(substanceGroupName(detail.definition.name))}
           icon={detail.definition.icon}
           align={hasTableOfContents ? "left" : "center"}
-          description={drugClassContent ? undefined : listSummary}
+          description={drugClassContent || repeatsCount ? undefined : listSummary}
           descriptionClassName="mx-auto"
           className="mb-0 gap-2"
         />
@@ -392,7 +393,7 @@ export function CategoryPage({
             <div className="space-y-2">
               <PublicSectionHeading
                 icon={detail.definition.icon}
-                title={`${t(detail.definition.name)} ${t("Substances")}`}
+                title={t("Substances")}
               />
               {listSummary}
             </div>
@@ -413,7 +414,7 @@ export function CategoryPage({
             href={publicHref.substances()}
             className="theme-text-secondary theme-focus-ring type-supporting-copy mx-auto block w-fit underline underline-offset-4"
           >
-            {t("Substance Index")}
+            {t("All substances")}
           </SmartLink>
         </section>
       </StickyTocLayout>

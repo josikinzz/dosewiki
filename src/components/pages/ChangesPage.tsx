@@ -16,6 +16,8 @@ const linkClassName =
   "theme-accent-heading theme-focus-ring rounded font-semibold underline decoration-[color-mix(in_srgb,currentColor_35%,transparent)] decoration-1 underline-offset-2 hover:decoration-current";
 
 export function ChangesPage({ changes, article }: ChangesPageProps) {
+  const [introBefore, introAfter] = t("Edits to the {{name}} article, newest first.").split("{{name}}");
+
   return (
     <PublicContentShell focusTarget width="standard">
       <PageHeader
@@ -24,18 +26,18 @@ export function ChangesPage({ changes, article }: ChangesPageProps) {
         description={
           article ? (
             <>
-              {t("Every edit a person has made to the")}{" "}
+              {introBefore}
               <SmartLink href={publicHref.substance(article.slug)} className={linkClassName}>
                 {article.title}
-              </SmartLink>{" "}
-              {t("article, newest first.")}{" "}
+              </SmartLink>
+              {introAfter}{" "}
               <SmartLink href={publicHref.changes()} className={linkClassName}>
                 {t("See changes across the whole site")}
               </SmartLink>
               .
             </>
           ) : (
-            t("Every edit a person has made to a dose.wiki article, newest first. Automated pipelines never write here, so each row is someone reading a source and changing the text.")
+            t("Edits to dose.wiki articles, newest first.")
           )
         }
       />
@@ -45,7 +47,7 @@ export function ChangesPage({ changes, article }: ChangesPageProps) {
           tone="neutral"
           align="center"
           compact
-          title={article ? t("No human edits yet") : t("No edits recorded yet")}
+          title={t("No edits recorded yet")}
           description={
             article
               ? t("This article has only been touched by the automated synthesis pipeline so far.")

@@ -9,6 +9,7 @@ import { ContributorAvatar } from "@/components/layout/PublicPagePrimitives";
 import { focusRingClassName } from "@/components/ui/surface";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { linkLabel } from "@/features/effects/components/replicationCredit";
 import { artistLinkPresentation, formatArtistWorksLine } from "./artistPageModel";
 import { APPROVED_REPLICATOR_LABEL, REPLICATION_ARTIST_ROLE, VERIFIED_REPLICATOR_LABEL } from "../replicationVocabulary";
 
@@ -50,7 +51,7 @@ export function ArtistIdentityHeader({
       data-testid="artist-identity"
       className="space-y-5"
     >
-      <div className="px-1">
+      <div>
         <SmartLink
           href={browseAllHref}
           className={cn(
@@ -67,7 +68,7 @@ export function ArtistIdentityHeader({
         </SmartLink>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 px-1 sm:gap-x-6">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 sm:gap-x-6">
         {attributed ? (
           <ContributorAvatar
             imageUrl={avatarUrl}
@@ -77,7 +78,7 @@ export function ArtistIdentityHeader({
           />
         ) : null}
         <div className="min-w-0 max-w-full">
-          <h1 className="theme-accent-heading font-display break-words [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-item-title theme-accent-heading">
             {name}
           </h1>
           <p className="theme-text-muted mt-1.5 break-words text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
@@ -120,7 +121,7 @@ export function ArtistIdentityHeader({
       {links.length > 0 ? (
         <nav
           aria-label={t("{{name}} links", { name })}
-          className="flex flex-wrap gap-2 px-1"
+          className="flex flex-wrap gap-2"
         >
           {links.map((link) => (
             <ArtistLinkPill key={link.url} label={link.label} url={link.url} />
@@ -129,7 +130,7 @@ export function ArtistIdentityHeader({
       ) : null}
 
       {bio ? (
-        <div className="theme-text-secondary max-w-[72ch] px-1 text-sm">
+        <div className="theme-text-secondary max-w-[72ch] text-sm">
           {bio}
         </div>
       ) : null}
@@ -137,7 +138,8 @@ export function ArtistIdentityHeader({
   );
 }
 
-function ArtistLinkPill({ label, url }: { label: string; url: string }) {
+/** An outside link, shown under the site's own name in its own case. */
+export function ArtistLinkPill({ label, url }: { label: string; url: string }) {
   const { icon, faviconSrc } = artistLinkPresentation(url);
 
   return (
@@ -147,7 +149,7 @@ function ArtistLinkPill({ label, url }: { label: string; url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "group min-h-9 gap-2 px-3.5 transition-opacity hover:opacity-90 theme-focus-ring",
+        "group min-h-9 max-w-full gap-2 px-3.5 transition-opacity [@media(pointer:coarse)]:min-h-11 hover:opacity-90 theme-focus-ring",
       )}
     >
       {faviconSrc ? (
@@ -161,7 +163,7 @@ function ArtistLinkPill({ label, url }: { label: string; url: string }) {
       ) : (
         <Icon icon={icon ?? "lucide:globe"} size={14} className="shrink-0 text-current" />
       )}
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate text-sm font-medium normal-case tracking-normal">{linkLabel({ label, url })}</span>
       <Icon
         icon="lucide:arrow-up-right"
         size={14}

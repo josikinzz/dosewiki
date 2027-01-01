@@ -1,6 +1,6 @@
 import { Fragment, ReactNode } from "react";
 import type { VCodeNode, VCodeContent } from "./types";
-import { vcodeRenderers } from "./renderers";
+import { renderFlow, vcodeRenderers } from "./renderers";
 import { normalizeVCodeContent } from "./normalize";
 import { createVCodeHeadingIdAssigner } from "./headings";
 import { groupAdjacentReferences } from "./referenceRuns";
@@ -42,9 +42,6 @@ export function VCodeRenderer({
     }
 
     if (typeof node === "string") {
-      if (node === "\n" || node === "\n\n") {
-        return <Fragment key={index}>{node}</Fragment>;
-      }
       return <Fragment key={index}>{node}</Fragment>;
     }
 
@@ -85,20 +82,20 @@ export function VCodeRenderer({
   };
 
   if (typeof normalizedContent === "string") {
-    return <div className="type-supporting-copy theme-text-secondary">{normalizedContent}</div>;
+    return <div className="theme-text-secondary space-y-5">{renderFlow([normalizedContent], renderNode)}</div>;
   }
 
   if (Array.isArray(normalizedContent)) {
     return (
       <div className="theme-text-secondary space-y-5">
-        {normalizedContent.map((node, index) => renderNode(node, index))}
+        {renderFlow(normalizedContent, renderNode)}
       </div>
     );
   }
 
   return (
     <div className="theme-text-secondary">
-      {renderNode(normalizedContent, 0)}
+      {renderFlow([normalizedContent], renderNode)}
     </div>
   );
 }

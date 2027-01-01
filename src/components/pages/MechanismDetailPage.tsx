@@ -6,11 +6,11 @@ import {
 } from "@/components/layout/PublicPagePrimitives";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import { mechanismActivityIcon } from "@/features/article/components/sections/pharmacologyMechanisms";
+import { SmartLink } from "@/components/common/SmartLink";
 import { Surface } from "@/components/ui/surface";
 import { publicHref } from "@/utils/publicHref";
 import type { DosageCategoryGroup, MechanismDetail } from "../../data/builders/library";
-import { UNQUALIFIED_MECHANISM_QUALIFIER_KEY } from "../../data/constants";
-import { MechanismQualifierScroll } from "./MechanismQualifierScroll";
+import { qualifiedMechanismName } from "@/data/config/publishedMechanisms";
 import { getMechanismSectionId } from "./mechanismSectionId";
 
 interface MechanismDetailPageProps {
@@ -32,53 +32,47 @@ export function MechanismDetailPage({
   const orderedQualifiers = activeQualifierSlug
     ? qualifiers.filter((qualifier) => qualifier.key === targetQualifierKey)
     : qualifiers;
+  const activeQualifier = activeQualifierSlug
+    ? qualifiers.find((qualifier) => qualifier.key === activeQualifierSlug)
+    : undefined;
+  const pageName = activeQualifier
+    ? qualifiedMechanismName(definition.name, activeQualifier.key)
+    : definition.name;
+  const substances = `substance${definition.total === 1 ? "" : "s"}`;
   const actionIcon = mechanismActivityIcon(definition.name);
 
   return (
     <PublicContentShell width="wide" focusTarget>
-      <MechanismQualifierScroll
-        mechanismSlug={definition.slug}
-        qualifierKey={targetQualifierKey}
-      />
       <PageHeader
-        title={definition.name}
+        title={pageName}
         mobileTitleLayout="wrap"
         titleClassName="max-w-full wrap-anywhere!"
         icon={actionIcon ?? "section:pharmacology"}
-        description={`${definition.total} substance${definition.total === 1 ? "" : "s"} share this mechanism of action.`}
+        description={activeQualifier && activeQualifier.total < definition.total
+          ? `${activeQualifier.total} of ${definition.total} ${substances} with this mechanism.`
+          : `${definition.total} ${substances} with this mechanism.`}
       />
 
       {qualifierNav ? (
         <PublicChipNav
           ariaLabel="Mechanism qualifiers"
           className="mt-6"
-          items={qualifiers.map((qualifier) => {
-            const qualifierSuffix = qualifier.label ?? "general";
-            const displayLabel = `${definition.name} (${qualifierSuffix})`;
-
-            return {
-              id: qualifier.key,
-              label: displayLabel,
-              count: qualifier.total,
-              href: publicHref.mechanism(
-                definition.slug,
-                qualifier.key === defaultQualifierKey
-                  ? undefined
-                  : qualifier.key,
-              ),
-              active: qualifier.key === targetQualifierKey,
-            };
-          })}
+          items={qualifiers.map((qualifier) => ({
+            id: qualifier.key,
+            label: qualifier.label,
+            count: qualifier.total,
+            href: publicHref.mechanism(
+              definition.slug,
+              qualifier.key === defaultQualifierKey ? undefined : qualifier.key,
+            ),
+            active: qualifier.key === targetQualifierKey,
+          }))}
         />
       ) : null}
 
       <div className="mt-10 space-y-12">
         {orderedQualifiers.map((qualifier) => {
           const sectionId = getMechanismSectionId(definition.slug, qualifier.key);
-          const qualifierSuffix = qualifier.key === UNQUALIFIED_MECHANISM_QUALIFIER_KEY
-            ? "general"
-            : qualifier.label ?? "general";
-          const title = `${definition.name} (${qualifierSuffix})`;
           const qualifierIcon = mechanismActivityIcon(definition.name, qualifier.label);
           const subtitle = `${qualifier.total} substance${qualifier.total === 1 ? "" : "s"}`;
           const groups: DosageCategoryGroup[] = qualifier.groups;
@@ -92,21 +86,23 @@ export function MechanismDetailPage({
               radius="xl"
               className="shadow-[var(--theme-elevation-panel-deep)]"
             >
-              <section id={sectionId} className="scroll-mt-28 md:scroll-mt-32">
-                <PublicSectionHeading
-                  variant="card"
-                  icon={qualifierIcon === actionIcon ? undefined : qualifierIcon}
-                  iconLabel="Mechanism qualifier"
-                  title={title}
-                  titleElement="h2"
-                  actions={
-                    <span className="theme-text-faint text-sm">
-                      {subtitle}
-                    </span>
-                  }
-                />
+              <section id={sectionId} aria-label={orderedQualifiers.length > 1 ? undefined : pageName} className="scroll-mt-28 md:scroll-mt-32">
+                {orderedQualifiers.length > 1 ? (
+                  <PublicSectionHeading
+                    variant="card"
+                    icon={qualifierIcon === actionIcon ? undefined : qualifierIcon}
+                    iconLabel="Mechanism qualifier"
+                    title={qualifier.label}
+                    titleElement="h2"
+                    actions={
+                      <span className="theme-text-faint text-sm">
+                        {subtitle}
+                      </span>
+                    }
+                  />
+                ) : null}
 
-                <div className="mt-6">
+                <div className={orderedQualifiers.length > 1 ? "mt-6" : undefined}>
                   {groups.length > 0 ? (
                     <CategoryGrid
                       groups={groups}
@@ -119,7 +115,7 @@ export function MechanismDetailPage({
                   ) : (
                     <Surface variant="muted" padding="sm" radius="lg" asChild>
                       <p className="theme-text-secondary text-sm">
-                        No categorized records available for this qualifier yet.
+                        No substances listed here yet.
                       </p>
                     </Surface>
                   )}
@@ -129,6 +125,13 @@ export function MechanismDetailPage({
           );
         })}
       </div>
+
+      <SmartLink
+        href={publicHref.substances()}
+        className="theme-text-secondary theme-focus-ring type-supporting-copy mx-auto mt-10 block w-fit underline underline-offset-4"
+      >
+        All substances
+      </SmartLink>
     </PublicContentShell>
   );
 }

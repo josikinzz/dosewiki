@@ -53,7 +53,7 @@ export const ARTICLE_GUIDES_BY_CLASS: Record<GuideClass, ClassGuides> = {
       {
         slug: "dxm",
         title: msg("DXM"),
-        description: msg("Plateaus, dosing tiers, and the dissociative experience end to end"),
+        description: msg("Plateaus, dosing tiers, and effects"),
         substanceSlugs: ["dextromethorphan"],
       },
     ],

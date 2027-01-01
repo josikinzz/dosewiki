@@ -317,7 +317,7 @@ export function buildEffectArticleViewModel(input: {
         input.replicationsSection ??
         (replicationState.kind === "server" ? (
           <Suspense fallback={<EffectReplicationsSectionFallback />}>
-            <EffectReplicationsSection effectSlug={input.effectSlug} />
+            <EffectReplicationsSection effectSlug={input.effectSlug} showAudio={!input.effect.audio_replications?.length} />
           </Suspense>
         ) : undefined),
       contributorDirectory: input.contributorDirectory ?? [],

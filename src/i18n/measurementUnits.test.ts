@@ -193,4 +193,13 @@ describe("measurementUnits", () => {
       localizeMeasurementUnitsInProse("zh-Hans", "10mg, 10 minutes, 16 - 38 hours, 10分钟, 16-38小时, `10mg`"),
     ).toBe("10 mg, 10分钟, 16-38小时, 10分钟, 16-38小时, `10mg`");
   });
+
+  it("agrees an already translated time unit with its number", () => {
+    expect(formatMeasurementQuantity("ru", "20–40", "минуты")).toBe("20–40 минут");
+    expect(formatMeasurementQuantity("ru", "3–5", "часы")).toBe("3–5 часов");
+    expect(formatMeasurementQuantity("ru", "2–3", "часы")).toBe("2–3 часа");
+    expect(formatMeasurementQuantity("ru", "1", "час")).toBe("1 час");
+    expect(formatMeasurementQuantity("cs", "3–5", "hodiny")).toBe("3–5 hodin");
+    expect(formatMeasurementQuantity("ru", "20–40", "mg")).toBe("20–40 mg");
+  });
 });

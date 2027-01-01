@@ -23,6 +23,7 @@ export function audioReplicationFromRow(
     artist: row.artist,
     ...(row.artist_url ? { artist_url: row.artist_url } : {}),
     resource: row.url,
+    ...(row.duration ? { duration: row.duration } : {}),
     ...(row.rights_status ? { rights_status: row.rights_status } : {}),
     ...(row.license_name ? { license_name: row.license_name } : {}),
     ...(row.license_url ? { license_url: row.license_url } : {}),

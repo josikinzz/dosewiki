@@ -11,6 +11,7 @@ interface ReportCardProps {
   href?: string;
   onClick?: () => void;
   surfaceTone?: TripReportCardSurfaceTone;
+  showAuthor?: boolean;
 }
 
 export const ReportCard = memo(function ReportCard({
@@ -18,6 +19,7 @@ export const ReportCard = memo(function ReportCard({
   href,
   onClick,
   surfaceTone,
+  showAuthor,
 }: ReportCardProps) {
   return (
     <TripReportCard
@@ -25,6 +27,7 @@ export const ReportCard = memo(function ReportCard({
       href={href}
       onClick={onClick}
       surfaceTone={surfaceTone}
+      showAuthor={showAuthor}
     />
   );
 });

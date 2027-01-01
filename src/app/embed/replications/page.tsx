@@ -80,6 +80,7 @@ export default async function ReplicationEmbedPage({
       <ReplicationEmbed
         parentOrigin={validParent ? parentOrigin : null}
         error="This replication embed address is not supported."
+        retryable={false}
       />
     );
   }

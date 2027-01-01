@@ -189,6 +189,7 @@ export function formatTripDateLabel(
   raw: string | null | undefined,
   locale: UiLocale,
   t: Translate,
+  precision: "month" | "day" = "month",
 ): string | null {
   if (!raw) {
     return null;
@@ -202,11 +203,12 @@ export function formatTripDateLabel(
 
   const parts = parseTripDate(trimmed);
 
+  // "Sometime" and similar answers say nothing about when.
   if (!parts) {
-    return trimmed;
+    return /\d/.test(trimmed) ? trimmed : null;
   }
 
-  const precise = locale === "en" ? englishTripDateLabel(parts) : localizedTripDateLabel(parts, locale);
+  const precise = locale === "en" ? englishTripDateLabel(parts, precision) : localizedTripDateLabel(precision === "day" ? parts : { ...parts, day: undefined }, locale);
 
   if (!parts.approximate) {
     return precise;
@@ -215,10 +217,10 @@ export function formatTripDateLabel(
   return t("tripReport.approximateDate", { date: precise });
 }
 
-function englishTripDateLabel(parts: TripDateParts): string {
-  return parts.month === undefined
-    ? String(parts.year)
-    : `${MONTH_NAMES[parts.month - 1]} ${parts.year}`;
+function englishTripDateLabel(parts: TripDateParts, precision: "month" | "day"): string {
+  if (parts.month === undefined) return String(parts.year);
+  const month = `${MONTH_NAMES[parts.month - 1]} ${parts.year}`;
+  return precision === "day" && parts.day !== undefined ? `${parts.day} ${month}` : month;
 }
 
 function localizedTripDateLabel(parts: TripDateParts, locale: UiLocale): string {

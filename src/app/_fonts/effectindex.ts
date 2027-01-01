@@ -36,3 +36,4 @@ export const dyslexicFont = null;
 export const persianFont = null;
 export const arabicFont = null;
 export const devanagariFont = null;
+export const cyrillicFont = null;

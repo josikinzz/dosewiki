@@ -123,12 +123,14 @@
 
 .substance-intro {
   text-align: center;
+  text-wrap: balance;
   margin-block-end: clamp(1.25rem, 2vw, 2rem);
 }
 
 .substance-intro[data-expanded="true"],
 .substance-intro:has([data-expanded="true"]) {
   text-align: start;
+  text-wrap: pretty;
 }
 
 @media (max-width: 639px) {
@@ -137,11 +139,7 @@
   .substance-results:not([hidden]) { margin-top: 1rem; }
 }
 
-/* Wiki normally mutes beta notices. Keep the index warning and both icons red. */
-html[data-visual-style="wiki"] .substance-index-disclaimer
-  :is(.theme-beta-shimmer, .theme-beta-disclaimer-icon, .theme-beta-disclaimer) {
-  color: var(--w-danger) !important;
-}
+html[data-visual-style="wiki"] .theme-beta-disclaimer-icon { color: var(--w-danger) !important; }
 
 /* Wiki's disabled-button reset otherwise brings back an empty search field's X. */
 html[data-visual-style="wiki"] .theme-home-search-clear[aria-hidden="true"] {

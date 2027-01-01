@@ -26,7 +26,7 @@ function projectRisk(
     kind === "psychosis"
       ? msg("Psychosis risk description")
       : msg("Seizure risk description");
-  const rendered = <ArticleText text={value} article={article} tone="muted" />;
+  const rendered = <ArticleText text={value} article={article} />;
   return {
     level: risk.level,
     content: (

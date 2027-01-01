@@ -367,42 +367,8 @@ export function buildCoverageTotals(
   };
 }
 
-export const REVIEW_DEADLINE = {
-  year: 2026,
-  monthIndex: 7,
-  day: 31,
-  label: "August 31",
-} as const;
-
-export interface ReviewCountdown {
-  total: number;
-  reviewed: number;
-  remaining: number;
-  daysLeft: number;
-  perDay: number | null;
-}
-
-export function buildReviewCountdown(
-  rows: CoverageRow[],
-  now: Date,
-): ReviewCountdown {
-  const corpus = rows.filter((row) => row.visibility === "public");
-  const reviewed = corpus.filter((row) => row.reviewed).length;
-  const remaining = corpus.length - reviewed;
-
-  const deadlineEnd = new Date(
-    REVIEW_DEADLINE.year,
-    REVIEW_DEADLINE.monthIndex,
-    REVIEW_DEADLINE.day + 1,
-  );
-  const msLeft = deadlineEnd.getTime() - now.getTime();
-  const daysLeft = Math.max(0, Math.floor(msLeft / 86_400_000));
-
-  return {
-    total: corpus.length,
-    reviewed,
-    remaining,
-    daysLeft,
-    perDay: daysLeft > 0 ? remaining / daysLeft : null,
-  };
+/** Review progress across the articles listed in the public index. */
+export function countReviewed(rows: CoverageRow[]): { total: number; reviewed: number } {
+  const listed = rows.filter((row) => row.visibility === "public");
+  return { total: listed.length, reviewed: listed.filter((row) => row.reviewed).length };
 }

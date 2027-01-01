@@ -25,10 +25,10 @@ export const SITE_FEEDBACK_CATEGORY_LABELS: Record<SiteFeedbackCategory, string>
 
 export const SITE_FEEDBACK_CATEGORY_PLACEHOLDERS: Record<SiteFeedbackCategory, string> = {
   "article-request": msg(
-    "Which article do you wish for? The more additional data provided the easier it will be to get started. Name, CAS#, experience reports and scientific literature all greatly help.",
+    "Which article would you like? A name, CAS number or links to sources all help.",
   ),
   technical: msg(
-    "What currently isn't working as intended? Please list any technical issues, performance problems, or broken functionality such as hyperlinks or glitches. Providing detail like operating system, browser, and steps to replicate the issue will greatly aid in solving the problem.",
+    "What isn’t working? Your browser, your device and the steps that cause it all help.",
   ),
   "ui-design": msg(
     "Layout, navigation, mobile or desktop experience, visual design: what would you change, and where?",
@@ -40,7 +40,7 @@ export const SITE_FEEDBACK_CATEGORY_PLACEHOLDERS: Record<SiteFeedbackCategory, s
     "Screen readers, keyboard navigation, contrast, motion: what got in your way, and what technology were you using?",
   ),
   misc: msg(
-    "None of the other categories suit the type of feedback? Feel free to write it here. For collaboration, legal or media inquiries, or takedown requests, please email contact@dose.wiki instead.",
+    "Anything else. For collaboration, legal or media questions, or takedown requests, email contact@dose.wiki instead.",
   ),
 };
 

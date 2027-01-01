@@ -44,7 +44,7 @@ function guideItem(guide: ArticleGuideLink): LibraryItem {
 const CLASS_PAGE_DESCRIPTIONS = {
   psychedelic: msg("The visual, cognitive, and transpersonal effects the class shares"),
   dissociative: msg("The disconnective effects that define the class, from holes to voids"),
-  deliriant: msg("Delirium and true hallucination; no intensity scale has been written yet"),
+  deliriant: msg("Delirium and true hallucinations"),
 } as const;
 
 export const LIBRARY_PANELS: LibraryPanel[] = [
@@ -53,7 +53,7 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
     title: msg("Intensity scales"),
     icon: "lucide:gauge",
     blurb: msg(
-      "The levelling systems the effect entries and substance pages refer to when they say a dose is light, common, or heavy.",
+      "How intensity, frequency, and duration are graded.",
     ),
     groups: [
       {
@@ -119,7 +119,7 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
     title: msg("Drug guides"),
     icon: "lucide:book-open-text",
     blurb: msg(
-      "Single-substance guides that walk the experience end to end, with their own dosing tiers and intensity models.",
+      "Detailed guides to single substances, with dosing tiers and intensity levels.",
     ),
     groups: GUIDE_CLASSES.flatMap((guideClass) => {
       const { guides, label } = ARTICLE_GUIDES_BY_CLASS[guideClass];
@@ -131,7 +131,7 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
     title: msg("Drug classes"),
     icon: "lucide:layers",
     blurb: msg(
-      "The general effect descriptions for each psychoactive class: what its substances have in common, with no single substance in view.",
+      "The effects that substances in each class share.",
     ),
     groups: GUIDE_CLASSES.map((guideClass) => {
       const { label, summaries } = ARTICLE_GUIDES_BY_CLASS[guideClass];
@@ -144,3 +144,14 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
     }),
   },
 ];
+
+const ARTICLE_SUMMARIES = new Map(
+  LIBRARY_PANELS.flatMap((panel) => panel.groups)
+    .flatMap((group) => group.items)
+    .map((item) => [item.href, item.description]),
+);
+
+/** The one-line summary the library gives an article, in English. */
+export function articleSummary(slug: string): string | undefined {
+  return ARTICLE_SUMMARIES.get(articleHref(slug));
+}

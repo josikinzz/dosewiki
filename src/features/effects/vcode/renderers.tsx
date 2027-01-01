@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 
+import { Icon } from "@/components/common/Icon";
 import { CaptionedImage } from "./components/CaptionedImage";
 import { Columns, Column } from "./components/Columns";
 import { EffectListPanel } from "./components/EffectListPanel";
@@ -191,6 +192,19 @@ const VOID_NODE_NAMES = new Set([
   "youtube-embed",
 ]);
 
+const INLINE_NODE_NAMES = new Set([
+  "b",
+  "br",
+  "ext-link",
+  "i",
+  "int-link",
+  "ref",
+  REFERENCE_RUN_NODE,
+  "s",
+  "sup",
+  "u",
+]);
+
 const BLOCK_NODE_NAMES = new Set([
   "audio-player",
   "captioned-image",
@@ -274,6 +288,43 @@ function renderParagraphNode(
   return <div key={index}>{chunks}</div>;
 }
 
+/**
+ * Renders a block container's children. Authored text often has no [p] tag, so
+ * each loose run becomes a paragraph and gets the same width and spacing as
+ * the tagged ones. A blank line starts a new paragraph.
+ */
+export function renderFlow(
+  children: readonly (string | VCodeNode)[] | undefined,
+  renderNode: VCodeRendererContext["renderNode"],
+): ReactNode[] {
+  const flow: ReactNode[] = [];
+  let run: (string | VCodeNode)[] = [];
+
+  const flushRun = () => {
+    if (run.some(hasRenderableContent)) {
+      flow.push(<Paragraph key={`loose-${flow.length}`}>{run.map((node, index) => renderNode(node, index))}</Paragraph>);
+    }
+    run = [];
+  };
+
+  groupAdjacentReferences(children ?? []).forEach((node, index) => {
+    if (typeof node === "string") {
+      node.split(/\n\s*\n/).forEach((text, part) => {
+        if (part > 0) flushRun();
+        if (text) run.push(text);
+      });
+    } else if (node && INLINE_NODE_NAMES.has(node.name)) {
+      run.push(node);
+    } else if (node) {
+      flushRun();
+      flow.push(renderNode(node, index));
+    }
+  });
+  flushRun();
+
+  return flow;
+}
+
 export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
   p: (node, index, context) => renderParagraphNode(node, index, context),
   b: (node, index, context) => (
@@ -309,7 +360,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
         presentation={context.headeredTextboxPresentation}
         headingLevel={context.headeredTextboxHeadingLevel}
       >
-        {context.renderChildren(node.children)}
+        {renderFlow(node.children, context.renderNode)}
       </HeaderedTextbox>
     );
   },
@@ -319,7 +370,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
       leftHeader={node.properties.leftHeader || node.properties.a}
       rightHeader={node.properties.rightHeader || node.properties.b}
     >
-      {context.renderChildren(node.children)}
+      {renderFlow(node.children, context.renderNode)}
     </SeparatedTextbox>
   ),
   panel: (node, index, context) => {
@@ -357,7 +408,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
             {title}
           </h3>
         ) : null}
-        <div className="space-y-4">{context.renderChildren(node.children)}</div>
+        <div className="space-y-4">{renderFlow(node.children, context.renderNode)}</div>
       </div>
     );
   },
@@ -445,7 +496,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
   ),
   subarticle: (node, index, context) => (
     <SubarticleAnchor key={index} id={node.properties.id} title={node.properties.title}>
-      {context.renderChildren(node.children)}
+      {renderFlow(node.children, context.renderNode)}
     </SubarticleAnchor>
   ),
   toc: (_node, index, context) => (
@@ -479,10 +530,15 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
     return createHeading("h4", index, context.renderChildren(node.children), id);
   },
   "audio-player": (node, index) => (
-    <div key={index} className="theme-horizontal-divider-block my-5 py-4">
-      <p className="theme-text-muted text-sm italic">
-        🎵 Audio replication: {node.properties?.title || "Audio content"}
-        {node.properties?.artist && ` by ${node.properties.artist}`}
+    <div key={index} className="not-prose type-reading-measure my-6">
+      <p className="theme-text-secondary flex items-start gap-2 text-sm">
+        <span className="flex h-lh shrink-0 items-center">
+          <Icon icon="lucide:volume-2" size={16} className="theme-icon-accent" />
+        </span>
+        <span>
+          {[node.properties?.title?.trim().replace(/\.$/, ""), node.properties?.artist].filter(Boolean).join(", ")
+            || "Audio content"}
+        </span>
       </p>
       {node.properties?.resource || node.properties?.src ? (
         <audio

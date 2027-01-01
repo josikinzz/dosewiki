@@ -23,9 +23,9 @@ import type { ReplicationViewerMediaItem } from "./viewerModel";
 import {
   bufferedRangeContaining,
   describeSeekPosition,
-  formatPlaybackClock,
   seekRatioFromPointer,
 } from "./seekClock";
+import { formatPlaybackTime } from "@/features/effects/components/audioPlaybackTime";
 import { shouldLoopReplicationMotion, slideMotionSource } from "./qualityLadder";
 import { RotatingIcon } from "./RotatingIcon";
 import { ViewerBufferingIndicator } from "./ViewerBufferingIndicator";
@@ -440,11 +440,11 @@ export function ViewerTransport({
       }
       const elapsed = elapsedReadoutRef.current;
       if (elapsed) {
-        elapsed.textContent = playable ? formatPlaybackClock(video.currentTime) : "";
+        elapsed.textContent = playable ? formatPlaybackTime(video.currentTime) : "";
       }
       const total = durationReadoutRef.current;
       if (total) {
-        total.textContent = playable ? ` / ${formatPlaybackClock(duration)}` : "";
+        total.textContent = playable ? ` / ${formatPlaybackTime(duration)}` : "";
       }
       if (!video.paused && document.visibilityState !== "hidden") {
         frame = requestAnimationFrame(tick);
@@ -809,7 +809,7 @@ export function ViewerTransport({
               {onInfo ? (
                 <button
                   type="button"
-                  aria-label={t("Show information")}
+                  aria-label={t("Show details")}
                   aria-expanded={infoOpen}
                   aria-controls={infoControls}
                   data-viewer-info-button

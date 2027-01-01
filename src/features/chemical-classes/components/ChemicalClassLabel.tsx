@@ -1,15 +1,22 @@
 import { Icon } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
 
+/** Keeps a short closing abbreviation such as "(x-NBOMe)" in one piece. */
+function UnbrokenEnding({ text }: { text: string }) {
+  const ending = text.match(/\([^()]{1,12}\)$/)?.[0];
+  if (!ending) return text;
+  return <>{text.slice(0, -ending.length)}<span className="whitespace-nowrap">{ending}</span></>;
+}
+
 export function ChemicalClassName({ label }: { label: string }) {
   const prefix = label.match(/^.+(?:\)|oxy)(?=phenethylamine|amphetamine)/i)?.[0];
-  if (!prefix) return label;
+  if (!prefix) return <UnbrokenEnding text={label} />;
 
   return (
     <>
       {prefix}
       <wbr />
-      {label.slice(prefix.length)}
+      <UnbrokenEnding text={label.slice(prefix.length)} />
     </>
   );
 }

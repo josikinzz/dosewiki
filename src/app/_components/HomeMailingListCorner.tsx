@@ -8,6 +8,6 @@ export function HomeMailingListCorner() {
   const hasEditorLauncher = useContext(EditorLauncherEligibilityContext);
 
   return hasEditorLauncher ? null : (
-    <MailingListInvite className="theme-home-corner-widget fixed bottom-4 right-4 z-20 sm:bottom-6 sm:right-6" />
+    <MailingListInvite className="theme-home-corner-widget fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] right-[max(0.5rem,env(safe-area-inset-right))] z-20 sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:right-[max(0.75rem,env(safe-area-inset-right))]" />
   );
 }

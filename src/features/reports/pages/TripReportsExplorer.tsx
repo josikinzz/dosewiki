@@ -230,7 +230,7 @@ export function TripReportsExplorer({
                 title={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
               >
                 <Icon icon={MODE_ICON[viewMode]} className="h-4 w-4 shrink-0" aria-hidden />
-                <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate")}>{t(MODE_LABEL[viewMode])}</span>
+                <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate text-start")}>{t(MODE_LABEL[viewMode])}</span>
                 <Icon
                   icon="lucide:chevron-down"
                   className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-fast group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")}
@@ -239,7 +239,7 @@ export function TripReportsExplorer({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuLabel>{t("Group reports by")}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("Group reports")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={viewMode}
                 onValueChange={(value) => handleViewModeChange(value as ReportViewMode)}
@@ -248,7 +248,7 @@ export function TripReportsExplorer({
                   <DropdownMenuRadioItem
                     key={mode}
                     value={mode}
-                    className={cn(CONTROL_MENU_ITEM_CLASS, "transition-colors duration-fast data-[state=checked]:bg-dose-surface-muted data-[state=checked]:text-dose-accent-strong motion-reduce:transition-none")}
+                    className={cn(CONTROL_MENU_ITEM_CLASS, "data-[state=checked]:text-dose-accent-strong")}
                   >
                     {t(MODE_LABEL[mode])}
                   </DropdownMenuRadioItem>
@@ -316,7 +316,11 @@ export function TripReportsExplorer({
               visible: filteredTotal,
               total,
             })
-          : ""}
+          : t("{{reports}} reports · {{substances}} substances · {{authors}} authors", {
+              reports: total,
+              substances: substanceOptions.length,
+              authors: authorCount,
+            })}
       </p>
 
       {isNarrowed ? null : (
@@ -324,55 +328,44 @@ export function TripReportsExplorer({
           <h2 id="reports-band-heading" className="sr-only">
             {t("Report highlights")}
           </h2>
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div role="tablist" aria-label={t("Report highlights")} className="flex items-center gap-1">
-              {bandTabs.map((tab) => {
-                const selected = tab.key === activeBand;
-                return (
-                  <button
-                    key={tab.key}
-                    ref={(node) => {
-                      bandTabRefs.current[tab.key] = node;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`reports-band-tab-${tab.key}`}
-                    aria-selected={selected}
-                    aria-controls="reports-band-panel"
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setBand(tab.key)}
-                    onKeyDown={(event) => {
-                      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
-                        return;
-                      }
-                      event.preventDefault();
-                      const index = bandTabs.findIndex((entry) => entry.key === tab.key);
-                      const step = event.key === "ArrowRight" ? 1 : -1;
-                      const next =
-                        bandTabs[(index + step + bandTabs.length) % bandTabs.length];
-                      setBand(next.key);
-                      bandTabRefs.current[next.key]?.focus();
-                    }}
-                    className={cn(
-                      focusRingClassName,
-                      "min-h-9 rounded-full px-3 text-xs font-semibold uppercase tracking-[0.1em] transition-colors duration-fast motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
-                      selected
-                        ? "theme-accent-heading bg-dose-surface-muted"
-                        : "theme-text-faint hover:text-dose-text-secondary",
-                    )}
-                  >
-                    {t(tab.label)}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="theme-text-faint hidden text-xs tabular-nums sm:block">
-              {t("{{reports}} reports · {{substances}} substances · {{authors}} authors", {
-                reports: total,
-                substances: substanceOptions.length,
-                authors: authorCount,
-              })}
-            </p>
+          <div role="tablist" aria-label={t("Report highlights")} className="theme-route-tabs-list mb-2.5 flex items-center gap-1.5">
+            {bandTabs.map((tab) => {
+              const selected = tab.key === activeBand;
+              return (
+                <button
+                  key={tab.key}
+                  ref={(node) => {
+                    bandTabRefs.current[tab.key] = node;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`reports-band-tab-${tab.key}`}
+                  aria-selected={selected}
+                  data-state={selected ? "active" : "inactive"}
+                  aria-controls="reports-band-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setBand(tab.key)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+                      return;
+                    }
+                    event.preventDefault();
+                    const index = bandTabs.findIndex((entry) => entry.key === tab.key);
+                    const step = event.key === "ArrowRight" ? 1 : -1;
+                    const next =
+                      bandTabs[(index + step + bandTabs.length) % bandTabs.length];
+                    setBand(next.key);
+                    bandTabRefs.current[next.key]?.focus();
+                  }}
+                  className={cn(
+                    focusRingClassName,
+                    "theme-selected-control min-h-9 rounded-full border px-3 text-sm font-medium transition-colors duration-fast motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                  )}
+                >
+                  {t(tab.label)}
+                </button>
+              );
+            })}
           </div>
           <div
             key={activeBand}

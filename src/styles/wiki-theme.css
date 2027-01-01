@@ -306,6 +306,7 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-search-overlay-bg: var(--w-paper);
   --theme-report-substance-text: var(--w-link);
   --theme-report-metadata-text: var(--w-muted);
+  --theme-report-phase-onset-text: var(--w-text);
   --theme-report-phase-peak-text: var(--w-text);
   --theme-report-phase-offset-text: var(--w-text);
   --theme-report-phase-peak-bg: var(--w-th);
@@ -313,6 +314,7 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-report-phase-onset-bg: var(--w-th);
   --theme-report-phase-peak-border: var(--w-soft-rule);
   --theme-report-phase-offset-border: var(--w-soft-rule);
+  --theme-report-phase-onset-dot: var(--w-muted);
   --theme-report-phase-peak-dot: var(--w-text);
   --theme-report-phase-offset-dot: var(--w-muted);
   --theme-status-badge-inset: transparent;
@@ -668,13 +670,6 @@ html[data-visual-style="wiki"] .type-meta-label {
   letter-spacing: 0 !important;
 }
 
-html[data-visual-style="wiki"] .theme-beta-shimmer {
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  animation: none;
-  color: var(--w-muted) !important;
-}
-
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
   color: var(--w-muted);
 }
@@ -695,6 +690,10 @@ html[data-visual-style="wiki"] main#main-content a {
 
 html[data-visual-style="wiki"] main#main-content a:visited {
   color: var(--w-link-visited, var(--w-link));
+}
+
+html[data-visual-style="wiki"] main#main-content a.theme-class-tree-reference {
+  color: var(--w-muted);
 }
 
 html[data-visual-style="wiki"] h2.type-section-title {
@@ -754,7 +753,7 @@ html[data-visual-style="wiki"] .theme-citation-needed-marker {
 }
 
 html[data-visual-style="wiki"] .theme-citation-needed-marker::before {
-  content: "[";
+  content: "\2060[";
   font-style: normal;
 }
 
@@ -1014,13 +1013,6 @@ html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel .mt-
   color: var(--w-text) !important;
 }
 
-html[data-visual-style="wiki"][data-theme="dark"]
-  main
-  div.text-center.text-sm.italic
-  .theme-beta-shimmer {
-  color: #e0a0a0 !important;
-}
-
 html[data-visual-style="wiki"] ::selection {
   background: var(--w-selection);
   color: var(--w-text);
@@ -1056,6 +1048,8 @@ html[data-visual-style="wiki"] :focus-visible {
 }
 
 html[data-visual-style="wiki"] main:focus-visible,
+html[data-visual-style="wiki"] [role="menu"]:focus-visible,
+html[data-visual-style="wiki"] .theme-home-nav-link:focus-visible,
 html[data-visual-style="wiki"] :is(section, article, h1, h2, h3, h4)[tabindex="-1"]:focus-visible {
   outline: none !important;
 }
@@ -1067,7 +1061,7 @@ html[data-visual-style="wiki"]
   outline-offset: 0 !important;
 }
 
-html[data-visual-style="wiki"] :is(button, input, select, textarea, [role="button"], a)[disabled]:not([aria-hidden="true"]),
+html[data-visual-style="wiki"] :is(button, input, select, textarea, [role="button"], a)[disabled]:not([aria-hidden="true"], .theme-media-rail-arrow, .theme-audio-scrubber-input),
 html[data-visual-style="wiki"]
   :is(button, a, [role="button"], [role="option"], [role="menuitem"])[aria-disabled="true"],
 html[data-visual-style="wiki"] [data-disabled]:not([data-disabled="false"]) {
@@ -1077,7 +1071,7 @@ html[data-visual-style="wiki"] [data-disabled]:not([data-disabled="false"]) {
 }
 
 html[data-visual-style="wiki"]
-  :is(button, input, select, textarea)[disabled]:not(.theme-selected-control):not([aria-hidden="true"]) {
+  :is(button, input, select, textarea)[disabled]:not(.theme-selected-control, .theme-audio-scrubber-input):not([aria-hidden="true"]) {
   background: var(--w-th) !important;
   border-color: var(--w-soft-rule) !important;
 }
@@ -1178,7 +1172,7 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"]
   .app-content
   main
-  :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *)), h2.text-\[var\(--theme-section-heading\)\]):not(
+  :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *, .not-prose)), h2.text-\[var\(--theme-section-heading\)\]):not(
     .type-section-title
   ) {
   font-family: var(--w-head-font);
@@ -1188,7 +1182,7 @@ html[data-visual-style="wiki"]
   text-transform: none;
 }
 
-html[data-visual-style="wiki"] .app-content main :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *))) * {
+html[data-visual-style="wiki"] .app-content main :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *, .not-prose))) * {
   font-family: inherit;
 }
 
@@ -1606,7 +1600,7 @@ html[data-visual-style="wiki"] body :is(.theme-search-highlight-mark, mark) {
   color: var(--w-text);
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 1px;
+  padding: 0;
 }
 
 html[data-visual-style="wiki"] .theme-loading-surface::before,

@@ -30,9 +30,8 @@ import {
   parseReplicationViewerSlug,
 } from "@/features/replications/galleryUrlState";
 import { cn } from "@/lib/utils";
-import { msg, useT } from "@/i18n/client";
+import { msg, useT, useUiLocale } from "@/i18n/client";
 import { ARTIST_LABEL, ARTISTS_LABEL } from "../replicationVocabulary";
-import { formatArchiveDate } from "@/utils/archiveDate";
 import { publicHref } from "@/utils/publicHref";
 import {
   ViewerTransport,
@@ -46,7 +45,14 @@ import { ViewerThumbnailRail } from "./ViewerThumbnailRail";
 import { useStageFit } from "./useStageFit";
 import { slideMotionSource } from "./qualityLadder";
 import { RotatingIcon } from "./RotatingIcon";
-import { hasKnownCreator } from "@/features/effects/components/replicationCredit";
+import {
+  getRightsSummary,
+  hasKnownCreator,
+  siteName,
+} from "@/features/effects/components/replicationCredit";
+import { decodeWorkTitle } from "@/features/effects/gallery/workTitle";
+import { formatMediaFormat, formatWorkDate } from "../workFacts";
+import { takeViewerOpener } from "../viewerReturn";
 import ReplicationViewerEditorGate from "./editor/ReplicationViewerEditorGate.editor";
 import {
   findViewerPosition,
@@ -185,6 +191,7 @@ export function ReplicationViewerOverlay({
   editorEnabled = true,
 }: ReplicationViewerOverlayProps) {
   const t = useT();
+  const locale = useUiLocale();
   const [collection, setCollection] = useState(sourceCollection);
   const [position, setPosition] = useState<ReplicationViewerPosition | null>(
     () => findViewerPosition(sourceCollection, initialSlug),
@@ -224,6 +231,8 @@ export function ReplicationViewerOverlay({
   const contentRef = useRef<HTMLDivElement>(null);
   const pausedBackgroundVideosRef = useRef<HTMLVideoElement[]>([]);
   const openerRef = useRef<HTMLElement | null>(null);
+  // Next can rewrite the history entry while the page streams, dropping our mark.
+  const openedByLinkRef = useRef(false);
   const originSlugRef = useRef<string | null>(null);
   const sourceFocusTargetRef = useRef<HTMLElement | null>(null);
   const infoOpenerRef = useRef<HTMLElement | null>(null);
@@ -264,7 +273,7 @@ export function ReplicationViewerOverlay({
         window.history.replaceState(window.history.state, "", url),
       back: () => window.history.back(),
       viewerStateActive: () =>
-        window.history.state?.replicationViewer === true,
+        openedByLinkRef.current || window.history.state?.replicationViewer === true,
     };
     sessionHolder = {
       collection: sourceCollection,
@@ -344,6 +353,13 @@ export function ReplicationViewerOverlay({
       setDetails(null);
     }
   }, [session, sourceCollection]);
+
+  useEffect(() => {
+    if (!open || historyAdapter || !takeViewerOpener(initialSlug)) return;
+    openedByLinkRef.current = true;
+    // Kept on the entry too, so a reload still closes back to the opener.
+    window.history.replaceState({ ...window.history.state, replicationViewer: true }, "");
+  }, [historyAdapter, initialSlug, open]);
 
   useEffect(() => {
     session.syncFromUrl(initialSlug);
@@ -705,7 +721,8 @@ export function ReplicationViewerOverlay({
   const close = useCallback(() => {
     const finish = () => {
       const viewerStateActive =
-        historyAdapter?.viewerStateActive() ?? window.history.state?.replicationViewer === true;
+        historyAdapter?.viewerStateActive() ??
+        (openedByLinkRef.current || window.history.state?.replicationViewer === true);
       session.close();
       if (!viewerStateActive) onOpenChange(false);
     };
@@ -876,6 +893,9 @@ export function ReplicationViewerOverlay({
 
   const groupTotal = group.total ?? group.items.length;
   const previewScope = groupTotal > group.items.length;
+  const workDate = formatWorkDate(details?.date_info, locale, t);
+  // "Work 1/1" counts nothing.
+  const showWorkCount = collectionPending || previewScope || group.items.length > 1;
   const showRail = !collectionPending && group.items.length > 1 && !reorderMode;
   const positionKey = `${group.key}|${active.replication.slug}`;
 
@@ -995,7 +1015,7 @@ export function ReplicationViewerOverlay({
           inert={infoOpen || chromeHidden || undefined}
           aria-hidden={infoOpen || chromeHidden || undefined}
           className={cn(
-            "theme-media-thumbnail-border absolute inset-x-0 top-0 z-10 flex min-w-0 flex-wrap items-center gap-2 bg-black/75 py-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))] transition-opacity duration-fast motion-reduce:transition-none sm:min-h-16 sm:gap-3 sm:px-6 sm:py-2",
+            "theme-media-thumbnail-border absolute inset-x-0 top-0 z-10 flex min-w-0 flex-wrap items-center gap-2 bg-gradient-to-b from-black/85 via-black/60 to-transparent py-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))] transition-opacity duration-fast motion-reduce:transition-none sm:min-h-16 sm:gap-3 sm:px-6 sm:py-2",
             chromeHidden && "opacity-0",
           )}
         >
@@ -1028,7 +1048,7 @@ export function ReplicationViewerOverlay({
                 <span className="sr-only">, {active.replication.title}</span>
               </DialogTitle>
               <p className="theme-media-tile-creator truncate text-xs">
-                {active.replication.title}
+                {decodeWorkTitle(active.replication.title)}
               </p>
             <div className="flex min-w-0 items-center gap-2">
               <p
@@ -1042,30 +1062,30 @@ export function ReplicationViewerOverlay({
                       <span className="min-w-0 max-w-[9rem] truncate sm:max-w-[16rem]">
                         {group.label}
                       </span>
-                      <span aria-hidden>·</span>
+                      {showWorkCount ? <span aria-hidden>·</span> : null}
                     </>
                   ) : null}
-                  <span className="shrink-0 whitespace-nowrap">
+                  {showWorkCount ? <span className="shrink-0 whitespace-nowrap">
                     {collectionPending
                       ? t("Loading gallery results…")
                       : previewScope
                         ? t("Preview {{position}}/{{shown}} of {{total}}", {
                             position: position.itemIndex + 1,
                             shown: group.items.length,
-                            total: groupTotal,
+                            total: groupTotal.toLocaleString("en-US"),
                           })
                         : t("Work {{position}}/{{total}}", {
                             position: position.itemIndex + 1,
                             total: group.items.length,
                           })}
-                  </span>
+                  </span> : null}
                 </span>
                 {!collectionPending && collection.groups.length > 1 ? (
                   <span
                     data-viewer-group-counter
                     className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
                   >
-                    <span aria-hidden>·</span>
+                    {showWorkCount || collection.grouping === "effect" ? <span aria-hidden>·</span> : null}
                     {t(groupUnit.counter, {
                       position: position.groupIndex + 1,
                       total: collection.groups.length,
@@ -1082,7 +1102,7 @@ export function ReplicationViewerOverlay({
                     focusRingClassName,
                   )}
                 >
-                  {t("View all {{count}}", { count: groupTotal })}
+                  {t("View all {{count}}", { count: groupTotal.toLocaleString("en-US") })}
                 </SmartLink>
               ) : null}
             </div>
@@ -1172,7 +1192,7 @@ export function ReplicationViewerOverlay({
                   className="absolute right-0 top-full z-[80] mt-2 w-max min-w-44 max-w-[calc(100vw-1rem)] origin-top-right overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)]"
                 >
                   <div className="theme-reveal-enter theme-media-settings-menu theme-media-tile-title rounded-card border p-1">
-                  <p id={sortLabelId} className="px-2 py-1.5 text-xs font-semibold">{t("Sort by")}</p>
+                  <p id={sortLabelId} className="px-2 py-1.5 text-xs font-semibold">{t("Group by")}</p>
                   <div role="radiogroup" aria-labelledby={sortLabelId}>
                   {(["artist", "effect"] as const).map((grouping) => (
                     <button
@@ -1533,7 +1553,7 @@ export function ReplicationViewerOverlay({
             aria-modal="true"
             aria-labelledby={infoHeadingId}
             data-viewer-dark-surface="true"
-            className="theme-overlay-enter theme-media-tile-title theme-media-thumbnail-border theme-media-overlay-shadow absolute inset-0 z-[60] w-full overflow-y-auto overscroll-contain bg-black p-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-sm sm:inset-auto sm:bottom-0 sm:right-0 sm:top-20 sm:z-40 sm:w-[26rem] sm:max-w-md sm:border-l sm:bg-black/95"
+            className="theme-overlay-enter theme-media-tile-title theme-media-thumbnail-border theme-media-overlay-shadow absolute inset-0 z-[60] w-full overflow-y-auto overscroll-contain bg-black p-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-sm sm:inset-auto sm:bottom-0 sm:right-0 sm:top-20 sm:z-40 sm:w-[26rem] sm:max-w-md sm:border-l sm:pr-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1541,16 +1561,16 @@ export function ReplicationViewerOverlay({
                   id={infoHeadingId}
                   className="theme-media-tile-title font-display text-lg font-semibold"
                 >
-                  {t("Information")}
+                  {t("Details")}
                 </h2>
                 <p className="theme-media-tile-creator mt-1 break-words text-sm [overflow-wrap:anywhere]">
-                  {active.replication.title}
+                  {decodeWorkTitle(active.replication.title)}
                 </p>
               </div>
               <button
                 type="button"
                 ref={infoCloseRef}
-                aria-label={t("Close information")}
+                aria-label={t("Close details")}
                 onClick={closeInfo}
                 className={cn(
                   "theme-media-control-soft grid size-11 shrink-0 place-items-center rounded-control",
@@ -1563,7 +1583,7 @@ export function ReplicationViewerOverlay({
             <dl className="theme-media-tile-creator mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
               <dt>{t("Format")}</dt>
               <dd className="theme-media-tile-title">
-                {details?.format ?? active.replication.format}
+                {formatMediaFormat(details?.format ?? active.replication.format)}
               </dd>
               {(details?.width ?? active.replication.width) &&
               (details?.height ?? active.replication.height) ? (
@@ -1575,23 +1595,15 @@ export function ReplicationViewerOverlay({
                   </dd>
                 </>
               ) : null}
-              {details?.date_info?.value || details?.created_at ? (
+              {workDate ? (
                 <>
-                  <dt>{details.date_info?.value ? t("Work date") : t("Added")}</dt>
-                  <dd className="theme-media-tile-title">
-                    <time
-                      dateTime={details.date_info?.value ?? details.created_at}
-                    >
-                      {details.date_info?.value ??
-                        formatArchiveDate(details.created_at) ??
-                        details.created_at}
-                    </time>
-                  </dd>
+                  <dt>{t("Date")}</dt>
+                  <dd className="theme-media-tile-title">{workDate}</dd>
                 </>
               ) : null}
               {active.effectName ? (
                 <>
-                  <dt>{t("Represents")}</dt>
+                  <dt>{t("Replicates")}</dt>
                   <dd className="theme-media-tile-title">
                     {active.effectSlug ? (
                       <ReaderAnchor
@@ -1606,19 +1618,11 @@ export function ReplicationViewerOverlay({
                   </dd>
                 </>
               ) : null}
-              {details?.rights?.status ? (
-                <>
-                  <dt>{t("Rights status")}</dt>
-                  <dd className="theme-media-tile-title capitalize">
-                    {details.rights.status.replace(/[_-]/g, " ")}
-                  </dd>
-                </>
-              ) : null}
-              {details?.rights?.license_name ? (
+              {details?.rights ? (
                 <>
                   <dt>{t("Licence")}</dt>
                   <dd className="theme-media-tile-title">
-                    {details.rights.license_url ? (
+                    {details.rights.license_url && details.rights.license_name ? (
                       <a
                         href={details.rights.license_url}
                         target="_blank"
@@ -1628,7 +1632,8 @@ export function ReplicationViewerOverlay({
                         {details.rights.license_name}
                       </a>
                     ) : (
-                      details.rights.license_name
+                      details.rights.license_name ??
+                      getRightsSummary({ rights_status: details.rights.status }, t)
                     )}
                   </dd>
                 </>
@@ -1641,7 +1646,7 @@ export function ReplicationViewerOverlay({
                   </dd>
                 </>
               ) : null}
-              {details?.rights?.source_url ? (
+              {details?.rights?.source_url && siteName(details.rights.source_url) ? (
                 <>
                   <dt>{t("Source")}</dt>
                   <dd className="theme-media-tile-title min-w-0">
@@ -1651,7 +1656,7 @@ export function ReplicationViewerOverlay({
                       rel="noopener noreferrer"
                       className="block truncate underline underline-offset-2"
                     >
-                      {t("Original source")}
+                      {siteName(details.rights.source_url)}
                     </a>
                   </dd>
                 </>
@@ -1664,7 +1669,7 @@ export function ReplicationViewerOverlay({
                 focusRingClassName,
               )}
             >
-              {t("Open full details")}
+              {t("Open replication page")}
             </ReaderAnchor>
           </aside>
         ) : null}

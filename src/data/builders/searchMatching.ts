@@ -10,6 +10,16 @@ const SEARCH_TYPE_ORDER: Record<SearchEntryType, number> = {
   category: 4,
 };
 
+// A keyword match says nothing about the label, so subjects come before the
+// many substances that merely mention one.
+const KEYWORD_TYPE_ORDER: Record<SearchEntryType, number> = {
+  category: 0,
+  effect: 1,
+  substance: 2,
+  profile: 3,
+  report: 4,
+};
+
 const SCORE = {
   labelExact: 0,
   aliasExact: 1,
@@ -245,7 +255,8 @@ const compareMatches = <TEntry extends MatchableEntry>(
     return a.score - b.score;
   }
   if (a.entry.type !== b.entry.type) {
-    return SEARCH_TYPE_ORDER[a.entry.type] - SEARCH_TYPE_ORDER[b.entry.type];
+    const order = a.score >= SCORE.keywordPrefix ? KEYWORD_TYPE_ORDER : SEARCH_TYPE_ORDER;
+    return order[a.entry.type] - order[b.entry.type];
   }
   const aPrioritizedReport = hasPrioritizedReportSubstance(a.entry, prioritizedReportSubstanceKeys);
   const bPrioritizedReport = hasPrioritizedReportSubstance(b.entry, prioritizedReportSubstanceKeys);
@@ -262,6 +273,87 @@ const compareMatches = <TEntry extends MatchableEntry>(
 };
 
 const normalizeSearchQuery = (query: string): string => foldSearchText(query).trim()
+
+/** Whether the query appears in a name, ignoring case, accents and punctuation. */
+export function nameMatches(name: string, query: string): boolean {
+  const folded = normalizeSearchQuery(query);
+  if (!folded) return false;
+  const compact = compactSearchText(folded);
+  return foldSearchText(name).includes(folded) ||
+    (compact.length > 0 && compactSearchText(name).includes(compact));
+}
+
+export interface SpellingCandidate {
+  text: string;
+  folded: string;
+}
+
+const MIN_SPELLING_LENGTH = 4;
+const MAX_SPELLING_LENGTH = 32;
+
+/** Names, common aliases and the longer words inside names, best suggestions first. */
+export function spellingCandidates(
+  entries: readonly Pick<MatchableEntry, "type" | "label" | "aliases">[],
+): SpellingCandidate[] {
+  const subjects = entries.filter(({ type }) => type !== "report" && type !== "profile");
+  const byFolded = new Map<string, string>();
+  const add = (text: string) => {
+    const folded = normalizeSearchQuery(text);
+    if (folded.length < MIN_SPELLING_LENGTH || folded.length > MAX_SPELLING_LENGTH) return;
+    if (!byFolded.has(folded)) byFolded.set(folded, text);
+  };
+  for (const { label } of subjects) add(label);
+  for (const { label } of subjects) {
+    for (const word of label.split(/[\s()/,]+/)) if (word.length > 5) add(word);
+  }
+  for (const { aliases } of subjects) aliases?.forEach(add);
+  return Array.from(byFolded, ([folded, text]) => ({ folded, text }));
+}
+
+/** Edit distance with swapped neighbours counted once, or null once it exceeds `limit`. */
+function editDistance(left: string, right: string, limit: number): number | null {
+  let beforePrevious: number[] = [];
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= left.length; row += 1) {
+    const current = [row];
+    let best = row;
+    for (let column = 1; column <= right.length; column += 1) {
+      const same = left[row - 1] === right[column - 1];
+      let cost = Math.min(
+        previous[column] + 1,
+        current[column - 1] + 1,
+        previous[column - 1] + (same ? 0 : 1),
+      );
+      if (row > 1 && column > 1 && left[row - 1] === right[column - 2] && left[row - 2] === right[column - 1]) {
+        cost = Math.min(cost, beforePrevious[column - 2] + 1);
+      }
+      current.push(cost);
+      if (cost < best) best = cost;
+    }
+    if (best > limit) return null;
+    beforePrevious = previous;
+    previous = current;
+  }
+  return previous[right.length] <= limit ? previous[right.length] : null;
+}
+
+/** The nearest known name to a query that found nothing. */
+export function suggestSpelling(candidates: readonly SpellingCandidate[], query: string): string | undefined {
+  const folded = normalizeSearchQuery(query);
+  // Digits carry meaning in compound names: 2C-B and 2C-I are not misspellings of each other.
+  if (folded.length < MIN_SPELLING_LENGTH || folded.length > MAX_SPELLING_LENGTH || /\d/.test(folded)) return undefined;
+  let limit = folded.length >= 8 ? 2 : 1;
+  let suggestion: string | undefined;
+  for (const candidate of candidates) {
+    if (Math.abs(candidate.folded.length - folded.length) > limit) continue;
+    const distance = editDistance(folded, candidate.folded, limit);
+    if (distance === null) continue;
+    suggestion = candidate.text;
+    if (distance <= 1) break;
+    limit = distance - 1;
+  }
+  return suggestion;
+}
 
 export interface RunSearchOptions {
   limit?: number;

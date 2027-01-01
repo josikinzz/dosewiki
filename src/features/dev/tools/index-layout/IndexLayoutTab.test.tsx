@@ -182,11 +182,11 @@ it.each([
 });
 
 it.each([
-  ["Dissociative", "All"], ["Common", "Psychedelic"], ["General", "Psychedelic"],
+  ["Dissociative", "All"], ["Common", "Psychedelics"], ["General", "Psychedelics"],
 ])("places into %s, selects %s and continues keyboard navigation", async (destination, expectedView) => {
   const user = userEvent.setup();
   render(<Harness />);
-  await user.click(tab("Psychedelic"));
+  await user.click(tab("Psychedelics"));
   await user.click(button("Place DXM in the index"));
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByText(/An admin publishes approved changes/)).toBeVisible();
@@ -242,14 +242,14 @@ it.each(["proposal", "production"] as const)("keeps %s review separate from publ
 it("keeps both finder hits and explains the same count in the section view", async () => {
   const user = userEvent.setup();
   render(<Harness />);
-  await user.click(tab("Dissociative"));
+  await user.click(tab("Dissociatives"));
   await user.keyboard("/lsd");
   const matches = within(screen.getByRole("list", { name: "Matches on the board" }));
   expect(matches.getAllByRole("button")).toHaveLength(2);
   await user.click(matches.getByRole("button", { name: /Lysergamides/ }));
   const list = within(screen.getByRole("list", { name: /Psychedelic, Lysergamides/ }));
   await waitFor(() => expect(list.getByLabelText("More actions for LSD")).toHaveFocus());
-  await user.click(tab("Psychedelic"));
+  await user.click(tab("Psychedelics"));
   expect(screen.getByText("3 entries, 1 visible")).toBeVisible();
 });
 

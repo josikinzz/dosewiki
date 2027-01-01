@@ -9,6 +9,7 @@ export interface SearchEmptyStateProps {
   icon: IconName;
   title: React.ReactNode;
   description?: React.ReactNode;
+  action?: React.ReactNode;
   headingLevel?: HeadingLevel;
   iconSize?: number;
   className?: string;
@@ -18,6 +19,7 @@ export function SearchEmptyState({
   icon,
   title,
   description,
+  action,
   headingLevel = "h1",
   iconSize = 20,
   className,
@@ -34,15 +36,16 @@ export function SearchEmptyState({
         <Icon icon={icon} size={iconSize} />
       </span>
       <div className="space-y-1">
-        <Heading className="theme-search-suggestion-title font-display text-lg font-semibold tracking-tight">
+        <Heading className="theme-search-suggestion-title font-display text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
           {title}
         </Heading>
         {description ? (
-          <p className="theme-search-suggestion-secondary max-w-md text-sm leading-6">
+          <div className="theme-search-suggestion-secondary mx-auto max-w-md text-balance text-sm leading-6">
             {description}
-          </p>
+          </div>
         ) : null}
       </div>
+      {action}
     </div>
   );
 }

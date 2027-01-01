@@ -269,11 +269,13 @@ export default function SectionOrderList({
               )}
               onClick={(event) => handleJump(item.id, event)}
             >
-              <Icon
-                icon={item.icon}
-                size={14}
-                className="theme-section-order-icon"
-              />
+              {item.icon ? (
+                <Icon
+                  icon={item.icon}
+                  size={14}
+                  className="theme-section-order-icon"
+                />
+              ) : null}
               <span>{item.label}</span>
             </a>
           </li>

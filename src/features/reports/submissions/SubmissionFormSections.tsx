@@ -22,6 +22,17 @@ import type {
 
 export const touchTargetClassName = "min-h-11 px-4";
 
+/** Messages for fields that need attention, keyed by input id. */
+export type FieldErrors = Readonly<Record<string, string>>;
+
+const fieldErrorId = (id: string) => `${id}-error`;
+
+function invalidFieldProps(id: string, errors: FieldErrors) {
+  return errors[id]
+    ? { variant: "error" as const, "aria-invalid": true, "aria-describedby": fieldErrorId(id) }
+    : {};
+}
+
 const phaseLabels = {
   onset: {
     title: "Onset",
@@ -38,11 +49,13 @@ const phaseLabels = {
 } satisfies Record<TimelinePhase, { title: string; icon: string }>;
 
 export const CoreDetailsSection = memo(function CoreDetailsSection({
+  errors,
   onReportFieldChange,
   onSubjectFieldChange,
   subject,
   title,
 }: {
+  errors: FieldErrors;
   onReportFieldChange: (field: ReportTextField, value: string) => void;
   onSubjectFieldChange: (field: keyof SubjectDraft, value: string) => void;
   subject: SubjectDraft;
@@ -52,12 +65,12 @@ export const CoreDetailsSection = memo(function CoreDetailsSection({
     <FormSection
       icon="lucide:file-text"
       title="Core details"
-      description="Title, attribution, date, and optional profile metadata."
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Field id="report-title" label="Title" required className="md:col-span-2">
+        <Field id="report-title" label="Title" error={errors["report-title"]} required className="md:col-span-2">
           <Input
             id="report-title"
+            {...invalidFieldProps("report-title", errors)}
             value={title}
             required
             autoComplete="off"
@@ -76,9 +89,10 @@ export const CoreDetailsSection = memo(function CoreDetailsSection({
           />
         </Field>
 
-        <Field id="trip-date" label="Trip date">
+        <Field id="trip-date" label="Trip date" error={errors["trip-date"]}>
           <Input
             id="trip-date"
+            {...invalidFieldProps("trip-date", errors)}
             type="date"
             value={subject.trip_date}
             onChange={(event) => onSubjectFieldChange("trip_date", event.target.value)}
@@ -91,11 +105,13 @@ export const CoreDetailsSection = memo(function CoreDetailsSection({
 });
 
 export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
+  errors,
   onAdd,
   onRemove,
   onUpdate,
   substances,
 }: {
+  errors: FieldErrors;
   onAdd: () => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, field: SubstanceField, value: string) => void;
@@ -106,8 +122,8 @@ export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
   return (
     <FormSection
       icon="lucide:pill"
-      title="Substance details"
-      description="Name, dose, and route of administration for each substance."
+      title="Substances"
+      description="Everything you took, with the dose and route if you know them."
       action={
         <Button
           type="button"
@@ -125,16 +141,17 @@ export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
         {substances.map((substance, index) => (
           <div
             key={substance.id}
-            className={cn("grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]", !revealedIds.has(substance.id) && "theme-reveal-enter")}
+            className={cn("grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]", substances.length > 1 && "md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]", !revealedIds.has(substance.id) && "theme-reveal-enter")}
             onAnimationEnd={(event) => {
               if (event.target === event.currentTarget) {
                 setRevealedIds((current) => new Set(current).add(substance.id));
               }
             }}
           >
-            <Field id={`${substance.id}-name`} label={`Substance ${index + 1} name`} required>
+            <Field id={`${substance.id}-name`} label="Name" context={`Substance ${index + 1}`} error={errors[`${substance.id}-name`]} required={index === 0}>
               <Input
                 id={`${substance.id}-name`}
+                {...invalidFieldProps(`${substance.id}-name`, errors)}
                 value={substance.name}
                 required={index === 0}
                 autoComplete="off"
@@ -142,37 +159,38 @@ export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
                 onChange={(event) => onUpdate(substance.id, "name", event.target.value)}
               />
             </Field>
-            <Field id={`${substance.id}-dose`} label={`Substance ${index + 1} dose`}>
+            <Field id={`${substance.id}-dose`} label="Dose" context={`Substance ${index + 1}`}>
               <Input
                 id={`${substance.id}-dose`}
                 value={substance.dose}
                 autoComplete="off"
-                placeholder="75 ug"
+                placeholder="75 µg"
                 onChange={(event) => onUpdate(substance.id, "dose", event.target.value)}
               />
             </Field>
-            <Field id={`${substance.id}-roa`} label={`Substance ${index + 1} ROA`}>
+            <Field id={`${substance.id}-roa`} label="Route" context={`Substance ${index + 1}`}>
               <Input
                 id={`${substance.id}-roa`}
                 value={substance.roa}
                 autoComplete="off"
-                placeholder="oral"
+                placeholder="Oral"
                 onChange={(event) => onUpdate(substance.id, "roa", event.target.value)}
               />
             </Field>
-            <div className="flex items-end justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                size="iconInline"
-                className="h-11 w-11"
-                aria-label={`Remove substance ${index + 1}`}
-                disabled={substances.length === 1}
-                onClick={() => onRemove(substance.id)}
-              >
-                <Icon icon="lucide:trash-2" size={20} />
-              </Button>
-            </div>
+            {substances.length > 1 ? (
+              <div className="flex justify-end md:pt-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconInline"
+                  className="h-11 w-11"
+                  aria-label={`Remove substance ${index + 1}`}
+                  onClick={() => onRemove(substance.id)}
+                >
+                  <Icon icon="lucide:trash-2" size={20} />
+                </Button>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
@@ -194,8 +212,8 @@ export const ContextSection = memo(function ContextSection({
   return (
     <FormSection
       icon="lucide:user-round"
-      title="Subject and setting"
-      description="Optional demographics and environmental context."
+      title="You and your setting"
+      description="All optional."
     >
       <div className="grid gap-4 md:grid-cols-2">
         <Field id="subject-age" label="Age">
@@ -212,7 +230,6 @@ export const ContextSection = memo(function ContextSection({
             id="subject-gender"
             value={subject.gender}
             autoComplete="off"
-            placeholder="not specified"
             onChange={(event) => onSubjectFieldChange("gender", event.target.value)}
           />
         </Field>
@@ -239,7 +256,7 @@ export const ContextSection = memo(function ContextSection({
             id="subject-medications"
             value={subject.medications}
             textareaSize="sm"
-            placeholder="None, or list relevant medication context"
+            placeholder="Anything you take regularly"
             onChange={(event) => onSubjectFieldChange("medications", event.target.value)}
           />
         </Field>
@@ -271,7 +288,7 @@ const narrativeModeOptions = [
     mode: "simple",
     icon: "lucide:align-left",
     title: "Simple",
-    text: "One free-form text box for the whole experience.",
+    text: "Write it your way. One text box is all you need.",
   },
   {
     mode: "detailed",
@@ -310,25 +327,16 @@ export const NarrativeSection = memo(function NarrativeSection({
     <FormSection
       icon="lucide:book-open-text"
       title="Your experience"
-      description={
-        mode === "simple"
-          ? "Write it your way. One text box is all you need."
-          : "Introduction, phase notes, and conclusion."
-      }
+      description={narrativeModeOptions.find((option) => option.mode === mode)?.text}
     >
       <div className="space-y-6">
-        <div className="space-y-2.5">
-          <PublicSegmentedTabs
-            ariaLabel="Narrative format"
-            value={mode}
-            onValueChange={onModeChange}
-            items={narrativeModeItems}
-            className="justify-start"
-          />
-          <p key={mode} className="theme-feedback-enter text-sm leading-6 text-[var(--theme-text-muted)]">
-            {narrativeModeOptions.find((option) => option.mode === mode)?.text}
-          </p>
-        </div>
+        <PublicSegmentedTabs
+          ariaLabel="Narrative format"
+          value={mode}
+          onValueChange={onModeChange}
+          items={narrativeModeItems}
+          className="justify-start"
+        />
 
         <Field id="report-introduction" label={mode === "simple" ? "Report" : "Introduction"}>
           <Textarea
@@ -355,7 +363,7 @@ export const NarrativeSection = memo(function NarrativeSection({
               />
             ))}
 
-            <Field id="report-conclusion" label="Conclusion / aftermath">
+            <Field id="report-conclusion" label="Aftermath">
               <Textarea
                 id="report-conclusion"
                 value={conclusion}
@@ -373,6 +381,7 @@ export const NarrativeSection = memo(function NarrativeSection({
 export const ContactConsentSection = memo(function ContactConsentSection({
   ageConfirmed,
   contactEmail,
+  errors,
   mayContact,
   onConsentFieldChange,
   onReportFieldChange,
@@ -380,6 +389,7 @@ export const ContactConsentSection = memo(function ContactConsentSection({
 }: {
   ageConfirmed: boolean;
   contactEmail: string;
+  errors: FieldErrors;
   mayContact: boolean;
   onConsentFieldChange: (field: ConsentField, value: boolean) => void;
   onReportFieldChange: (field: ReportTextField, value: string) => void;
@@ -389,12 +399,12 @@ export const ContactConsentSection = memo(function ContactConsentSection({
     <FormSection
       icon="lucide:shield-check"
       title="Contact and consent"
-      description="Submissions stay private until editor approval."
     >
       <div className="space-y-5">
-        <Field id="contact-email" label="Contact email">
+        <Field id="contact-email" label="Contact email" error={errors["contact-email"]}>
           <Input
             id="contact-email"
+            {...invalidFieldProps("contact-email", errors)}
             type="email"
             value={contactEmail}
             autoComplete="email"
@@ -413,6 +423,7 @@ export const ContactConsentSection = memo(function ContactConsentSection({
           </ConsentCheckbox>
           <ConsentCheckbox
             id="publish-consent"
+            error={errors["publish-consent"]}
             checked={publishConsent}
             required
             onChange={(checked) => onConsentFieldChange("publish_consent", checked)}
@@ -425,6 +436,7 @@ export const ContactConsentSection = memo(function ContactConsentSection({
           </ConsentCheckbox>
           <ConsentCheckbox
             id="age-confirmed"
+            error={errors["age-confirmed"]}
             checked={ageConfirmed}
             required
             onChange={(checked) => onConsentFieldChange("age_confirmed", checked)}
@@ -446,7 +458,7 @@ const FormSection = memo(function FormSection({
 }: {
   action?: ReactNode;
   children: ReactNode;
-  description: string;
+  description?: string;
   icon: string;
   title: string;
 }) {
@@ -458,9 +470,11 @@ const FormSection = memo(function FormSection({
             <Icon icon={icon} className="shrink-0 text-[var(--theme-accent-strong)]" size={20} />
             {title}
           </h2>
-          <p className="max-w-[65ch] text-sm leading-6 text-[var(--theme-text-muted)]">
-            {description}
-          </p>
+          {description ? (
+            <p className="max-w-[65ch] text-sm leading-6 text-[var(--theme-text-muted)]">
+              {description}
+            </p>
+          ) : null}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
@@ -472,20 +486,28 @@ const FormSection = memo(function FormSection({
 const Field = memo(function Field({
   children,
   className,
+  context,
+  error,
   id,
   label,
   required = false,
 }: {
   children: ReactNode;
   className?: string;
+  /** Names the repeated row for screen readers, such as "Substance 2". */
+  context?: string;
+  error?: string;
   id: string;
   label: string;
   required?: boolean;
 }) {
   return (
-    <div className={cn("space-y-2", className)}>
+    <div data-field className={cn("space-y-2 [&_:is(input,textarea)]:scroll-mt-32", className)}>
       <Label htmlFor={id} className="flex items-center gap-2">
-        {label}
+        <span>
+          {context ? <span className="sr-only">{context} </span> : null}
+          {label}
+        </span>
         {required ? (
           <span aria-hidden="true" className="text-[color:var(--theme-danger-text-strong)]">
             *
@@ -493,9 +515,19 @@ const Field = memo(function Field({
         ) : null}
       </Label>
       {children}
+      {error ? <FieldError id={id} message={error} /> : null}
     </div>
   );
 });
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return (
+    <p id={fieldErrorId(id)} className="theme-feedback-enter flex items-center gap-1.5 text-sm leading-5 text-[color:var(--theme-danger-text)]">
+      <Icon icon="lucide:circle-alert" size={14} className="shrink-0" />
+      {message}
+    </p>
+  );
+}
 
 const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
   entries,
@@ -540,14 +572,14 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
           return (
             <div
               key={entry.id}
-              className={cn("grid gap-3 md:grid-cols-[10rem_minmax(0,1fr)_auto]", !revealedIds.has(entry.id) && "theme-reveal-enter")}
+              className={cn("grid gap-3 md:grid-cols-[10rem_minmax(0,1fr)]", entries.length > 1 && "md:grid-cols-[10rem_minmax(0,1fr)_auto]", !revealedIds.has(entry.id) && "theme-reveal-enter")}
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget) {
                   setRevealedIds((current) => new Set(current).add(entry.id));
                 }
               }}
             >
-              <Field id={`${entry.id}-time`} label={`${entryName} time`}>
+              <Field id={`${entry.id}-time`} label="Time" context={entryName}>
                 <Input
                   id={`${entry.id}-time`}
                   value={entry.time}
@@ -556,7 +588,7 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
                   onChange={(event) => onUpdate(entry.id, "time", event.target.value)}
                 />
               </Field>
-              <Field id={`${entry.id}-description`} label={`${entryName} description`}>
+              <Field id={`${entry.id}-description`} label="Description" context={entryName}>
                 <Textarea
                   id={`${entry.id}-description`}
                   value={entry.description}
@@ -565,19 +597,20 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
                   onChange={(event) => onUpdate(entry.id, "description", event.target.value)}
                 />
               </Field>
-              <div className="flex items-end justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="iconInline"
-                  className="h-11 w-11"
-                  aria-label={`Remove ${entryName.toLowerCase()}`}
-                  disabled={entries.length === 1}
-                  onClick={() => onRemove(entry.id)}
-                >
-                  <Icon icon="lucide:trash-2" size={20} />
-                </Button>
-              </div>
+              {entries.length > 1 ? (
+                <div className="flex justify-end md:pt-6">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="iconInline"
+                    className="h-11 w-11"
+                    aria-label={`Remove ${entryName.toLowerCase()}`}
+                    onClick={() => onRemove(entry.id)}
+                  >
+                    <Icon icon="lucide:trash-2" size={20} />
+                  </Button>
+                </div>
+              ) : null}
             </div>
           );
         })}
@@ -589,43 +622,53 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
 function ConsentCheckbox({
   checked,
   children,
+  error,
   id,
   onChange,
   required = false,
 }: {
   checked: boolean;
   children: ReactNode;
+  error?: string;
   id: string;
   onChange: (checked: boolean) => void;
   required?: boolean;
 }) {
   return (
-    <label
-      htmlFor={id}
-      className="flex min-h-11 cursor-pointer items-start gap-3 py-3.5 text-sm leading-6 text-[var(--theme-text-secondary)] transition hover:text-[var(--theme-text-primary)]"
-    >
-      <input
-        id={id}
-        type="checkbox"
-        className="peer sr-only"
-        checked={checked}
-        required={required}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-control border border-[var(--theme-border-strong)] bg-[var(--theme-field-surface)] text-[var(--theme-surface-deep)] transition peer-checked:border-[var(--theme-accent-strong)] peer-checked:bg-[var(--theme-accent-strong)] theme-peer-focus-ring"
+    <div data-field className="py-3.5">
+      <label
+        htmlFor={id}
+        className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-[var(--theme-text-secondary)] transition hover:text-[var(--theme-text-primary)]"
       >
-        {checked ? <Icon icon="lucide:check" size={14} /> : null}
-      </span>
-      <span>
-        {children}
-        {required ? (
-          <span aria-hidden="true" className="ml-1 text-[color:var(--theme-danger-text-strong)]">
-            *
-          </span>
-        ) : null}
-      </span>
-    </label>
+        <input
+          id={id}
+          type="checkbox"
+          className="peer sr-only"
+          checked={checked}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? fieldErrorId(id) : undefined}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-control border bg-[var(--theme-field-surface)] text-[var(--theme-surface-deep)] transition peer-checked:border-[var(--theme-accent-strong)] peer-checked:bg-[var(--theme-accent-strong)] theme-peer-focus-ring",
+            error ? "border-[color:var(--theme-danger-field-border)]" : "border-[var(--theme-border-strong)]",
+          )}
+        >
+          {checked ? <Icon icon="lucide:check" size={14} /> : null}
+        </span>
+        <span>
+          {children}
+          {required ? (
+            <span aria-hidden="true" className="ml-1 text-[color:var(--theme-danger-text-strong)]">
+              *
+            </span>
+          ) : null}
+        </span>
+      </label>
+      {error ? <div className="mt-2 ps-8"><FieldError id={id} message={error} /></div> : null}
+    </div>
   );
 }

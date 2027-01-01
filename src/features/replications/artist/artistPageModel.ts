@@ -72,7 +72,7 @@ export function formatArtistWorksLine(
   const works =
     counts.count === 1
       ? translate(msg("{{count}} work"), { count: counts.count })
-      : translate(msg("{{count}} works"), { count: counts.count });
+      : translate(msg("{{count}} works"), { count: counts.count.toLocaleString("en-US") });
   const parts = [
     { n: counts.imageCount, one: msg("{{count}} image"), many: msg("{{count}} images") },
     { n: counts.videoCount, one: msg("{{count}} video"), many: msg("{{count}} videos") },
@@ -81,7 +81,7 @@ export function formatArtistWorksLine(
   if (parts.length < 2) return works;
   return [
     works,
-    ...parts.map((part) => translate(part.n === 1 ? part.one : part.many, { count: part.n })),
+    ...parts.map((part) => translate(part.n === 1 ? part.one : part.many, { count: part.n.toLocaleString("en-US") })),
   ].join(" · ");
 }
 

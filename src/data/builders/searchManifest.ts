@@ -1,15 +1,19 @@
 import type { IconName } from "@/components/common/Icon";
+import { trimAtWord } from "@/utils/trimAtWord";
 import type { SearchIndex, SearchSuggestion } from "./search";
 import {
   buildCompactMatchFields,
   foldSearchText,
   runSearch,
+  spellingCandidates,
+  suggestSpelling,
   KEYWORD_SEPARATOR,
   type MatchableEntry,
   type SearchEntryType,
+  type SpellingCandidate,
 } from "./searchMatching";
 
-const SEARCH_MANIFEST_SHAPE = 3;
+const SEARCH_MANIFEST_SHAPE = 4;
 
 interface SearchManifestEntry {
   id: string;
@@ -42,11 +46,7 @@ const trimPreview = (value: string | undefined): string | undefined => {
   if (!value) {
     return undefined;
   }
-  const normalized = value.replace(/\s+/g, " ").trim();
-  if (normalized.length <= MANIFEST_PREVIEW_MAX_LENGTH) {
-    return normalized || undefined;
-  }
-  return `${normalized.slice(0, MANIFEST_PREVIEW_MAX_LENGTH).trimEnd()}…`;
+  return trimAtWord(value, MANIFEST_PREVIEW_MAX_LENGTH) || undefined;
 };
 
 export function createSearchManifest(index: SearchIndex, locale = "en"): SearchManifest {
@@ -93,6 +93,7 @@ export interface SearchManifestIndex {
   locale: string;
   size: number;
   query: (query: string, options?: { limit?: number }) => SearchSuggestion[];
+  suggestSpelling: (query: string) => string | undefined;
 }
 
 export function buildSearchManifestIndex(manifest: SearchManifest): SearchManifestIndex {
@@ -134,11 +135,14 @@ export function buildSearchManifestIndex(manifest: SearchManifest): SearchManife
     };
   });
 
+  let candidates: SpellingCandidate[] | undefined;
+
   return {
     locale: manifest.locale,
     version: manifest.version,
     size: entries.length,
     query: (query, options = {}) =>
       runSearch(entries, query, { limit: options.limit }).map((match) => match.entry.suggestion),
+    suggestSpelling: (query) => suggestSpelling((candidates ??= spellingCandidates(entries)), query),
   };
 }

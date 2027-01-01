@@ -13,7 +13,7 @@ export const PUBLIC_CHANGELOG_DIFF_CHAR_LIMIT = 50_000;
 
 // Projected entries are cached for a day. Bump this when the projection or the
 // email redaction changes, or readers keep seeing the old output.
-export const PUBLIC_CHANGELOG_SUMMARY_VERSION = "v3";
+export const PUBLIC_CHANGELOG_SUMMARY_VERSION = "v4";
 
 export type PublicChangelogSummaryInput = {
   entryId: string;
@@ -66,7 +66,8 @@ export function projectPublicChangelogEntrySummary(
   const change = (rawDiff: string): PublicChangelogEntryChange => {
     const diff = truncatePublicChangelogDiff(rawDiff);
     const description = describeChange(message, diff);
-    const hasDiff = diff.trim().length > 0;
+    // Older entries store a sentence about the edit; only changed lines are worth opening.
+    const hasDiff = /^(?:[+-]|@@)/m.test(diff);
     if (description.kind === "prose" && hasDiff) {
       const citedReferenceIds = Array.from(
         new Set(extractCitationTokens(diff).map((token) => token.id)),

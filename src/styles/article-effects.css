@@ -58,7 +58,7 @@
 
     .theme-effects-masonry > section {
       margin: 0 0 0.875rem;
-      padding: 0.875rem 1rem 1rem;
+      padding: 1rem;
       border: 1px solid var(--theme-card-border, var(--theme-field-border));
       border-radius: var(--radius-card);
       background: var(--theme-panel-base, transparent);

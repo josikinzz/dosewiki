@@ -48,10 +48,10 @@ describe("DosageDurationSection server HTML", () => {
       [...panel.querySelectorAll('[role="table"][aria-label="Dosage"] [role="row"]')].map(
         (row) => row.textContent,
       );
-    expect(doseRows(panels[0])).toEqual(["Threshold ~2 mg", "Light 4-8 mg", "Moderate 8-14 mg"]);
-    expect(doseRows(panels[1])).toEqual(["Threshold ~1 mg", "Light 3-6 mg"]);
+    expect(doseRows(panels[0])).toEqual(["Threshold ~2 mg", "Light 4–8 mg", "Moderate 8–14 mg"]);
+    expect(doseRows(panels[1])).toEqual(["Threshold ~1 mg", "Light 3–6 mg"]);
     expect(panels[1].querySelector('[role="table"][aria-label="Duration"]')?.textContent).toContain(
-      "Onset 5-10 minutes",
+      "Onset 5–10 minutes",
     );
   });
 });

@@ -25,7 +25,7 @@ export function MailingListInvite({ className }: { className?: string }) {
         variant="ghost" shape="pill"
         size="auto"
         className={cn(
-          "-m-1.5 gap-2 p-1.5 text-2xs uppercase leading-none tracking-[0.14em] [&_svg]:size-[26px]",
+          "type-chip-label min-h-11 min-w-11 gap-2 p-3 [&_svg]:size-5",
           className,
         )}
         aria-haspopup="dialog"
@@ -35,7 +35,7 @@ export function MailingListInvite({ className }: { className?: string }) {
         <span className="max-w-24 text-end whitespace-normal text-balance max-sm:sr-only">
           {t("Mailing list")}
         </span>
-        <Icon icon="f7:envelope-badge" size={24} />
+        <Icon icon="f7:envelope-badge" size={20} />
       </Button>
       {open ? (
         <MailingListInviteDialog

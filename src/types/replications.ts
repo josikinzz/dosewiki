@@ -301,5 +301,6 @@ export interface AudioReplicationMetadata extends ReplicationRightsMetadata {
   artist: string;
   artist_url?: string;
   description?: string;
+  duration?: number;
   resource: string;
 }

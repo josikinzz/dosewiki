@@ -24,10 +24,18 @@ function spacingClassName(padded: boolean) {
 interface IndexPanelMasonryProps {
   children: ReactNode;
   padded?: boolean;
+  /** "start" lines the panels up with left-aligned prose and lets them fill its width. */
+  align?: "center" | "start";
 }
 
-export function IndexPanelMasonry({ children, padded = true }: IndexPanelMasonryProps) {
-  const style = {
+const INDEX_PANEL_START_MAX_WIDTH = "28rem";
+
+export function IndexPanelMasonry({ children, padded = true, align = "center" }: IndexPanelMasonryProps) {
+  const style = align === "start" ? {
+    ...INDEX_PANEL_STYLE,
+    "--index-panel-items": Math.max(Children.count(children), 1),
+    maxWidth: `calc(var(--index-panel-items) * (${INDEX_PANEL_START_MAX_WIDTH} + var(--index-panel-gap)) - var(--index-panel-gap))`,
+  } as CSSProperties : {
     ...INDEX_PANEL_STYLE,
     "--index-panel-items": Math.max(Children.count(children), 1),
     width: "min(100%, max(var(--index-panel-column-width), calc(round(down, calc(100% + var(--index-panel-gap)), calc(var(--index-panel-column-width) + var(--index-panel-gap))) - var(--index-panel-gap))))",
@@ -37,7 +45,7 @@ export function IndexPanelMasonry({ children, padded = true }: IndexPanelMasonry
   return (
     <div className={spacingClassName(padded)}>
       <div
-        className={`mx-auto columns-[var(--index-panel-column-width)] ${INDEX_PANEL_GAP_CLASS_NAME}`}
+        className={`${align === "start" ? "w-full" : "mx-auto"} columns-[var(--index-panel-column-width)] max-[639px]:w-full! max-[639px]:max-w-none! max-[639px]:columns-1 ${INDEX_PANEL_GAP_CLASS_NAME}`}
         style={style}
       >
         {children}
@@ -51,20 +59,29 @@ interface IndexPanelGridProps {
   columns: number;
   gate?: IndexPanelColumnGate | null;
   padded?: boolean;
+  /** "start" lines the panels up with left-aligned prose and lets them fill its width. */
+  align?: "center" | "start";
   ref?: Ref<HTMLDivElement>;
   /** Lets a lone panel widen to a reading measure instead of one 320px column. */
   widenSingle?: boolean;
 }
 
 const INDEX_PANEL_COLUMNS_CLASS_NAME =
-  "grid-cols-[repeat(var(--index-panel-columns),minmax(0,var(--index-panel-column-width)))] max-[639px]:grid-cols-[minmax(0,var(--index-panel-column-width))]";
+  "grid-cols-[repeat(var(--index-panel-columns),minmax(0,var(--index-panel-column-width)))] max-[639px]:grid-cols-[minmax(0,1fr)]";
+const INDEX_PANEL_START_COLUMNS_CLASS_NAME =
+  "grid-cols-[repeat(var(--index-panel-columns),minmax(0,var(--index-panel-start-max-width)))] max-[639px]:grid-cols-[minmax(0,1fr)]";
 const INDEX_PANEL_SINGLE_WIDE_CLASS_NAME = "grid-cols-[minmax(0,42rem)]";
 
-export function IndexPanelGrid({ children, columns, gate = null, padded = true, ref, widenSingle = false }: IndexPanelGridProps) {
+export function IndexPanelGrid({ children, columns, gate = null, padded = true, align = "center", ref, widenSingle = false }: IndexPanelGridProps) {
   const style = {
     ...INDEX_PANEL_STYLE,
     "--index-panel-columns": Math.max(columns, 1),
+    "--index-panel-start-max-width": INDEX_PANEL_START_MAX_WIDTH,
   } as CSSProperties;
+
+  const columnsClassName = align === "start"
+    ? INDEX_PANEL_START_COLUMNS_CLASS_NAME
+    : widenSingle && columns <= 1 ? INDEX_PANEL_SINGLE_WIDE_CLASS_NAME : INDEX_PANEL_COLUMNS_CLASS_NAME;
 
   return (
     <>
@@ -75,7 +92,7 @@ export function IndexPanelGrid({ children, columns, gate = null, padded = true, 
       ) : null}
       <div
         ref={ref}
-        className={`${spacingClassName(padded)} grid items-start justify-center ${widenSingle && columns <= 1 ? INDEX_PANEL_SINGLE_WIDE_CLASS_NAME : INDEX_PANEL_COLUMNS_CLASS_NAME} ${INDEX_PANEL_GAP_CLASS_NAME} transition-opacity motion-reduce:transition-none`}
+        className={`${spacingClassName(padded)} grid items-start ${align === "start" ? "justify-start" : "justify-center"} ${columnsClassName} ${INDEX_PANEL_GAP_CLASS_NAME} transition-opacity motion-reduce:transition-none`}
         style={style}
         {...(gate !== null ? { [INDEX_PANEL_COLUMN_GATE_ATTRIBUTE]: gate } : null)}
       >

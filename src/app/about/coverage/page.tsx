@@ -46,23 +46,8 @@ export default async function CoveragePage() {
         <Surface variant="subtle" padding="lg" radius="xl">
           <CoverageLegend />
           <p className="theme-text-faint mt-6 border-t border-dose-divider pt-4 text-xs">
-            Content status comes from the same section-presence rules the article
-            page and its table of contents use, so this table cannot disagree
-            with what a reader sees. Citation status counts inline{" "}
-            <code className="font-mono">[cite:…]</code> markers and structured
-            reference ids within each section&rsquo;s own fields. Dosage counts
-            as written only when a route carries dose numbers, duration numbers,
-            bioavailability, half-life, or notes; a route object full of nulls
-            is generator scaffolding, and the ROA column reports how many of an
-            article&rsquo;s routes are that on at least one side. The stub column
-            is the same verdict the article page banners, so it weighs the seven
-            always-rendered sections rather than the eight columns here. Reagent
-            testing is omitted because its presence partly depends on a
-            client-side external lookup; the bibliography is omitted as a column
-            because it is the citation axis rather than a section within it.
-            The review column is the public-safe completion flag derived from
-            the editor-only review status. It says a manual review finished,
-            nothing more.
+            An empty section has no published text. Reviewed means an editor has
+            finished a manual review.
           </p>
         </Surface>
       </div>

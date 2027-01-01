@@ -9,6 +9,7 @@ import {
   ArticleSection,
   ArticleSubsectionCard,
 } from "@/components/common/ArticleSection";
+import { quietLinkClassName } from "@/components/common/ProseLink";
 import { cn } from "@/lib/utils";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { isPlainLeftClick } from "@/utils/navigation";
@@ -17,8 +18,7 @@ import { useT } from "@/i18n/client";
 
 export interface PharmacologyBindingRow {
   site: string;
-  activity: string;
-  qualifier?: string;
+  action?: string;
   mechanismLink?: { href: string; baseSlug: string; qualifierSlug?: string };
   affinity: string;
   efficacy: string;
@@ -85,7 +85,7 @@ function PharmacologyGroup({
         <ArticleSection.SubsectionHeader heading={heading} icon={icon} />
         {children}
         {rows.length > 0 && (
-          <div data-expandable-toggle="" className="flex">
+          <div data-expandable-toggle="" className="flex items-center gap-1.5">
             <ExpandButton
               variant="count"
               className="gap-2 px-3.5 py-1.5"
@@ -108,6 +108,7 @@ function PharmacologyGroup({
                 {title}
               </span>
             </ExpandButton>
+            {citations}
           </div>
         )}
       </div>
@@ -138,10 +139,6 @@ function PharmacologyGroup({
                 {rows}
               </div>
             )}
-            {/* A return link can reopen the table even while its rows are hidden. */}
-            <div className="px-3 text-end text-sm empty:hidden">
-              {citations}
-            </div>
           </ArticleSubsectionCard>
         </div>
       )}
@@ -153,10 +150,8 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
   props: PharmacologySectionViewProps,
 ) {
   const t = useT();
-  const renderMechanismPart = (row: PharmacologyBindingRow, text: string) => {
-    const className =
-      "theme-focus-ring font-medium theme-text-primary transition-colors";
-    if (!row.mechanismLink) return <span className={className}>{text}</span>;
+  const renderMechanismLink = (row: PharmacologyBindingRow, text: string) => {
+    if (!row.mechanismLink) return text;
     const onClick = props.onSelectMechanism
       ? (event: MouseEvent<HTMLAnchorElement>) => {
           if (!isPlainLeftClick(event)) return;
@@ -170,7 +165,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
     return (
       <SmartLink
         href={row.mechanismLink.href}
-        className={className}
+        className={quietLinkClassName}
         onClick={onClick}
       >
         {text}
@@ -184,38 +179,30 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
       key={idx}
       role="row"
       className={cn(
-        "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-center sm:justify-between sm:gap-3",
+        "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-baseline sm:justify-between sm:gap-4",
         idx % 2 === 1 && "theme-pharmacology-table-row-alt",
       )}
     >
       {/* Spaces between flex items render nothing but keep the row's text apart. */}
-      <div
-        role="rowheader"
-        className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto"
-      >
-        {row.site && renderMechanismPart(row, row.site)}{" "}
-        {row.activity && renderMechanismPart(row, row.activity)}{" "}
-        {row.qualifier && (
-          <span className="theme-receptor-qualifier-badge min-w-0 wrap-anywhere rounded-full px-1.5 py-0.5 text-xs font-medium theme-accent-emphasis">
-            {row.qualifier}
-          </span>
-        )}
+      <div role="rowheader" className="min-w-0 max-w-full shrink-0 font-medium theme-text-primary sm:max-w-[50%]">
+        {row.action ? row.site : renderMechanismLink(row, row.site)}
       </div>{" "}
-      {(row.affinity || row.efficacy) && (
-        <div
-          role="cell"
-          className="flex w-full min-w-0 flex-col items-start gap-0.5 sm:w-auto sm:items-end sm:text-right"
-        >
-          {row.affinity && (
-            <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
-              {field?.(`pharmacology.binding_sites[${idx}].affinity`, row.affinity) ?? row.affinity}
-            </span>
-          )}{" "}
-          {row.efficacy && (
-            <span className="wrap-anywhere text-xs theme-text-secondary">
-              {field?.(`pharmacology.binding_sites[${idx}].efficacy`, row.efficacy) ?? row.efficacy}
-            </span>
-          )}
+      {(row.action || row.affinity || row.efficacy) && (
+        <div role="cell" className="min-w-0 wrap-anywhere theme-text-secondary sm:text-end">
+          {[
+            row.action && renderMechanismLink(row, row.action),
+            row.efficacy &&
+              (field?.(`pharmacology.binding_sites[${idx}].efficacy`, row.efficacy) ?? row.efficacy),
+            row.affinity &&
+              (field?.(`pharmacology.binding_sites[${idx}].affinity`, row.affinity) ?? row.affinity),
+          ]
+            .filter(Boolean)
+            .map((part, partIndex) => (
+              <Fragment key={partIndex}>
+                {partIndex > 0 && " · "}
+                {part}
+              </Fragment>
+            ))}
         </div>
       )}
     </div>
@@ -238,7 +225,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
             className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
           >
             {row.abbreviation && (
-              <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
+              <span className="wrap-anywhere text-xs theme-text-secondary">
                 {row.abbreviation}
               </span>
             )}{" "}

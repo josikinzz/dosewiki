@@ -19,6 +19,7 @@ import {
   type ReplicationWithUrl,
 } from "../../src/types/replications";
 import { hasKnownCreator } from "../../src/features/effects/components/replicationCredit";
+import { decodeWorkTitle } from "../../src/features/effects/gallery/workTitle";
 import { artistPageHrefForWork } from "../../src/features/replications/galleryFocus";
 import {
   resolveEffectCategories,
@@ -48,6 +49,17 @@ export type ReplicationRouteResult =
   | RedirectRouteResult
   | NotFoundRouteResult;
 
+const TITLE_LIMIT = 60;
+
+/** Some titles are whole posts, which no browser tab or search result can show. */
+function browserTitle(title: string): string {
+  const text = decodeWorkTitle(title).trim();
+  if (text.length <= TITLE_LIMIT) return text;
+  const head = text.slice(0, TITLE_LIMIT + 1);
+  const lastSpace = head.lastIndexOf(" ");
+  return `${head.slice(0, lastSpace > TITLE_LIMIT / 2 ? lastSpace : TITLE_LIMIT).replace(/[\s,.;:–-]+$/, "")}…`;
+}
+
 const hasRealEffect = (effectSlug?: string | null): effectSlug is string =>
   Boolean(effectSlug && effectSlug !== "unknown");
 
@@ -61,7 +73,7 @@ function replicationMetadata(title: string, creator: string | null, subject: str
       ? msg("{{title}} by {{creator}} - a subjective effect replication.")
       : msg("{{title}} - a subjective effect replication.");
   return {
-    title: creator ? translateMessage(locale, msg("{{title}} by {{creator}}"), values) : title,
+    title: creator ? translateMessage(locale, msg("{{title}} by {{creator}}"), { ...values, title: browserTitle(title) }) : browserTitle(title),
     description: translateMessage(locale, description, values),
   };
 }

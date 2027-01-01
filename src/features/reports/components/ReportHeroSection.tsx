@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
 import { memo } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 import { Icon } from "@/components/common/Icon";
@@ -9,6 +9,7 @@ import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
 import { resolveTripReportLicense, type TripReportSubstance } from "@/types/tripReport";
 import { publicHref } from "@/utils/publicHref";
+import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorLink } from "./AuthorLink";
 import { distinctiveReportTags } from "../domain/tripReportIndex";
@@ -34,13 +35,13 @@ export const ReportHeroSection = memo(function ReportHeroSection(
     authorName: report.subject.name,
     substances: report.substances,
   });
-  const hasTripDate = report.subject.trip_date && report.subject.trip_date.trim().length > 0;
   const hasAvatar = !!report.subject.avatar_url;
   const t = useT();
+  const tripDate = formatTripDateLabel(report.subject.trip_date, useUiLocale(), t, "day");
   const profileUrl = report.subject.profile_key ? publicHref.contributor(report.subject.profile_key) : null;
   const license = resolveTripReportLicense(report.license);
   const isPublicDomain = license === "public-domain";
-  const licenseLabel = isPublicDomain ? t("Public domain (CC0)") : t("© Author");
+  const licenseLabel = isPublicDomain ? t("Public domain (CC0)") : t("Rights held by author");
   const licenseIcon = isPublicDomain ? "lucide:globe" : "lucide:copyright";
   const licenseTitle = isPublicDomain
     ? t("Dedicated to the public domain (CC0) by its submitter. See the license page for reuse terms.")
@@ -49,7 +50,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
   return (
     <header data-report-header className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <h1 className="theme-accent-heading min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] md:text-4xl">
+        <h1 className="type-item-title theme-accent-heading min-w-0">
           {report.title}
         </h1>
         {report.featured ? (
@@ -88,18 +89,17 @@ export const ReportHeroSection = memo(function ReportHeroSection(
           )
         ) : null}
         <span className="flex items-center gap-1.5">
-          <Icon icon="lucide:user" size={16} className="theme-icon-muted" />
           {t("by")}{" "}
           <AuthorLink
             authorName={report.subject.name}
             profileKey={report.subject.profile_key}
-            className="font-medium"
+            className={cn("font-medium", TOUCH_HALO_Y)}
           />
         </span>
-        {hasTripDate ? (
+        {tripDate ? (
           <span className="flex items-center gap-1.5">
             <Icon icon="lucide:calendar" size={16} className="theme-icon-muted" />
-            {report.subject.trip_date}
+            {tripDate}
           </span>
         ) : null}
         <SmartLink
@@ -119,7 +119,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
       {visibleTags.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {visibleTags.map((tag) => (
-            <PublicPill key={tag} icon="lucide:tag" tone="neutral" size="sm">
+            <PublicPill key={tag} tone="neutral" size="sm">
               {tag}
             </PublicPill>
           ))}

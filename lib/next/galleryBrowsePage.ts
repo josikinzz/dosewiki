@@ -12,7 +12,7 @@ import { galleryQueryIdentity, type GalleryFacets, type GalleryPagePayload } fro
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
 
 const WORK_PAGE_SIZE = 64;
-const CURSOR_VERSION = 2;
+const CURSOR_VERSION = 3;
 interface Membership {
   ordered: PublicGalleryReplicationPreview[];
   groups: GalleryGroup[];
@@ -69,7 +69,9 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
   focus: GalleryFocus | null = null, cursor: string | null = null, viewerSlug: string | null = null): Promise<GalleryPagePayload> {
   const queryIdentity = galleryQueryIdentity(locale, browse, focus);
   const key = createHash("sha256").update(queryIdentity).digest("hex");
-  const railPage = !focus && browse.view === "artist" && !browse.query.trim() && browse.year === "all";
+  // Grouped views page by row, so each page adds whole rows after the ones on screen.
+  const railPage = !focus && !browse.query.trim() && browse.year === "all" &&
+    (browse.view !== "effect" || browse.effect === "all");
   let offset = 0;
   if (cursor) {
     try {
@@ -82,7 +84,7 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
     }
   }
   const membership = selectMembership(index, browse, focus, key);
-  const railCount = offset === 0 ? ARTIST_RAIL_INITIAL : ARTIST_RAIL_PAGE;
+  const railCount = offset === 0 && browse.view === "artist" ? ARTIST_RAIL_INITIAL : ARTIST_RAIL_PAGE;
   const selectedGroups = railPage ? membership.groups.slice(offset, offset + railCount) : [];
   const members = railPage ? selectedGroups.flatMap((group) => group.items.slice(0, RAIL_PREVIEW_LIMIT))
     : membership.ordered.slice(offset, offset + WORK_PAGE_SIZE);

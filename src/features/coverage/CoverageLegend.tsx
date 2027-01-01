@@ -42,7 +42,7 @@ export function CoverageLegend() {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <div>
-        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 type-meta-label">
           Content coverage
         </h3>
         <ul className="space-y-2">
@@ -52,7 +52,7 @@ export function CoverageLegend() {
         </ul>
       </div>
       <div>
-        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 type-meta-label">
           Citation coverage
         </h3>
         <ul className="space-y-2">
@@ -62,7 +62,7 @@ export function CoverageLegend() {
         </ul>
       </div>
       <div>
-        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 type-meta-label">
           Article columns
         </h3>
         <ul className="space-y-2">
@@ -72,15 +72,10 @@ export function CoverageLegend() {
             </span>
             <span className="min-w-0">
               <span className="theme-text-primary text-sm font-semibold">
-                ROA
+                Routes
               </span>{" "}
               <span className="theme-text-faint text-sm">
-                Routes carrying an empty table, over routes the article claims.
-                Counts both a route that renders nothing at all (dropped from
-                the tab strip, so the ROA is claimed in the data and shown
-                nowhere) and one whose dosage or duration half is an all-null
-                scaffold behind a populated other half. A dosage section counted
-                as written can still be mostly hollow.
+                Routes with an empty dose or duration table.
               </span>
             </span>
           </li>

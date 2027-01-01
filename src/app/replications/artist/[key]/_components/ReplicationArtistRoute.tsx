@@ -243,7 +243,7 @@ export async function ReplicationArtistRoute({
   const group = buildArtistShowcaseGroup(focus.group.items, t);
   const openingItems = await hydrateGalleryPage(group.items.slice(0, SHOWCASE_WORK_CAP), parseUiLocale(locale?.code));
   const collectionLabel = attributed
-    ? t("Works by {{name}}", { name: focus.label })
+    ? t(group.count === 1 ? msg("Work by {{name}}") : msg("Works by {{name}}"), { name: focus.label })
     : t("Unattributed works");
   const collection: ReplicationViewerCollection = {
     ...viewerCollectionFromGalleryGroups(

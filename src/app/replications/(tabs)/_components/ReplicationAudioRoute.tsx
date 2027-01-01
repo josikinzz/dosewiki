@@ -1,6 +1,5 @@
 import { SmartLink } from "@/components/common/SmartLink";
 
-import { proseLinkClassName } from "@/components/common/ProseLink";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { SectionCard } from "@/components/common/SectionCard";
 import { getPublicAudioReplications, getPublicEffectAudioIndex } from "@server/data/publicData";
@@ -9,6 +8,7 @@ import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
 import { AudioReplicationCard } from "@/features/effects/components/AudioReplicationCard";
+import { ReplicationRightsNote } from "@/features/replications/components/ReplicationRightsNote";
 import { ReplicationsTabNav } from "@/features/replications/components/ReplicationsTabNav";
 import {
   collectAudioReplications,
@@ -47,9 +47,6 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
     audioReplications,
   );
   const artistCount = countAudioReplicationArtists(entries);
-  const [termsBefore, termsAfter] = t(
-    "Audio replications are credited to their creator when known. Rights remain with the original creator or rightsholder unless an individual clip states another license. See the {{terms}} to correct a credit or request removal.",
-  ).split("{{terms}}");
 
   return (
     <>
@@ -95,16 +92,7 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
               ))}
             </div>
 
-            <p className="theme-text-muted mt-8 text-xs leading-5">
-              {termsBefore}
-              <SmartLink
-                href="/docs/license#replication-media-terms"
-                className={proseLinkClassName}
-              >
-                {t("licensing terms")}
-              </SmartLink>
-              {termsAfter}
-            </p>
+            <ReplicationRightsNote className="mt-8" />
           </SectionCard>
         )}
       </div>

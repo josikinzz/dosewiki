@@ -18,10 +18,20 @@ import { Button } from "@/components/ui/button";
 import { ContentCard, NestedContentCard, Surface } from "@/components/ui/surface";
 import { AudioReplicationPlayer } from "@/features/effects/components/AudioReplicationPlayer";
 import { audioWaveformBars } from "@/features/replications/audioWaveform";
-import { t } from "@/i18n/server";
+import { ViewerEntryLink } from "@/features/replications/components/ViewerEntryLink";
+import {
+  formatClipLength,
+  formatMediaFormat,
+  formatWorkDate,
+} from "@/features/replications/workFacts";
+import { decodeWorkTitle } from "@/features/effects/gallery/workTitle";
+import { focusRingClassName } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
+import { getRequestLocale, t } from "@/i18n/server";
 import {
   getExternalSourceUrl,
   getRightsSummary,
+  siteName,
 } from "@/features/effects/components/replicationCredit";
 import { buildReplicationViewerUrl } from "@/features/replications/galleryUrlState";
 import type { ReplicationWithUrl } from "@/types/replications";
@@ -39,19 +49,13 @@ export interface ReplicationDetailPageProps {
   effectCategories: EffectCategoryLink[];
 }
 
-const termClassName = "theme-text-faint text-xs uppercase tracking-[0.18em]";
+const termClassName = "theme-text-faint type-meta-label sm:pt-1";
 const bodyClassName = "theme-text-secondary text-sm leading-6";
 
 function formatFileSize(bytes?: number) {
   if (!bytes || bytes <= 0) return null;
   const mb = bytes / 1_000_000;
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1000)} kB`;
-}
-
-function formatDuration(seconds?: number) {
-  if (!seconds || seconds <= 0) return null;
-  const total = Math.round(seconds);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 export function ReplicationDetailPage({
@@ -86,26 +90,41 @@ export function ReplicationDetailPage({
   const sourceUrl = getExternalSourceUrl(replication);
   const attribution = buildAttributionLine(replication);
   const fileSize = formatFileSize(replication.file_size);
-  const duration = formatDuration(replication.duration);
+  const duration = formatClipLength(replication.duration);
+  const workDate = formatWorkDate(replication.date_info, getRequestLocale(), t);
+  const title = decodeWorkTitle(replication.title);
   const [correctionBefore, correctionAfter] = t(
     "To correct a credit or request removal, see the {{terms}}.",
   ).split("{{terms}}");
 
   return (
     <PublicContentShell focusTarget>
-      <SmartLink href={publicHref.replications()} className={proseLinkClassName}>
+      <SmartLink
+        href={publicHref.replications()}
+        className={cn(
+          "theme-back-link group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium transition-colors motion-reduce:transition-none",
+          focusRingClassName,
+        )}
+      >
         <Icon
           icon="lucide:arrow-left"
-          className="mr-1 inline-block h-4 w-4"
+          className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
         {t("Replications")}
       </SmartLink>
 
-      <header className="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+      <header className="mt-3 flex flex-col items-start gap-x-6 gap-y-4 sm:flex-row sm:justify-between">
         <div className="min-w-0">
-          <h1 className="theme-text-primary font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {replication.title}
+          <h1
+            className={cn(
+              "type-item-title theme-accent-heading",
+              // Some titles are whole posts. Keep the artist's words, set smaller.
+              title.length > 80 &&
+                "!text-pretty !leading-snug [--type-size-item-title:1.25rem] sm:[--type-size-item-title:1.5rem]",
+            )}
+          >
+            {title}
           </h1>
           <p className="theme-text-muted mt-1.5 text-sm">
             {artistProfileHref ? (
@@ -117,18 +136,18 @@ export function ReplicationDetailPage({
             )}
           </p>
         </div>
-        <Button asChild className="shrink-0">
-          <SmartLink href={viewerHref}>
-            <Icon
-              icon={isVideo || isAudio ? "lucide:play" : "lucide:maximize-2"}
-              className="h-4 w-4"
-              aria-hidden
-            />
-            {effectName
-              ? t("Open in {{name}} replications", { name: effectName })
-              : t("Open in viewer")}
-          </SmartLink>
-        </Button>
+        {isAudio ? null : (
+          <Button asChild className="shrink-0">
+            <ViewerEntryLink href={viewerHref} slug={replication.slug}>
+              <Icon
+                icon={isVideo ? "lucide:play" : "lucide:maximize-2"}
+                className="h-4 w-4"
+                aria-hidden
+              />
+              {t("Open in viewer")}
+            </ViewerEntryLink>
+          </Button>
+        )}
       </header>
 
       <figure className="mt-5">
@@ -155,19 +174,21 @@ export function ReplicationDetailPage({
             </span>
             <AudioReplicationPlayer
               src={replication.url}
-              label={replication.title}
+              label={title}
+              knownDuration={replication.duration}
             />
           </Surface>
         ) : previewSource ? (
-          <SmartLink
+          <ViewerEntryLink
             href={viewerHref}
+            slug={replication.slug}
             aria-hidden
             tabIndex={-1}
             className="theme-media-thumbnail-border group relative block overflow-hidden rounded-card border bg-black"
           >
             <AppImage
               src={previewSource}
-              alt={replication.title}
+              alt={title}
               width={replication.width ?? 1600}
               height={replication.height ?? 900}
               priority
@@ -186,7 +207,7 @@ export function ReplicationDetailPage({
                 </span>
               </span>
             ) : null}
-          </SmartLink>
+          </ViewerEntryLink>
         ) : (
           <MediaPlaceholder
             kind="empty"
@@ -215,17 +236,22 @@ export function ReplicationDetailPage({
             </span>
           ) : null}
           {replication.format ? (
-            <span className="uppercase">{replication.format}</span>
+            <span>{formatMediaFormat(replication.format)}</span>
           ) : null}
           {duration ? <span className="tabular-nums">{duration}</span> : null}
           {fileSize ? <span className="tabular-nums">{fileSize}</span> : null}
+          {workDate ? <span className="tabular-nums">{workDate}</span> : null}
           <a
             href={replication.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${proseLinkClassName} ml-auto`}
+            className={`${proseLinkClassName} sm:ml-auto`}
           >
-            {isAudio ? t("Open audio file") : t("Open full size")}
+            {isAudio
+              ? t("Open audio file")
+              : isVideo
+                ? t("Open video file")
+                : t("Open full size")}
           </a>
         </figcaption>
       </figure>
@@ -272,7 +298,7 @@ export function ReplicationDetailPage({
           {t("Credit & licence")}
         </h2>
 
-        <DefinitionList className="mt-3 divide-y divide-dose-border">
+        <DefinitionList className="mt-5 divide-y divide-dose-border">
           {identityAttribution ? (
             <DefinitionRow
               semantic
@@ -373,7 +399,7 @@ export function ReplicationDetailPage({
                 rel="noopener noreferrer"
                 className={proseLinkClassName}
               >
-                {new URL(sourceUrl).hostname}
+                {siteName(sourceUrl)}
               </a>
             </DefinitionRow>
           ) : null}
@@ -381,7 +407,7 @@ export function ReplicationDetailPage({
 
         {attribution ? (
           <NestedContentCard className="mt-4">
-            <p className="theme-text-faint text-xs uppercase tracking-[0.18em]">
+            <p className="theme-text-faint type-meta-label">
               {t("Attribution")}
             </p>
             <p className="theme-text-secondary mt-2 select-all text-sm leading-6">

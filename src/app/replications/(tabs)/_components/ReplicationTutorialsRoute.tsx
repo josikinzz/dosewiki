@@ -55,9 +55,6 @@ export async function getReplicationTutorialsMetadata() {
 }
 
 export function ReplicationTutorialsRoute() {
-  const [footageBefore, footageAfter] = t(
-    "For a collection of high res royalty free nature stock footage that can be used within replication videos, please {{link}}",
-  ).split("{{link}}");
   const [audioBefore, audioAfter] = t(
     "For audio recreations of what an effect sounds like, see the {{link}}.",
   ).split("{{link}}");
@@ -74,7 +71,7 @@ export function ReplicationTutorialsRoute() {
 
         <SectionCard>
           <p className="theme-text-secondary text-lead leading-7">
-            {t("This page serves as a dedicated index for information and resources on replicating specific subjective effects.")}
+            {t("Tutorials for recreating specific subjective effects.")}
           </p>
 
           <ul className="theme-text-secondary mt-6 space-y-4 text-lead leading-7 marker:text-dose-accent-muted">
@@ -100,19 +97,6 @@ export function ReplicationTutorialsRoute() {
               </li>
             ))}
           </ul>
-
-          <p className="theme-text-secondary mt-6 text-lead leading-7">
-            {footageBefore}
-            <a
-              href="http://mitchmartinez.com/free-4k-red-epic-stock-footage/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={proseLinkClassName}
-            >
-              {t("click here.")}
-            </a>
-            {footageAfter}
-          </p>
 
           <p className="theme-text-secondary mt-6 text-lead leading-7">
             {audioBefore}

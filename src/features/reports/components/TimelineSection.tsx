@@ -1,8 +1,11 @@
 import { memo } from "react";
 import { msg, type Translate } from "@/i18n/messages";
 import { Icon, type IconName } from "@/components/common/Icon";
+import { isolateFact } from "@/components/i18n/bidi";
 import type { TimelineEntry } from "@/types/tripReport";
+import { localizedProseLocale } from "@server/translation/englishFallback";
 import { ReportProse } from "./ReportProse";
+import { REPORT_HEADING_CLASS } from "./TextSection";
 
 type TimelinePhase = "onset" | "peak" | "offset";
 
@@ -53,7 +56,7 @@ export const TimelineSection = memo(function TimelineSection({
 
   return (
     <section className="relative">
-      <h2 id={id} className={`theme-navigation-target relative flex scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)] items-center gap-2.5 rounded-control text-xl font-bold tracking-tight ${config.timeColor}`}>
+      <h2 id={id} className={`${REPORT_HEADING_CLASS} theme-navigation-target relative scroll-mt-[calc(var(--theme-header-height,4.25rem)+1.75rem)] rounded-control ${config.timeColor}`}>
         <span className={`theme-report-rail-marker absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${config.dotColor}`} />
         <Icon icon={config.icon} size={24} />
         {t(config.label)}
@@ -61,10 +64,10 @@ export const TimelineSection = memo(function TimelineSection({
       <ol data-report-timeline className="mt-5 flex flex-col gap-8">
         {entries.map((entry, index) => (
           <li key={`${phase}-${index}`} data-report-timeline-entry className="relative flex flex-col gap-1.5">
-            <span className={`theme-report-rail-marker theme-report-rail-marker-sm absolute top-[0.45rem] h-2 w-2 rounded-full ${config.dotColor}`} />
+            <span className={`theme-report-rail-marker theme-report-rail-marker-sm absolute h-2 w-2 ${entry.time ? "top-1" : "top-[calc(0.84em-4px)]"} rounded-full ${config.dotColor}`} />
             {entry.time ? (
-              <p className={`font-mono text-xs font-medium ${config.timeColor}`}>
-                {entry.time}
+              <p className={`font-mono text-xs leading-4 font-medium ${config.timeColor}`}>
+                {isolateFact(localizedProseLocale(), entry.time)}
               </p>
             ) : null}
             <ReportProse content={entry.description} />

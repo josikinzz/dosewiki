@@ -15,6 +15,9 @@ import {
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+// A short locant such as "2-" stays with the word it numbers.
+const NAME_PART = /(?:[\d,]+-)?[^\s-]+-?/g;
+
 interface HeroTitleFitOptions {
   titleRef: RefObject<HTMLHeadingElement | null>;
   title: string;
@@ -29,8 +32,34 @@ function lineCount(range: Range): number {
   return tops.size;
 }
 
+/** The widest part of an unwrapped name that has no space or hyphen to break at. */
+function longestPartWidth(title: HTMLElement): number {
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  const locate = (offset: number): [Text, number] => {
+    let rest = offset;
+    for (const node of nodes) {
+      if (rest <= node.length) return [node, rest];
+      rest -= node.length;
+    }
+    const last = nodes[nodes.length - 1];
+    return [last, last.length];
+  };
+
+  const part = document.createRange();
+  let widest = 0;
+  for (const match of nodes.map((node) => node.data).join("").matchAll(NAME_PART)) {
+    part.setStart(...locate(match.index));
+    part.setEnd(...locate(match.index + match[0].length));
+    widest = Math.max(widest, part.getBoundingClientRect().width);
+  }
+  return widest;
+}
+
 export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOptions) {
   const [titleFitPx, setTitleFitPx] = useState<number | null>(null);
+  const [titleOwnRow, setTitleOwnRow] = useState(false);
 
   useIsomorphicLayoutEffect(() => {
     const titleElement = titleRef.current;
@@ -45,8 +74,15 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       frameId = null;
       // Use the title's own track. On tablets it shares a row with the
       // structure, and on wide screens the floated sheet narrows the lead.
-      const availableWidth = titleElement.clientWidth;
-      if (!availableWidth) return;
+      const row = titleElement.closest<HTMLElement>("[data-hero-row]");
+      const action = row?.querySelector<HTMLElement>("[data-hero-action]");
+      const rowWidth = row?.clientWidth ?? titleElement.clientWidth;
+      // Measure as if the Edit button were alongside, wherever it is now, so
+      // moving the button cannot change the decision to move it.
+      const besideAction = action?.offsetWidth
+        ? rowWidth - action.offsetWidth - (Number.parseFloat(getComputedStyle(row!).columnGap) || 0)
+        : rowWidth;
+      if (!rowWidth) return;
 
       const titleRange = document.createRange();
       titleRange.selectNodeContents(titleElement);
@@ -64,7 +100,8 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       const naturalFontSize =
         Number.parseFloat(getComputedStyle(titleElement).fontSize) || 0;
       const titleWidth = titleRange.getBoundingClientRect().width;
-      const overflows = titleWidth > availableWidth && naturalFontSize > 0;
+      const overflows = titleWidth > besideAction && naturalFontSize > 0;
+      const partWidth = overflows ? longestPartWidth(titleElement) : 0;
       // The floor only matters for a title that overflows. It needs a style
       // pass, not a layout.
       let minFontSize = 0;
@@ -77,13 +114,22 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       titleStyle.fontSize = previousFontSize;
 
       let nextTitleFitPx: number | null = null;
+      let ownRow = false;
       if (overflows) {
-        const fittedSize = naturalFontSize * ((availableWidth - 1) / titleWidth);
-        const fittedFloor = Math.floor(fittedSize * 4) / 4;
-        // At enlarged reader sizes, let long names wrap before shrinking
-        // them below the reader's selected section-heading size.
-        nextTitleFitPx = Math.min(naturalFontSize, Math.max(minFontSize, fittedFloor));
+        const sizeFor = (width: number, available: number) =>
+          Math.floor(naturalFontSize * ((available - 1) / width) * 4) / 4;
+        ownRow =
+          besideAction < rowWidth && sizeFor(titleWidth, besideAction) < minFontSize;
+        const available = ownRow ? rowWidth : besideAction;
+        // Wrap before shrinking below the reader's section-heading size, and
+        // shrink further only for a word that would otherwise be split.
+        nextTitleFitPx = Math.min(
+          naturalFontSize,
+          Math.max(minFontSize, sizeFor(titleWidth, available)),
+          sizeFor(partWidth, available),
+        );
       }
+      setTitleOwnRow(ownRow);
       fitted = nextTitleFitPx !== null;
       setTitleFitPx((current) =>
         current === nextTitleFitPx ? current : nextTitleFitPx,
@@ -177,5 +223,5 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
     };
   }, [titleRef, title, infobox]);
 
-  return titleFitPx;
+  return { titleFitPx, titleOwnRow };
 }

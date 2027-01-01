@@ -15,6 +15,7 @@ import { DocsInline } from "../_components/DocsProse";
 import { Mermaid } from "../_components/Mermaid";
 
 import { msg, t } from "@/i18n/server";
+import { DOC_SECTION_HEADING_CLASS, DOC_SECTION_NUM_CLASS } from "@/components/common/docProseStyles";
 
 const DOCS_CODE_COPY_KEYS = [
   "seo-docs-code-description",
@@ -46,17 +47,15 @@ const TOC_ITEMS = [
   { id: "s12", copyKey: "docs-code-toc-s12", icon: "lucide:compass" },
 ] as const;
 
+// The diagram below draws its nodes in these strokes, so the legend matches it.
 const DOMAIN_VAR = {
-  blue: "var(--theme-doc-domain-blue)",
-  gold: "var(--theme-doc-domain-gold)",
-  green: "var(--theme-doc-domain-green)",
-  orange: "var(--theme-doc-domain-orange)",
-  plum: "var(--theme-doc-domain-plum)",
+  blue: "light-dark(#0c6aa6, #7dd3fc)",
+  gold: "light-dark(#a21caf, #e879f9)",
+  green: "light-dark(#047857, #6ee7b7)",
+  orange: "light-dark(#c2410c, #fdba74)",
+  plum: "light-dark(#be185d, #f9a8d4)",
 } as const;
 
-const SECTION_NUM_CLASS =
-  "theme-text-faint mr-2 text-sm font-semibold tabular-nums";
-const SECTION_HEADING_CLASS = "theme-accent-heading text-2xl font-semibold";
 const PROSE_CLASS = "theme-text-secondary max-w-[68ch] break-words leading-7";
 const CARD_LABEL_CLASS =
   "theme-text-faint mb-1.5 text-xs font-semibold uppercase tracking-[0.18em]";
@@ -68,7 +67,7 @@ const STAT_NUMBER_CLASS = "theme-accent-heading font-semibold tabular-nums";
 const TABLE_WRAP_CLASS = "overflow-hidden rounded-card";
 const TABLE_SCROLL_CLASS = "overflow-x-auto";
 const TH_CLASS =
-  "theme-text-faint bg-dose-surface-muted/55 p-3 text-xs font-semibold uppercase tracking-[0.14em]";
+  "theme-text-faint bg-dose-surface-muted/55 p-3 text-start text-xs font-semibold uppercase tracking-[0.14em]";
 const TABLE_ROW_CLASS =
   "border-b border-dose-border align-top odd:bg-dose-surface-muted/35";
 const PRE_CLASS =
@@ -99,7 +98,7 @@ export default async function DocsCodePage() {
         <PublicTocStrip items={tocItems} />
 
         <header className="flex flex-col gap-4">
-          <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-doc-title theme-accent-heading">
             {t(copy.text("docs-code-header-title"))}
           </h1>
           <p className="theme-text-muted max-w-[68ch] text-base">
@@ -111,8 +110,8 @@ export default async function DocsCodePage() {
         </header>
 
         <section id="s1" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>01</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>01</span>{" "}
             {t(copy.text("docs-code-s1-heading"))}
           </h2>
 
@@ -167,8 +166,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s2" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>02</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>02</span>{" "}
             {t(copy.text("docs-code-s2-heading"))}
           </h2>
 
@@ -257,8 +256,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s3" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>03</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>03</span>{" "}
             {t(copy.text("docs-code-s3-heading"))}
           </h2>
 
@@ -391,8 +390,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s4" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>04</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>04</span>{" "}
             {t(copy.text("docs-code-s4-heading"))}
           </h2>
 
@@ -523,8 +522,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s5" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>05</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>05</span>{" "}
             {t(copy.text("docs-code-s5-heading"))}
           </h2>
 
@@ -597,8 +596,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s6" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>06</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>06</span>{" "}
             {t(copy.text("docs-code-s6-heading"))}
           </h2>
 
@@ -917,8 +916,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s7" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>07</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>07</span>{" "}
             {t(copy.text("docs-code-s7-heading"))}
           </h2>
 
@@ -1016,8 +1015,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s8" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>08</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>08</span>{" "}
             {t(copy.text("docs-code-s8-heading"))}
           </h2>
 
@@ -1055,8 +1054,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s9" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>09</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>09</span>{" "}
             {t(copy.text("docs-code-s9-heading"))}
           </h2>
 
@@ -1079,8 +1078,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s10" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>10</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>10</span>{" "}
             {t(copy.text("docs-code-s10-heading"))}
           </h2>
 
@@ -1273,8 +1272,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s11" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>11</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>11</span>{" "}
             {t(copy.text("docs-code-s11-heading"))}
           </h2>
 
@@ -1338,8 +1337,8 @@ export default async function DocsCodePage() {
         </section>
 
         <section id="s12" className="scroll-mt-24">
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>12</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>12</span>{" "}
             {t(copy.text("docs-code-s12-heading"))}
           </h2>
 

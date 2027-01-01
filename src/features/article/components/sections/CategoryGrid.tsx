@@ -12,6 +12,7 @@ import { localizedSubstanceName } from "@/i18n/substanceNames";
 import { isRtlLocale } from "@/i18n/localeDirection";
 import { MIN_COLLAPSIBLE_ITEMS } from "@/components/common/indexCardRules";
 import { classSectionHref } from "@/data/config/categoryLinks";
+import { sortSubstances, substanceGroupName } from "@/data/config/substanceGroups";
 import { balanceSubstanceColumns, reservedCardHeight } from "./substanceGridLayout";
 
 export type CategoryGridGroup = DosageCategoryGroup & { titleHref?: string };
@@ -80,9 +81,16 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
 }: CategoryGroupCardProps) {
   const t = useT();
   const locale = useUiLocale();
-  const groupName = t(group.name);
-  const visibleSections = group.sections?.filter((section) => section.drugs.length > 0);
-  const sections = visibleSections?.length ? visibleSections : [{ name: undefined, drugs: group.drugs }];
+  const groupName = t(substanceGroupName(group.name));
+  const sections = useMemo(() => {
+    const visible = group.sections?.filter((section) => section.drugs.length > 0);
+    const shown = visible?.length ? visible : [{ name: undefined, drugs: group.drugs }];
+    return shown.map(({ name, drugs }) => ({
+      name,
+      title: name && t(substanceGroupName(name)),
+      drugs: sortSubstances(drugs, locale),
+    }));
+  }, [group, locale, t]);
   const countLabel = group.total === 1 ? t("1 substance") : t("{{count}} substances", { count: group.total });
 
   return (
@@ -98,7 +106,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
       titleLinkLabel={categoryHref ? (hasGuide ? t("Class guide") : t("Class list")) : undefined}
       onTitleClick={onSelectCategory ? () => onSelectCategory(group.key) : undefined}
       copySections={sections.map((section) => ({
-        title: section.name && t(section.name),
+        title: section.title,
         items: section.drugs.map((drug) => localizedSubstanceName(locale, drug.slug, drug.name)),
       }))}
       toggleLabel={isExpanded
@@ -115,7 +123,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
       ) : sections.map((section, index) => (
         <IndexCardSection
           key={section.name ?? index}
-          title={section.name && t(section.name)}
+          title={section.title}
           titleHref={section.name && classSectionHref(section.name, categoryHref)}
           parentTitle={groupName}
           count={section.drugs.length}
@@ -218,6 +226,8 @@ interface CategoryGridProps {
   hideEmptyGroups?: boolean;
   limitColumns?: boolean;
   maxColumns?: number;
+  /** "start" lines the cards up with left-aligned prose. */
+  align?: "center" | "start";
   columnLayout?: ColumnLayoutTable;
   getCardTone?: (group: DosageCategoryGroup) => "default" | "dim";
   hideCardIcons?: boolean;
@@ -238,6 +248,7 @@ export function CategoryGrid({
   hideEmptyGroups = false,
   limitColumns,
   maxColumns,
+  align = "center",
   columnLayout,
   getCardTone,
   hideCardIcons = false,
@@ -307,7 +318,7 @@ export function CategoryGrid({
   }
 
   return (
-    <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
+    <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate} align={align} padded={align === "center"}>
       {nonEmptyColumns.map((column) => (
         <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
           {column.groups.map((group, cardIndex) => {

@@ -43,7 +43,7 @@ export function ToleranceSectionView({
               heading={t(label)}
               className="min-w-0 space-y-1 wrap-anywhere"
             >
-              <div className="theme-text-primary text-sm leading-relaxed">
+              <div className="theme-text-secondary text-sm leading-relaxed">
                 {content}
               </div>
             </ArticleSection.Group>

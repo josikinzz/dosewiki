@@ -275,7 +275,7 @@ export function Mermaid({ chart, title }: { chart: string; title?: string }) {
         <div className="relative w-full">
           <div
             ref={canvasRef}
-            className="mermaid mx-auto flex justify-center"
+            className="mermaid mx-auto flex justify-center max-sm:justify-start max-sm:[&_svg]:min-w-[760px]"
             role="img"
             aria-label={title ?? "Diagram"}
             data-ready={ready}

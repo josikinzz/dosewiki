@@ -33,7 +33,7 @@ export async function loadChemicalClassTreeRoute() {
   return {
     payload,
     metadata: {
-      title: msg("Chemical Classes"),
+      title: msg("Chemical Class Index"),
       description: descriptionTemplate,
       values: { classCount, siteName: SITE_FLAVOR_CONFIG.name },
     },

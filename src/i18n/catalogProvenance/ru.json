@@ -69,6 +69,39 @@
         "Replications": "Репликации"
       }
     },
+    "{{count}} replication": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{count}} replication is not shown here because of disturbing content. It is on the {{link}} page.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{count}} replications": {
+      "terms": {
+        "Replication": "Репликация",
+        "Replications": "Репликации"
+      }
+    },
+    "{{count}} replications are not shown here because of disturbing content. They are on the {{link}} page.": {
+      "terms": {
+        "Replication": "Репликация",
+        "Replications": "Репликации"
+      }
+    },
+    "{{count}} trip report": {
+      "terms": {
+        "trip report": "отчёт о психоактивном опыте"
+      }
+    },
+    "{{count}} trip reports": {
+      "terms": {
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте"
+      }
+    },
     "{{count}} videos": {
       "terms": {
         "Videos": "Видео"
@@ -97,6 +130,13 @@
         "trip report": "отчёт о психоактивном опыте"
       }
     },
+    "{{name}} dosage, duration, effects, interactions, and safety information": {
+      "terms": {
+        "dosage": "дозировка",
+        "Duration": "Длительность",
+        "Interactions": "Взаимодействия"
+      }
+    },
     "{{name}} replications": {
       "terms": {
         "Replication": "Репликация",
@@ -109,19 +149,86 @@
         "Replications": "Репликации"
       }
     },
+    "{{name}} subjective effect description, related substances, and references": {
+      "terms": {
+        "References": "Список литературы",
+        "Related Substances": "Родственные вещества"
+      }
+    },
+    "{{name}} subjective effect profile covering description, analysis, replications, related substances, and citations.": {
+      "terms": {
+        "Analysis": "Анализ",
+        "Citations": "Ссылки на источники",
+        "Related Substances": "Родственные вещества",
+        "Replication": "Репликация",
+        "Replications": "Репликации"
+      }
+    },
+    "{{name}} substance profile covering dosage, duration, effects, interactions, tolerance, harm potential, legality, and references.": {
+      "terms": {
+        "dosage": "дозировка",
+        "Duration": "Длительность",
+        "Harm Potential": "Потенциальный вред",
+        "Interactions": "Взаимодействия",
+        "Legality": "Правовой статус",
+        "References": "Список литературы",
+        "tolerance": "толерантность"
+      }
+    },
+    "{{name}} substance profile in the {{classes}} class covering dosage, duration, effects, interactions, tolerance, harm potential, legality, and references.": {
+      "terms": {
+        "dosage": "дозировка",
+        "Duration": "Длительность",
+        "Harm Potential": "Потенциальный вред",
+        "Interactions": "Взаимодействия",
+        "Legality": "Правовой статус",
+        "References": "Список литературы",
+        "tolerance": "толерантность"
+      }
+    },
     "{{siteName}} hit an unexpected issue while loading this page. Retry once, or head back to the public library if the problem persists.": {
       "terms": {
         "Library": "Набор ресурсов"
       }
     },
-    "{{title}} (creator unknown)": {
+    "{{siteName}} replication gallery": {
       "terms": {
-        "Unknown": "Канцерогенность не установлена"
+        "Replication": "Репликация"
+      }
+    },
+    "{{title}} - a replication of the subjective effect {{effect}}.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{title}} - a subjective effect replication.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{title}} by {{creator}} - a replication of the subjective effect {{effect}}.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{title}} by {{creator}} - a subjective effect replication.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
+    "{{title}} Effect Index article.": {
+      "terms": {
+        "Effect Index": "Effect Index"
       }
     },
     "{{title}} media controls": {
       "terms": {
         "Media": "Медиа"
+      }
+    },
+    "{{title}} replication card": {
+      "terms": {
+        "Replication": "Репликация"
       }
     },
     "{{topic}} are likely somewhat similar to other {{family}}:": {
@@ -158,11 +265,6 @@
         "Media": "Медиа"
       }
     },
-    "**`save-orchestrator/`**: coordinates multi-endpoint saves.": {
-      "terms": {
-        "Coordination": "Координация"
-      }
-    },
     "**`tools/`**: ~14 tools, including substance, replication, copy, molecule, and banner editors; citation review; three intake queues; contributors; writing; and index layout.": {
       "terms": {
         "Contributors": "Авторы и редакторы",
@@ -172,6 +274,7 @@
     "**Antidepressants** are a class of psychoactive medications that treat depression and related conditions. Most antidepressants slow the reabsorption of serotonin or noradrenaline in the brain, which keeps more of it active over time. For this reason, they have no immediate effect and take weeks to work. An antidepressant is not the opposite of a \"depressant\" drug. The two words use \"depress\" in different senses: one refers to the mood disorder, and the other refers to a slower nervous system.": {
       "terms": {
         "Antidepressant": "Антидепрессант",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Depression": "Депрессия",
         "Drug": "Психоактивное вещество",
         "Other": "Прочее"
@@ -181,7 +284,6 @@
       "terms": {
         "Antipsychotic": "Антипсихотик",
         "Delusion": "Бред",
-        "High": "Высокий риск",
         "Psychosis": "Психоз"
       }
     },
@@ -189,7 +291,6 @@
       "terms": {
         "Antipsychotic": "Антипсихотик",
         "Delusion": "Бред",
-        "High": "Высокий риск",
         "Psychosis": "Психоз"
       }
     },
@@ -201,19 +302,13 @@
     },
     "**Cannabinoids** are a class of psychoactive substances that change mood, appetite, memory, perception, and pain through the endocannabinoid system of the body. They act on the CB1 receptors that the body's own cannabis-like signal chemicals normally use. Common effects are relaxation, a changed sense of time, and more appetite. The name comes from the *Cannabis* plant, where these compounds were first identified.": {
       "terms": {
-        "Cannabinoid": "Каннабиноид",
-        "Common": "Часто",
-        "Perception": "Восприятие",
-        "Relaxation": "Расслабление"
+        "Cannabinoid": "Каннабиноид"
       }
     },
     "**Cannabinoids** are a class of psychoactive substances that change mood, appetite, memory, perception, and pain through the endocannabinoid system of the body. They act on the CB1 receptors that the natural cannabis-like signal chemicals of the body normally use. Common effects are relaxation, a changed sense of time, and more appetite. The name comes from the *Cannabis* plant, where researchers first identified these compounds.": {
       "terms": {
         "Cannabinoid": "Каннабиноид",
-        "Common": "Часто",
-        "Natural": "Природные",
-        "Perception": "Восприятие",
-        "Relaxation": "Расслабление"
+        "Natural": "Природные"
       }
     },
     "**CC0 waives copyright, not trademark.** Forks can use the covered material and the source code freely, including commercially. A fork must not use the \"dose.wiki\" name or logo to present itself as the official site or to claim endorsement.": {
@@ -230,7 +325,6 @@
         "Delirium": "Делирий",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
-        "Frequent": "Очень часто",
         "hallucinogen": "галлюциноген",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики"
@@ -245,7 +339,6 @@
         "Delirium": "Делирий",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
-        "Frequent": "Очень часто",
         "hallucinogen": "галлюциноген",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики"
@@ -254,32 +347,32 @@
     "**Depressants** (also known as \"downers\") are a class of psychoactive substances that slow the central nervous system. They produce relaxation, calm, less anxiety, drowsiness, and lower inhibition. Most depressants strengthen GABA, the main inhibitory or \"braking\" system of the brain. A stronger GABA system reduces activity across the nervous system. The word \"depressant\" means lower nervous-system activity. It does not mean sadness.": {
       "terms": {
         "Anxiety": "Тревога",
-        "Relaxation": "Расслабление"
+        "Central nervous system": "центральная нервная система",
+        "Depressant": "вещество, угнетающее ЦНС"
       }
     },
     "**Depressants** (also known as \"downers\") are a class of psychoactive substances that slow the central nervous system. They produce relaxation, calm, less anxiety, drowsiness, and lower inhibition. Most depressants strengthen GABA, the main inhibitory or \"braking\" system of the brain. The word \"depressant\" means lower nervous-system activity. It does not mean sadness.": {
       "terms": {
         "Anxiety": "Тревога",
-        "Relaxation": "Расслабление"
+        "Central nervous system": "центральная нервная система",
+        "Depressant": "вещество, угнетающее ЦНС"
       }
     },
     "**Dissociatives** are a subclass of hallucinogen that produce a feeling of detachment from the body, the sense of self, and the surroundings. Dissociatives mainly block NMDA receptors, which are part of the glutamate system. This system binds sensory information and the sense of self into one coherent experience. The block interrupts this system and creates the sense of disconnection. At low doses, the effect is a floaty, dreamlike state. At high doses, the effect is a full out-of-body experience.": {
       "terms": {
+        "Disconnection": "отстранённость",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
         "hallucinogen": "галлюциноген",
-        "High": "Высокий риск",
-        "Low": "Низкий риск",
         "Sensory": "Перцептивные"
       }
     },
     "**Dissociatives** are a subclass of hallucinogen that produce a feeling of detachment from the body, the sense of self, and the surroundings. Researchers think that dissociatives mainly block NMDA receptors, which are part of the glutamate system. This system binds sensory information and the self into one coherent experience. The block interrupts this system and creates the sense of disconnection. At low doses, the effect is a floaty, dreamlike state. At high doses, the effect is a full out-of-body experience.": {
       "terms": {
+        "Disconnection": "отстранённость",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
         "hallucinogen": "галлюциноген",
-        "High": "Высокий риск",
-        "Low": "Низкий риск",
         "Sensory": "Перцептивные"
       }
     },
@@ -299,8 +392,27 @@
         "Subjective Effects": "Субъективные эффекты",
         "trip report": "отчёт о психоактивном опыте",
         "Trip Reports": "Отчёты о психоактивном опыте",
-        "Videos": "Видео",
-        "Visual": "Зрительные"
+        "Videos": "Видео"
+      }
+    },
+    "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.": {
+      "terms": {
+        "Audio": "Аудио",
+        "dose.wiki": "dose.wiki",
+        "Drifting": "Дрейф изображения",
+        "Duration": "Длительность",
+        "Ego death": "Смерть эго",
+        "Images": "Изображения",
+        "Interactions": "Взаимодействия",
+        "Legality": "Правовой статус",
+        "Nootropic": "Ноотроп",
+        "Replication": "Репликация",
+        "Replications": "Репликации",
+        "Sources": "Источники",
+        "Subjective Effects": "Субъективные эффекты",
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте",
+        "Videos": "Видео"
       }
     },
     "**Effect Index,** is a resource dedicated to establishing the field of formalised subjective effect documentation. It is the home of the [Subjective Effect Index](/effects) (SEI), which contains {{effectCount}} effect descriptions that exist to serve as a comprehensive map of all potential experiences that can occur under the influence of any class of psychoactive compound, particularly hallucinogens.": {
@@ -313,13 +425,11 @@
     },
     "**Entactogens** (also known as empathogens) are a class of psychoactive substances that produce emotional openness, empathy, warmth, and closeness to other people. Entactogens mainly cause a large release of serotonin, with some dopamine and noradrenaline. This mix makes the experience mildly euphoric and social, not strongly hallucinatory. The name comes from the Greek *en* (\"within\"), the Latin *tactus* (\"touch\"), and *-gen* (\"to produce\"). Together these parts mean \"to touch within.\"": {
       "terms": {
-        "Emotional": "Эмоциональные эффекты",
         "Empathogen": "Эмпатоген",
         "Empathogens": "Эмпатогены",
         "Entactogen": "Энтактоген",
         "Entactogens": "Энтактогены",
-        "Other": "Прочее",
-        "Social": "Социальные эффекты"
+        "Other": "Прочее"
       }
     },
     "**Hallucinogens** are a class of psychoactive substances that produce strong changes in perception, mood, and thought. The experience often feels like a different state of consciousness, not a stronger or weaker version of normal awareness. There are three subclasses of hallucinogens: psychedelics, dissociatives, and deliriants. Each subclass acts on a different brain system and produces a different type of experience. The name comes from the Latin *hallucinari*, which means \"to wander in the mind.\"": {
@@ -329,10 +439,8 @@
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
         "hallucinogen": "галлюциноген",
-        "Perception": "Восприятие",
         "psychedelic": "психоделик",
-        "Psychedelics": "Психоделики",
-        "Strong": "Высокая доза"
+        "Psychedelics": "Психоделики"
       }
     },
     "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).": {
@@ -349,7 +457,6 @@
       "terms": {
         "Cognitive": "Когнитивные",
         "Drug": "Психоактивное вещество",
-        "High": "Высокий риск",
         "Nootropic": "Ноотроп"
       }
     },
@@ -357,7 +464,6 @@
       "terms": {
         "Cognitive": "Когнитивные",
         "Drug": "Психоактивное вещество",
-        "High": "Высокий риск",
         "Nootropic": "Ноотроп"
       }
     },
@@ -368,53 +474,46 @@
     },
     "**Opioids** are a class of psychoactive substances that relieve pain and produce euphoria, relaxation, and contentment. They also cause sedation. At high doses, opioids slow breathing to a dangerous degree. Opioids imitate endorphins, the natural painkilling chemicals of the body, and act on the same opioid receptors. The name comes from *opium*, the extract of the poppy, and *-oid* (\"resembling\"). The term \"opiate\" covers only natural poppy derivatives, but \"opioid\" covers any substance that acts on these receptors.": {
       "terms": {
-        "Dangerous": "Потенциально смертельно",
         "Euphoria": "Эйфория",
-        "High": "Высокий риск",
         "Natural": "Природные",
         "Opioid": "Опиоид",
-        "Relaxation": "Расслабление",
         "Sedation": "Седация"
       }
     },
     "**Psychedelics** (also known as serotonergic hallucinogens) are a subclass of hallucinogen that change perception, emotion, and thought. The user usually stays aware that a drug causes the experience. Researchers think that psychedelics act mainly on a serotonin receptor called 5-HT2A, which loosens the normal filtering of incoming information in the brain. Common effects are stronger color, flowing geometric patterns, deeper emotion, and a sense of insight. The term dates from 1956. It comes from the Greek *psyche* (\"mind\") and *delos* (\"to reveal\"), and means \"mind-manifesting.\"": {
       "terms": {
-        "Common": "Часто",
         "Drug": "Психоактивное вещество",
         "Geometric Patterns": "Геометрические узоры",
         "hallucinogen": "галлюциноген",
-        "Perception": "Восприятие",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики"
       }
     },
     "**Psychedelics** (also known as serotonergic hallucinogens) are a subclass of hallucinogen that change perception, emotion, and thought. The user usually stays aware that a drug is causing the experience. Psychedelics act mainly on a serotonin receptor called 5-HT2A, which loosens the normal filtering of incoming information in the brain. Common effects are stronger color, flowing geometric patterns, deeper emotion, and a sense of insight. The term dates from 1956. It comes from the Greek *psyche* (\"mind\") and *delos* (\"to reveal\"), and means \"mind-manifesting.\"": {
       "terms": {
-        "Common": "Часто",
         "Drug": "Психоактивное вещество",
         "Geometric Patterns": "Геометрические узоры",
         "hallucinogen": "галлюциноген",
-        "Perception": "Восприятие",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики"
       }
     },
     "**Sedative-hypnotics** are psychoactive substances that usually cause sedation, drowsiness, or sleep. This class holds several families of depressant drugs with different mechanisms: benzodiazepines, barbiturates, alcohol, GABA analogs, and some substances that act on voltage-gated calcium channels. Opioids have their own category.": {
       "terms": {
-        "Alcohol": "Спирт",
         "Barbiturate": "Барбитурат",
         "Barbiturates": "Барбитураты",
         "Benzodiazepine": "Бензодиазепин",
         "Benzodiazepines": "Бензодиазепины",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Drug": "Психоактивное вещество",
         "Opioid": "Опиоид",
         "Sedation": "Седация",
-        "Sedative-hypnotics": "Седативно-снотворные средства",
-        "Sleep": "Сон"
+        "Sedative-hypnotics": "Седативно-снотворные средства"
       }
     },
     "**Stimulants** (also known as \"uppers\") are a class of psychoactive substances that speed up the central nervous system. They increase energy, alertness, wakefulness, and focus. They also reduce appetite and fatigue. Stimulants mainly raise the levels of dopamine and noradrenaline, the drive and alertness chemicals of the brain. These raised levels are also the reason that a crash often follows the effects. The name comes from the Latin *stimulare*, which means \"to goad on.\"": {
       "terms": {
+        "Central nervous system": "центральная нервная система",
         "stimulant": "стимулятор",
         "Wakefulness": "Бодрствование"
       }
@@ -449,11 +548,6 @@
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
         "Restricted": "Оборот ограничен"
-      }
-    },
-    "`scripts/build/`: social-card and theme-CSS generators.": {
-      "terms": {
-        "Social": "Социальные эффекты"
       }
     },
     "`scripts/legality/`: legal-source research, run by the legality workflow in `docs/workflows/legality.md`.": {
@@ -498,17 +592,17 @@
     },
     "<b>Dissociatives</b> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.": {
       "terms": {
+        "Disconnection": "отстранённость",
+        "Dissociation": "диссоциация",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
         "hallucinogen": "галлюциноген",
         "Other": "Прочее",
-        "Perception": "Восприятие",
         "Sensory": "Перцептивные"
       }
     },
     "<strong>Auditory effects</strong> are any subjective effect which directly alters a person's sense of hearing.": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory Effects": "Слуховые эффекты"
       }
     },
@@ -548,6 +642,7 @@
     },
     "<strong>Disconnective effects</strong> are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness.<br /><br />These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to the receptor, but do not activate it and block other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.": {
       "terms": {
+        "Disconnection": "отстранённость",
         "Disconnective": "Отстраняющий",
         "Disconnective Effects": "Эффекты отстранённости",
         "dissociative": "диссоциатив",
@@ -558,11 +653,12 @@
     },
     "<strong>Dissociatives</strong> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.": {
       "terms": {
+        "Disconnection": "отстранённость",
+        "Dissociation": "диссоциация",
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
         "hallucinogen": "галлюциноген",
         "Other": "Прочее",
-        "Perception": "Восприятие",
         "Sensory": "Перцептивные"
       }
     },
@@ -574,9 +670,7 @@
     },
     "<strong>Hallucinatory states</strong> are any subjective effect which changes the perception or appearance of pre-existing visual data by adding entirely new content in a manner which is similar to that of dreams.": {
       "terms": {
-        "Hallucinatory States": "Галлюцинаторные состояния",
-        "Perception": "Восприятие",
-        "Visual": "Зрительные"
+        "Hallucinatory States": "Галлюцинаторные состояния"
       }
     },
     "<strong>Multisensory effects</strong> are any subjective effect which directly alters two or more senses simultaneously.<br /><br />Although some hallucinatory effects may affect multiple senses at one time they are usually not categorized as 'multisensory effects' unless they do so consistently. For example, while experiences with autonomous entities may sometimes have a tactile component to them, more often than not they are primarily a visual experience and are therefore classified as such.": {
@@ -584,16 +678,13 @@
         "Autonomous entity": "Автономная сущность",
         "Hallucinatory Effects": "Галлюцинаторные эффекты",
         "Multisensory": "Мультимодальные",
-        "Multisensory Effects": "Мультимодальные эффекты",
-        "Tactile": "Тактильные",
-        "Visual": "Зрительные"
+        "Multisensory Effects": "Мультимодальные эффекты"
       }
     },
     "<strong>Physical effects</strong> are any subjective effect which directly affects an aspect of a person's physical body.<br /><br />Although many uncomfortable physical effects also technically fit into this definition, they are excluded from this category of effects as they have their own defining qualities which standard physical effects do not.": {
       "terms": {
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Physical Effects": "Дискомфортные физические эффекты"
       }
     },
@@ -613,13 +704,11 @@
     },
     "<strong>Tactile effects</strong> are any subjective effect which directly alters a person's sense of touch.": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile Effects": "Тактильные эффекты"
       }
     },
     "<strong>Transpersonal states</strong> are any subjective effect which feels as if it alters a person's cognition in a manner which relates to or contains information regarding their place in the universe, the inner workings of reality or consciousness, and the context of their existence. The fullest manifestation of these effects fall under what are sometimes called \"peak\", \"transcendent\" or \"transformative\" experiences.": {
       "terms": {
-        "Peak": "Пик эффектов",
         "Transpersonal": "Трансперсональные",
         "Transpersonal States": "Трансперсональные состояния"
       }
@@ -627,21 +716,17 @@
     "<strong>Visual amplifications</strong> are defined as any subjective effect that increases, enhances, or intensifies a facet of a person's sense of sight.": {
       "terms": {
         "Amplifications": "Усиления",
-        "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия"
       }
     },
     "<strong>Visual distortions</strong> are any subjective effect which alters and changes the perception or appearance of pre-existing visual data without adding any entirely new content.": {
       "terms": {
         "Distortions": "Искажения",
-        "Perception": "Восприятие",
-        "Visual": "Зрительные",
         "Visual Distortions": "Зрительные искажения"
       }
     },
     "<strong>Visual effects</strong> are any subjective experience which directly alters a person's sense of sight.": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
     },
@@ -862,13 +947,10 @@
     },
     "A curated guide to the auditory, tactile, multisensory, physical, and uncomfortable effects of psychedelics.": {
       "terms": {
-        "Auditory": "Слуховые",
         "Multisensory": "Мультимодальные",
         "Physical": "Физические",
         "psychedelic": "психоделик",
-        "Psychedelics": "Психоделики",
-        "Tactile": "Тактильные",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Psychedelics": "Психоделики"
       }
     },
     "A curated guide to the cognitive effects of psychedelics, including amplifications, suppressions, novel, psychological, and transpersonal states.": {
@@ -902,22 +984,17 @@
         "Hallucinatory States": "Галлюцинаторные состояния",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики",
-        "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия",
         "Visual Effects": "Зрительные эффекты"
       }
     },
     "A curated guide to the visual, auditory, tactile, multisensory, cognitive, physical, and uncomfortable effects of deliriants.": {
       "terms": {
-        "Auditory": "Слуховые",
         "Cognitive": "Когнитивные",
         "deliriant": "делириант",
         "Deliriants": "Делирианты",
         "Multisensory": "Мультимодальные",
-        "Physical": "Физические",
-        "Tactile": "Тактильные",
-        "Uncomfortable": "Дискомфортные эффекты",
-        "Visual": "Зрительные"
+        "Physical": "Физические"
       }
     },
     "A detailed walkthrough of the dose.wiki content pipeline: scraping, quote extraction, AI synthesis, citations, and editorial review.": {
@@ -954,6 +1031,11 @@
         "Duration": "Длительность"
       }
     },
+    "A replication of the subjective effect {{effect}}.": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
     "A selection of subjective effects that best represent the SEI": {
       "terms": {
         "SEI": "SEI",
@@ -973,8 +1055,19 @@
     },
     "About 17 `replication*` and `contributor*` tables retain source attribution, artist/contributor identity bindings, alias and taxonomy evidence, duplicate reconciliation, date research, and reversible merge/social operations. Separate display records keep gallery reads small.": {
       "terms": {
-        "Artist": "Художник",
-        "Social": "Социальные эффекты"
+        "Artist": "Художник"
+      }
+    },
+    "About Replications": {
+      "terms": {
+        "Replication": "Репликация",
+        "Replications": "Репликации"
+      }
+    },
+    "About the Subjective Effect Index": {
+      "terms": {
+        "Effect Index": "Effect Index",
+        "Subjective Effect Index": "Индекс субъективных эффектов"
       }
     },
     "Adamantane": {
@@ -1007,6 +1100,11 @@
         "Physical Effects": "Физические эффекты"
       }
     },
+    "Add a summary": {
+      "terms": {
+        "Summary": "Краткое описание"
+      }
+    },
     "Add an overview note": {
       "terms": {
         "Overview": "Обзор"
@@ -1035,13 +1133,13 @@
     },
     "Alcohol": {
       "terms": {
-        "Alcohol": "Спирт"
+        "Alcohol": "Алкоголь"
       }
     },
     "Alcohols are a chemical class of organic compounds bearing a hydroxyl group on a saturated carbon. Members differ by the size and branching of the carbon skeleton carrying that hydroxyl. Several act as central nervous system depressants, with the simplest and most widely consumed being the archetype of the class, alongside less common branched relatives. The hydroxyl group on a saturated carbon is the defining structural feature of the class.": {
       "terms": {
-        "Alcohol": "Спирт",
-        "Common": "Часто"
+        "Central nervous system": "центральная нервная система",
+        "Depressant": "вещество, угнетающее ЦНС"
       }
     },
     "Alkaloid (indole)": {
@@ -1071,6 +1169,11 @@
         "Artists": "Художники"
       }
     },
+    "All depressants": {
+      "terms": {
+        "Depressant": "вещество, угнетающее ЦНС"
+      }
+    },
     "All effects": {
       "terms": {
         "All Effects": "Все эффекты"
@@ -1079,6 +1182,11 @@
     "All Effects": {
       "terms": {
         "All Effects": "Все эффекты"
+      }
+    },
+    "All hallucinogens": {
+      "terms": {
+        "hallucinogen": "галлюциноген"
       }
     },
     "All media": {
@@ -1100,6 +1208,7 @@
     "Amines are a chemical class of organic compounds built around a basic nitrogen atom bonded to alkyl or aryl groups. The amine is the broadest structural family in psychopharmacology, from which nearly every classical stimulant, psychedelic, opioid, and depressant scaffold on this site descends. Because the class is so general, its members span every psychoactive category rather than sharing a single effect profile. Most of the more specific structural families described here can be traced back to this simple nitrogen-centered arrangement.": {
       "terms": {
         "Amine": "Амин",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Opioid": "Опиоид",
         "psychedelic": "психоделик",
         "stimulant": "стимулятор"
@@ -1165,8 +1274,7 @@
     },
     "An <strong>uncomfortable physical effect</strong> is any substance-induced alteration of a person's physical state which is unpleasant, undesirable, painful, or otherwise a source of distress. In most cases they indicate a temporary part of a substance's interaction with the body. However, in certain contexts, they can also indicate the need for attention or even medical treatment if they become dangerously severe.": {
       "terms": {
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical": "Физические"
       }
     },
     "An API gateway to multiple language models. Section synthesis, dosage and duration rewrites, quote extraction, and citation workflows each select a model in their configuration or entry module. Model choices change over time.": {
@@ -1187,13 +1295,7 @@
     },
     "An uncomfortable physical effect is any substance-induced alteration of a person's physical state which is unpleasant, undesirable, painful, or otherwise a source of distress. In most cases they indicate a temporary part of a substance's interaction with the body. However, in certain contexts, they can also indicate the need for attention or even medical treatment if they become dangerously severe.": {
       "terms": {
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
-      }
-    },
-    "An unlisted combination is an unknown one, not a safe one. Check a dedicated combination chart before mixing.": {
-      "terms": {
-        "Unknown": "Канцерогенность не установлена"
+        "Physical": "Физические"
       }
     },
     "Analyses that go beyond individual subjective effects": {
@@ -1242,8 +1344,8 @@
     "Anilidopiperidines are a chemical class of organic compounds organized around a piperidine ring, a six-membered ring with one nitrogen, that bears an anilide group, an amide linking the ring to a phenyl-bearing aniline, which gives the class its name. The piperidine nitrogen typically carries a phenethyl arm, and individual members differ by substituents on the rings and by the acyl group of the amide. The class comprises the fentanyls, potent synthetic opioids that act as agonists at the mu-opioid receptor. Their high potency makes them associated with a substantial overdose risk.": {
       "terms": {
         "Anilidopiperidine": "Анилидопиперидин",
-        "High": "Высокий риск",
         "Opioid": "Опиоид",
+        "Overdose": "передозировка",
         "Piperidine": "Пиперидин",
         "Synthetic": "Синтетические"
       }
@@ -1259,6 +1361,11 @@
         "Opioid": "Опиоид"
       }
     },
+    "Anonymized summaries of reader reports, error catches, and feature requests—paired with a plain note on what we checked, fixed, or queued.": {
+      "terms": {
+        "Summary": "Краткое описание"
+      }
+    },
     "Anticipatory response": {
       "terms": {
         "Anticipatory response": "Реакция ожидания"
@@ -1269,9 +1376,19 @@
         "Antidepressant": "Антидепрессант"
       }
     },
+    "Antidepressants": {
+      "terms": {
+        "Antidepressant": "Антидепрессант"
+      }
+    },
     "Antihistamines": {
       "terms": {
         "Antihistamines": "Антигистамины"
+      }
+    },
+    "Antimalarial (with CNS effects)": {
+      "terms": {
+        "CNS": "ЦНС"
       }
     },
     "Antipsychotic": {
@@ -1280,6 +1397,11 @@
       }
     },
     "Antipsychotic (atypical)": {
+      "terms": {
+        "Antipsychotic": "Антипсихотик"
+      }
+    },
+    "Antipsychotics": {
       "terms": {
         "Antipsychotic": "Антипсихотик"
       }
@@ -1295,9 +1417,9 @@
         "Anxiety suppression": "Подавление тревоги"
       }
     },
-    "App Router **server components** fetch data and render mostly static HTML, prerendered at build time where possible. **Vercel** hosts the app.": {
+    "Anything else. For collaboration, legal or media questions, or takedown requests, email contact@dose.wiki instead.": {
       "terms": {
-        "Possible": "Канцерогенность возможна"
+        "Media": "Медиа"
       }
     },
     "appearance.dark": {
@@ -1399,6 +1521,11 @@
         "Arylcyclohexylamine": "Арилциклогексиламин"
       }
     },
+    "Arylcyclohexylamines": {
+      "terms": {
+        "Arylcyclohexylamine": "Арилциклогексиламин"
+      }
+    },
     "Arylcyclohexylamines are a chemical class of organic compounds built from a cyclohexane ring that carries two key groups on the same carbon, an aromatic aryl ring and an amine. The amine is often part of a second ring, such as a piperidine, or appears as a simple N-methylamino group, and members differ by the choice of aryl ring, the type of amine, and substituents added to the cyclohexane. Most arylcyclohexylamines act as dissociatives through antagonism of the NMDA receptor. The class is a structural cousin of the diarylethylamines, which achieve a similar layout using an open chain rather than a ring.": {
       "terms": {
         "Amine": "Амин",
@@ -1410,6 +1537,11 @@
       }
     },
     "Atypical Hallucinogen": {
+      "terms": {
+        "hallucinogen": "галлюциноген"
+      }
+    },
+    "Atypical hallucinogens": {
       "terms": {
         "hallucinogen": "галлюциноген"
       }
@@ -1479,43 +1611,36 @@
     },
     "Auditory distortion": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory distortion": "Слуховые искажения"
       }
     },
     "Auditory Effects": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory Effects": "Слуховые эффекты"
       }
     },
     "Auditory effects are any subjective effect which directly alters a person's sense of hearing.": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory Effects": "Слуховые эффекты"
       }
     },
     "Auditory enhancement": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory enhancement": "Усиление слухового восприятия"
       }
     },
     "Auditory hallucination": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory hallucination": "Слуховые галлюцинации"
       }
     },
     "Auditory misinterpretation": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory misinterpretation": "Ошибочное восприятие звука"
       }
     },
     "Auditory suppression": {
       "terms": {
-        "Auditory": "Слуховые",
         "Auditory suppression": "Подавление слухового восприятия"
       }
     },
@@ -1569,8 +1694,7 @@
     "Barbiturates are a chemical class of organic compounds built on a barbituric acid core, a six-membered ring containing two nitrogen atoms and three carbonyl groups, formed by combining urea with a malonic acid unit. Individual members carry two substituents on the central carbon of that ring, typically alkyl, aryl, or allyl groups, which distinguish the compounds. Barbiturates act as positive modulators at the GABA-A receptor, producing sedative, hypnotic and anticonvulsant effects with a narrow margin of safety. The thiobarbiturates are a close variant in which one ring oxygen is replaced by a sulfur atom.": {
       "terms": {
         "Barbiturate": "Барбитурат",
-        "Barbiturates": "Барбитураты",
-        "Positive": "Исследования подтверждают утверждение"
+        "Barbiturates": "Барбитураты"
       }
     },
     "Baseline tolerance": {
@@ -1588,6 +1712,7 @@
         "Benzamide": "Бензамид",
         "Opioid": "Опиоид",
         "Other": "Прочее",
+        "Overdose": "передозировка",
         "Synthetic": "Синтетические"
       }
     },
@@ -1608,6 +1733,7 @@
         "Benzeneacetamide": "Бензолацетамид",
         "Opioid": "Опиоид",
         "Other": "Прочее",
+        "Overdose": "передозировка",
         "Phenethylamine": "Фенэтиламин",
         "Synthetic": "Синтетические"
       }
@@ -1695,8 +1821,7 @@
     "Benzodiazepines are a chemical class of organic compounds built around a fused bicyclic core in which a benzene ring is joined to a seven-membered diazepine ring containing two nitrogen atoms, the classic 1,4-diazepine arrangement. Most members additionally carry a pendant phenyl ring and varied substituents such as chlorine, nitro or fluorine groups, which distinguish individual compounds. Benzodiazepines act as positive modulators at the GABA-A receptor, producing sedative, anxiolytic, muscle-relaxant and anticonvulsant effects. Fusing a triazole or imidazole ring onto the diazepine gives rise to several closely related subgroups.": {
       "terms": {
         "Benzodiazepine": "Бензодиазепин",
-        "Benzodiazepines": "Бензодиазепины",
-        "Positive": "Исследования подтверждают утверждение"
+        "Benzodiazepines": "Бензодиазепины"
       }
     },
     "Benzodifuran": {
@@ -1731,6 +1856,11 @@
       }
     },
     "Benzofuranethylamine (benzofurans)": {
+      "terms": {
+        "Benzofuran": "Бензофуран"
+      }
+    },
+    "Benzofurans": {
       "terms": {
         "Benzofuran": "Бензофуран"
       }
@@ -1825,6 +1955,11 @@
         "Bronchodilation": "Расширение бронхов"
       }
     },
+    "Browse {{count}} published Effect Index articles in {{siteName}}.": {
+      "terms": {
+        "Effect Index": "Effect Index"
+      }
+    },
     "Browse {{reportCount}} trip reports in {{siteName}}.": {
       "terms": {
         "trip report": "отчёт о психоактивном опыте",
@@ -1852,7 +1987,24 @@
         "Replications": "Репликации"
       }
     },
+    "Browse experience reports from {{siteName}} contributors.": {
+      "terms": {
+        "Contributors": "Авторы и редакторы"
+      }
+    },
+    "Browse first-person {{siteName}} trip reports by substance, title, and author.": {
+      "terms": {
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте"
+      }
+    },
     "Browse image and video replications alongside the effects they recreate.": {
+      "terms": {
+        "Replication": "Репликация",
+        "Replications": "Репликации"
+      }
+    },
+    "Browse subjective effect replications on {{siteName}}.": {
       "terms": {
         "Replication": "Репликация",
         "Replications": "Репликации"
@@ -1902,14 +2054,17 @@
         "Synthetic": "Синтетические"
       }
     },
+    "Cannabinoids": {
+      "terms": {
+        "Cannabinoid": "Каннабиноид"
+      }
+    },
     "Cannabinoids are a structurally diverse chemical class whose members are united by activity at the cannabinoid receptors rather than by a single common skeleton. The classical phytocannabinoid members share a dibenzopyran-type framework in which an aromatic ring bearing a hydroxyl and a long alkyl chain is fused to an oxygen-containing pyran ring and a carbocyclic terpene-derived ring. Synthetic cannabinoids often abandon this scaffold entirely, linking core groups such as indole or indazole rings through amide or ester linkers to assorted tail and head groups. Members act predominantly as cannabinoid receptor agonists, producing effects that range from mild relaxation to intense intoxication, and the class spans several distinct structural families.": {
       "terms": {
         "Cannabinoid": "Каннабиноид",
-        "Common": "Часто",
         "Dibenzopyran": "Дибензопиран",
         "Indazole": "Индазол",
         "Indole": "Индол",
-        "Relaxation": "Расслабление",
         "Synthetic": "Синтетические"
       }
     },
@@ -1937,6 +2092,7 @@
     "Carbamates are a chemical class of organic compounds that are esters of carbamic acid, bearing a nitrogen atom linked to a carbonyl and an oxygen. Members differ by the groups attached to the nitrogen and the ester oxygen. Historically the family was important as sedative-hypnotics and muscle relaxants acting on the central nervous system. The carbamic acid ester linkage is the defining feature of the class.": {
       "terms": {
         "Carbamate": "Карбамат",
+        "Central nervous system": "центральная нервная система",
         "Sedative-hypnotics": "Седативно-снотворные средства"
       }
     },
@@ -1955,8 +2111,7 @@
       "terms": {
         "Cardiovascular": "Сердечно-сосудистые",
         "Cardiovascular Effects": "Сердечно-сосудистые эффекты",
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical": "Физические"
       }
     },
     "Catharsis": {
@@ -1970,6 +2125,11 @@
       }
     },
     "Cathinone (substituted)": {
+      "terms": {
+        "Cathinone": "Катинон"
+      }
+    },
+    "Cathinones": {
       "terms": {
         "Cathinone": "Катинон"
       }
@@ -1998,9 +2158,14 @@
         "TripSit": "TripSit"
       }
     },
-    "CC0 places a work as completely as possible into the public domain. The person who associates a work with CC0 waives copyright and related rights worldwide to the extent allowed by law. You can copy, modify, distribute, and commercially use the covered material without permission or attribution. It comes without warranties.": {
+    "Central nervous system": {
       "terms": {
-        "Possible": "Канцерогенность возможна"
+        "Central nervous system": "центральная нервная система"
+      }
+    },
+    "Central Nervous System": {
+      "terms": {
+        "Central nervous system": "центральная нервная система"
       }
     },
     "Changes in felt bodily form": {
@@ -2051,6 +2216,11 @@
         "Closed-eye": "С закрытыми глазами"
       }
     },
+    "CNS": {
+      "terms": {
+        "CNS": "ЦНС"
+      }
+    },
     "Code and stored-record counts are approximate inventory snapshots; check the current tree and database. This overview simplifies rate limits and host routing. Consult `AGENTS.md`, `docs/glossary.md`, and `docs/architecture/` before operational changes.": {
       "terms": {
         "Overview": "Обзор"
@@ -2085,7 +2255,8 @@
     "Cognitive disconnection": {
       "terms": {
         "Cognitive": "Когнитивные",
-        "Cognitive disconnection": "Отстранённость от собственных мыслей"
+        "Cognitive disconnection": "Отстранённость от собственных мыслей",
+        "Disconnection": "отстранённость"
       }
     },
     "Cognitive dysphoria": {
@@ -2228,16 +2399,6 @@
         "Common": "Часто"
       }
     },
-    "Common name": {
-      "terms": {
-        "Common": "Часто"
-      }
-    },
-    "Common name:": {
-      "terms": {
-        "Common": "Часто"
-      }
-    },
     "Component controllability": {
       "terms": {
         "Component controllability": "Контроль отдельных аспектов опыта"
@@ -2293,6 +2454,11 @@
         "Controlled precursor": "Контролируемый прекурсор"
       }
     },
+    "Convert {{count}} links to citations": {
+      "terms": {
+        "Citations": "Ссылки на источники"
+      }
+    },
     "Coordination": {
       "terms": {
         "Coordination": "Координация"
@@ -2311,16 +2477,6 @@
     "Creativity suppression": {
       "terms": {
         "Creativity suppression": "Подавление творческих способностей"
-      }
-    },
-    "Creator unknown": {
-      "terms": {
-        "Unknown": "Канцерогенность не установлена"
-      }
-    },
-    "Creator unknown.": {
-      "terms": {
-        "Unknown": "Канцерогенность не установлена"
       }
     },
     "Cross tolerance": {
@@ -2365,18 +2521,12 @@
         "Benzodiazepine": "Бензодиазепин",
         "Cyclopyrrolone": "Циклопирролон",
         "Drug": "Психоактивное вещество",
-        "Positive": "Исследования подтверждают утверждение",
         "Z-drugs": "Z-препараты"
       }
     },
     "Dangerous": {
       "terms": {
-        "Dangerous": "Потенциально смертельно"
-      }
-    },
-    "Dangerous combination data": {
-      "terms": {
-        "Dangerous": "Потенциально смертельно"
+        "Dangerous": "Опасно"
       }
     },
     "Dark surrealism": {
@@ -2448,7 +2598,6 @@
     },
     "DELIRIANTS CAUSE DANGEROUS PSYCHOSIS & ARE EXTREMELY TOXIC": {
       "terms": {
-        "Dangerous": "Потенциально смертельно",
         "deliriant": "делириант",
         "Deliriants": "Делирианты",
         "Psychosis": "Психоз"
@@ -2460,6 +2609,11 @@
       }
     },
     "Delirium and true hallucination; no intensity scale has been written yet": {
+      "terms": {
+        "Delirium": "Делирий"
+      }
+    },
+    "Delirium and true hallucinations": {
       "terms": {
         "Delirium": "Делирий"
       }
@@ -2484,9 +2638,24 @@
         "Depicted effect": "Изображённый эффект"
       }
     },
+    "Depressant": {
+      "terms": {
+        "Depressant": "вещество, угнетающее ЦНС"
+      }
+    },
     "Depressant (high doses)": {
       "terms": {
-        "High": "Высокий риск"
+        "Depressant": "вещество, угнетающее ЦНС"
+      }
+    },
+    "Depressant (mild)": {
+      "terms": {
+        "Depressant": "вещество, угнетающее ЦНС"
+      }
+    },
+    "Depressants": {
+      "terms": {
+        "Depressant": "вещество, угнетающее ЦНС"
       }
     },
     "Depression": {
@@ -2503,8 +2672,7 @@
     "Depth perception distortions": {
       "terms": {
         "Depth perception distortions": "Искажение восприятия глубины",
-        "Distortions": "Искажения",
-        "Perception": "Восприятие"
+        "Distortions": "Искажения"
       }
     },
     "Derealization": {
@@ -2605,7 +2773,6 @@
         "Diphenylmethanol": "Дифенилметанол",
         "Ethanolamine": "Этаноламин",
         "Ether": "Эфир",
-        "High": "Высокий риск",
         "Sedation": "Седация"
       }
     },
@@ -2619,6 +2786,11 @@
         "Diphenylpropylamine": "Дифенилпропиламин",
         "Opioid": "Опиоид",
         "Phenylpropylamine": "Фенилпропиламин"
+      }
+    },
+    "Disconnection": {
+      "terms": {
+        "Disconnection": "отстранённость"
       }
     },
     "Disconnective": {
@@ -2660,6 +2832,11 @@
     "Disregard Everything I Say": {
       "terms": {
         "Disregard Everything I Say": "Disregard Everything I Say"
+      }
+    },
+    "Dissociation": {
+      "terms": {
+        "Dissociation": "диссоциация"
       }
     },
     "dissociative": {
@@ -2741,6 +2918,11 @@
       "terms": {
         "dosage": "дозировка",
         "Duration": "Длительность"
+      }
+    },
+    "Dosage, effects, and safety information for {{name}}.": {
+      "terms": {
+        "dosage": "дозировка"
       }
     },
     "dose.wiki": {
@@ -2904,11 +3086,6 @@
         "Duration": "Длительность"
       }
     },
-    "Each form POSTs to its own rate-limited API handler with a honeypot, payload cap, and hashed IP. Site feedback also requires Turnstile. Records enter private tables.": {
-      "terms": {
-        "Limited": "Ограниченные данные"
-      }
-    },
     "Editable section-generation prompts and verbatim quotes extracted from sources.": {
       "terms": {
         "Sources": "Источники"
@@ -2928,6 +3105,11 @@
       "terms": {
         "trip report": "отчёт о психоактивном опыте",
         "Trip Reports": "Отчёты о психоактивном опыте"
+      }
+    },
+    "Edits to dose.wiki articles, newest first.": {
+      "terms": {
+        "dose.wiki": "dose.wiki"
       }
     },
     "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).": {
@@ -2976,7 +3158,6 @@
     },
     "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [contact@dose.wiki](mailto:contact@dose.wiki) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [contact@dose.wiki](mailto:contact@dose.wiki)": {
       "terms": {
-        "Common": "Часто",
         "Replication": "Репликация",
         "Replications": "Репликации",
         "SEI": "SEI"
@@ -2984,7 +3165,6 @@
     },
     "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [effectindex@gmail.com](mailto:effectindex@gmail.com) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [effectindex@gmail.com](mailto:effectindex@gmail.com)": {
       "terms": {
-        "Common": "Часто",
         "Replication": "Репликация",
         "Replications": "Репликации",
         "SEI": "SEI"
@@ -2997,6 +3177,11 @@
         "Replication": "Репликация",
         "Replications": "Репликации",
         "Style Variations": "Стилистические вариации"
+      }
+    },
+    "Effects Library": {
+      "terms": {
+        "Library": "Набор ресурсов"
       }
     },
     "Ego death": {
@@ -3113,6 +3298,8 @@
     },
     "Ethers are a chemical class of organic compounds in which an oxygen atom bridges two carbon-bearing groups. Members differ by the identity of the two groups flanking that oxygen. Several volatile ethers act as central nervous system depressants and anaesthetics, and one was among the first anaesthetics and recreational depressants ever used. The oxygen bridge between two carbon groups is the defining structural feature of the class.": {
       "terms": {
+        "Central nervous system": "центральная нервная система",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Ether": "Эфир"
       }
     },
@@ -3171,14 +3358,12 @@
     },
     "Extremely High": {
       "terms": {
-        "Extremely High": "Крайне высокий риск",
-        "High": "Высокий риск"
+        "Extremely High": "Крайне высокий риск"
       }
     },
     "Extremely Low": {
       "terms": {
-        "Extremely Low": "Крайне низкий риск",
-        "Low": "Низкий риск"
+        "Extremely Low": "Крайне низкий риск"
       }
     },
     "Feelings of impending doom": {
@@ -3199,6 +3384,13 @@
     "Final artist": {
       "terms": {
         "Artist": "Художник"
+      }
+    },
+    "Find substances, effects, trip reports and contributors.": {
+      "terms": {
+        "Contributors": "Авторы и редакторы",
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
     "First artist": {
@@ -3242,18 +3434,15 @@
         "Artist": "Художник",
         "Artists": "Художники",
         "dose.wiki": "dose.wiki",
-        "Possible": "Канцерогенность возможна",
         "psychedelic": "психоделик",
         "Replication": "Репликация",
         "Replications": "Репликации",
         "Replicator": "Автор репликаций",
-        "Replicators": "Авторы репликаций",
-        "Unknown": "Канцерогенность не установлена"
+        "Replicators": "Авторы репликаций"
       }
     },
     "For a collection of high res royalty free nature stock footage that can be used within replication videos, please {{link}}": {
       "terms": {
-        "High": "Высокий риск",
         "Replication": "Репликация",
         "Videos": "Видео"
       }
@@ -3301,9 +3490,13 @@
         "Frame rate suppression": "Замедление визуального фреймрейта"
       }
     },
+    "Frequent": {
+      "terms": {
+        "Frequent": "Очень часто"
+      }
+    },
     "Frequent urination": {
       "terms": {
-        "Frequent": "Очень часто",
         "Frequent urination": "Учащённое мочеиспускание"
       }
     },
@@ -3434,25 +3627,21 @@
     },
     "Gustatory Effects": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Gustatory Effects": "Вкусовые эффекты"
       }
     },
     "Gustatory enhancement": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Gustatory enhancement": "Усиление вкусового восприятия"
       }
     },
     "Gustatory hallucination": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Gustatory hallucination": "Вкусовая галлюцинация"
       }
     },
     "Gustatory suppression": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Gustatory suppression": "Подавление вкусового восприятия"
       }
     },
@@ -3470,8 +3659,7 @@
       "terms": {
         "deliriant": "делириант",
         "Deliriants": "Делирианты",
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical": "Физические"
       }
     },
     "Hallucinatory Effects": {
@@ -3486,15 +3674,12 @@
     },
     "Hallucinatory states are any subjective effect which changes the perception or appearance of pre-existing visual data by adding entirely new content in a manner which is similar to that of dreams.": {
       "terms": {
-        "Hallucinatory States": "Галлюцинаторные состояния",
-        "Perception": "Восприятие",
-        "Visual": "Зрительные"
+        "Hallucinatory States": "Галлюцинаторные состояния"
       }
     },
     "Hallucinatory states are defined as any subjective effect that changes the perception or appearance of pre-existing sensory data by adding entirely new content in a manner similar to that of dreams.": {
       "terms": {
         "Hallucinatory States": "Галлюцинаторные состояния",
-        "Perception": "Восприятие",
         "Sensory": "Перцептивные"
       }
     },
@@ -3581,7 +3766,6 @@
     },
     "Hey everyone, [Josie Kins](https://josiekins.xyz) here.\n\nIt recently came to my attention that the biggest psychoactive substance encyclopedia in China is a translation of [PsychonautWiki](https://psychonautwiki.rip), a website I founded back in 2013. I'm not involved in [PsychonautWiki](https://psychonautwiki.rip) these days; it sort of slowly died after I left it in 2017.\n\nI think it's great that you translated it into Chinese. As a gift, I'd like to present the people of China and [FreeODwiki](https://freeodwiki.org/) with the dose.wiki dataset, fully translated into Simplified Chinese, for you to use. It's in JSON, which is easily machine-readable. I also took a look at your [GitHub repo](https://github.com/SalviaSWC/FreeODwiki) and took the liberty of converting it into a FreeODwiki Markdown-compatible format.\n\nIncluded are:\n\n- The entire substance index, which I believe is more comprehensive than [PsychonautWiki](https://psychonautwiki.rip)'s.\n- The entire subjective effect index, which is definitely more up to date than the one on [PsychonautWiki](https://psychonautwiki.rip), because I've continued to work on it.\n- SVG molecule packs.\n- Various articles I've written over the years on dreams, lucid dreaming, psychedelic effects, substance effects, lots of little things like that.\n\nI took all the prose from the website and put it into nice, easily downloadable packs for you.\n\nI think this will be great to supplement the material you already have. There's a lot more on [PsychonautWiki](https://psychonautwiki.rip) outside these narrow databases, like articles on neurotransmitters and mechanisms in the brain, chemistry articles, harm reduction articles, and we don't have equivalents to those on dose.wiki yet. But the substance articles that are there are just a lot more comprehensive and standardised than the ones on PsychonautWiki. I basically made a pipeline that takes all the actual information online about a psychoactive substance and synthesises it. Take 4-AcO-DMT: there are maybe ten articles about it across ten different major English-language substance encyclopedias, and the pipeline folds them into one. That's why there's more information per substance on dose.wiki, and why it's so much more standardised.\n\nThere's also more in there than PsychonautWiki ever had: reagent test information, subjective effect information, a broader array of substances, more detailed history and culture sections, TripSit interaction and combination data so it's easier to look up and avoid dangerous combinations, and legality sections that are way more comprehensive than anything on the old PsychonautWiki. This is a 0.9 beta, by the way, and there's a lot more coming.\n\nI've been thinking for a while about having translations on dose.wiki itself, but when it came down to it, I don't think it's very sensible for me to be managing web infrastructure for substance information for a nation and culture that, as a silly Westerner, is honestly quite mysterious to me. So I figured I'd fork the dataset in its current form and send it over.\n\nI used GLM 5.3 Flash to translate this, and it only cost about a dollar. If you'd rather have Traditional Chinese, just let me know. We have another 250 substance articles on the way, but we haven't done human review of those yet, so we're waiting; I definitely don't want to give you AI slop. I'll update this as they land.\n\nThat's the gist of it. Enjoy. I won't be offended if you don't use it, but I figured it might come in handy. Obviously I don't speak Chinese, but online translation is a thing. Feel free to hit me up on Twitter anytime if you have questions. Happy to work with you. :) <3": {
       "terms": {
-        "Dangerous": "Потенциально смертельно",
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
         "harm reduction": "снижение вреда",
@@ -3594,31 +3778,21 @@
     },
     "High": {
       "terms": {
-        "High": "Высокий риск"
+        "High": "Высокий"
       }
     },
     "High doses alone or ordinary doses in combination with other depressants can fatally stop breathing.": {
       "terms": {
-        "High": "Высокий риск",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Other": "Прочее"
       }
     },
     "High doses alone or ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can cause seizures, delirium, or death.": {
       "terms": {
         "Delirium": "Делирий",
-        "High": "Высокий риск",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Other": "Прочее",
-        "Seizure": "Эпилептический приступ"
-      }
-    },
-    "High: clearly wrong": {
-      "terms": {
-        "High": "Высокий риск"
-      }
-    },
-    "High: degrades the site": {
-      "terms": {
-        "High": "Высокий риск"
+        "Seizure": "Судорожный приступ"
       }
     },
     "History & Culture": {
@@ -3641,9 +3815,9 @@
         "dose.wiki": "dose.wiki"
       }
     },
-    "How likely a listed effect is to occur, from rare to universal": {
+    "How intensity, frequency, and duration are graded.": {
       "terms": {
-        "Rare": "Редко"
+        "Duration": "Длительность"
       }
     },
     "How to reach the Effect Index staff by email, and the site founder's own Discord, Reddit and email contact details.": {
@@ -3744,8 +3918,16 @@
     },
     "Image and video recreations of subjective effects whose creator is unknown, awaiting attribution.": {
       "terms": {
-        "Subjective Effects": "Субъективные эффекты",
-        "Unknown": "Канцерогенность не установлена"
+        "Subjective Effects": "Субъективные эффекты"
+      }
+    },
+    "Image and video replications of subjective effects, credited to the artists who made them.": {
+      "terms": {
+        "Artist": "Художник",
+        "Artists": "Художники",
+        "Replication": "Репликация",
+        "Replications": "Репликации",
+        "Subjective Effects": "Субъективные эффекты"
       }
     },
     "Image replications sorted by artist": {
@@ -3785,7 +3967,6 @@
         "Audio": "Аудио",
         "dose.wiki": "dose.wiki",
         "Images": "Изображения",
-        "None": "Исследования отсутствуют",
         "Subjective Effects": "Субъективные эффекты",
         "Videos": "Видео"
       }
@@ -3806,7 +3987,6 @@
         "Benzodiazepine": "Бензодиазепин",
         "Drug": "Психоактивное вещество",
         "Imidazopyridine": "Имидазопиридин",
-        "Positive": "Исследования подтверждают утверждение",
         "Z-drugs": "Z-препараты"
       }
     },
@@ -3822,25 +4002,14 @@
     },
     "In this context, <strong>miscellaneous sensory effects</strong> are any subjective experience which alters a person's visual, tactile, or gustatory senses.": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Miscellaneous": "Прочие вещества",
-        "Sensory": "Перцептивные",
-        "Tactile": "Тактильные",
-        "Visual": "Зрительные"
+        "Sensory": "Перцептивные"
       }
     },
     "In this context, miscellaneous sensory effects are any subjective experience which alters a person's visual, tactile, or gustatory senses.": {
       "terms": {
-        "Gustatory": "Вкусовые",
         "Miscellaneous": "Прочие вещества",
-        "Sensory": "Перцептивные",
-        "Tactile": "Тактильные",
-        "Visual": "Зрительные"
-      }
-    },
-    "Include only identifying details you are comfortable with editors reviewing.": {
-      "terms": {
-        "Comfortable": "Приятные эффекты"
+        "Sensory": "Перцептивные"
       }
     },
     "Increased blood pressure": {
@@ -3851,8 +4020,7 @@
     "Increased bodily temperature": {
       "terms": {
         "Bodily": "Телесные эффекты",
-        "Increased bodily temperature": "Повышение температуры тела",
-        "Temperature": "Температура"
+        "Increased bodily temperature": "Повышение температуры тела"
       }
     },
     "Increased heart rate": {
@@ -4083,11 +4251,6 @@
         "Laughter fits": "Приступы смеха"
       }
     },
-    "Layout, navigation, mobile or desktop experience, visual design: what would you change, and where?": {
-      "terms": {
-        "Visual": "Зрительные"
-      }
-    },
     "Legacy trip reports": {
       "terms": {
         "trip report": "отчёт о психоактивном опыте",
@@ -4145,6 +4308,11 @@
         "Limited": "Ограниченные данные"
       }
     },
+    "Linked replication card": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
     "Loading media": {
       "terms": {
         "Media": "Медиа"
@@ -4174,20 +4342,15 @@
     },
     "Low": {
       "terms": {
-        "Low": "Низкий риск"
-      }
-    },
-    "Low: cosmetic": {
-      "terms": {
-        "Low": "Низкий риск"
-      }
-    },
-    "Low: minor or cosmetic": {
-      "terms": {
-        "Low": "Низкий риск"
+        "Low": "Низкий"
       }
     },
     "Lysergamide": {
+      "terms": {
+        "Lysergamide": "Лизергамид"
+      }
+    },
+    "Lysergamides": {
       "terms": {
         "Lysergamide": "Лизергамид"
       }
@@ -4283,6 +4446,11 @@
         "Meta": "Сведения о странице"
       }
     },
+    "Metadata could not be loaded for {{count}} sources: {{sources}}. They were cited and need review.": {
+      "terms": {
+        "Sources": "Источники"
+      }
+    },
     "Methylenedioxyphenethylamine (MDxx)": {
       "terms": {
         "MDxx": "MDxx"
@@ -4324,7 +4492,6 @@
     },
     "MIXING OR WITHDRAWAL CAN BE DANGEROUS": {
       "terms": {
-        "Dangerous": "Потенциально смертельно",
         "withdrawal": "синдром отмены"
       }
     },
@@ -4369,6 +4536,11 @@
         "Morphinan": "Морфинан"
       }
     },
+    "Morphinans": {
+      "terms": {
+        "Morphinan": "Морфинан"
+      }
+    },
     "Morphinans are a chemical class of organic compounds built on a fused tetracyclic carbon skeleton derived from the morphine framework, including a partially hydrogenated phenanthrene core with a nitrogen-containing ring bridged across it. Members differ by which oxygen-bearing groups sit on the rings, by the presence or absence of an oxygen bridge linking two rings, and by the substituent on the nitrogen. Most morphinans act at opioid receptors, functioning as analgesics, though the exact profile ranges from full agonists to antagonists. The morphine molecule itself, along with codeine and many semi-synthetic opioids, is a variation on this shared rigid scaffold.": {
       "terms": {
         "Morphinan": "Морфинан",
@@ -4405,8 +4577,7 @@
       "terms": {
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
-        "Library": "Набор ресурсов",
-        "Unknown": "Канцерогенность не установлена"
+        "Library": "Набор ресурсов"
       }
     },
     "Multiple thought streams": {
@@ -4445,8 +4616,7 @@
     },
     "Muscle relaxation": {
       "terms": {
-        "Muscle relaxation": "Расслабление мышц",
-        "Relaxation": "Расслабление"
+        "Muscle relaxation": "Расслабление мышц"
       }
     },
     "Muscle tension": {
@@ -4559,6 +4729,12 @@
         "Natural": "Природные"
       }
     },
+    "Natural cannabinoids": {
+      "terms": {
+        "Cannabinoid": "Каннабиноид",
+        "Natural": "Природные"
+      }
+    },
     "Nausea": {
       "terms": {
         "Nausea": "Тошнота"
@@ -4606,6 +4782,11 @@
         "NBx": "NBx"
       }
     },
+    "Near universal": {
+      "terms": {
+        "Near universal": "Почти у всех"
+      }
+    },
     "Negative": {
       "terms": {
         "Negative": "Исследования опровергают утверждение"
@@ -4631,8 +4812,7 @@
       "terms": {
         "Neurological": "Неврологические",
         "Neurological Effects": "Неврологические эффекты",
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical": "Физические"
       }
     },
     "Next artist: {{label}}": {
@@ -4660,6 +4840,7 @@
         "Benzimidazole": "Бензимидазол",
         "Nitazene": "Нитазен",
         "Opioid": "Опиоид",
+        "Overdose": "передозировка",
         "Synthetic": "Синтетические"
       }
     },
@@ -4673,6 +4854,7 @@
         "Nitazene": "Нитазен",
         "Nitazepipne": "Нитазепипен",
         "Opioid": "Опиоид",
+        "Overdose": "передозировка",
         "Piperidine": "Пиперидин"
       }
     },
@@ -4684,10 +4866,10 @@
     "Nitazepynes are a chemical class of organic compounds derived from the core nitazene structure, in which the flexible ethylamine sidechain is replaced by an azetidine or pyrrolidine ring. They otherwise retain the 2-benzylbenzimidazole scaffold of the parent nitazenes and act as agonists at the mu-opioid receptor. Their potency remains in the nitazene range, so the same extreme overdose caution applies. The cyclized amine sidechain is the feature that distinguishes them from the open-chain nitazenes.": {
       "terms": {
         "Amine": "Амин",
-        "Caution": "Требует осторожности",
         "Nitazene": "Нитазен",
         "Nitazepyne": "Нетазепин",
         "Opioid": "Опиоид",
+        "Overdose": "передозировка",
         "Pyrrolidine": "Пирролидин"
       }
     },
@@ -4745,9 +4927,7 @@
       "terms": {
         "Audio": "Аудио",
         "dose.wiki": "dose.wiki",
-        "None": "Исследования отсутствуют",
-        "Replication": "Репликация",
-        "Unknown": "Канцерогенность не установлена"
+        "Replication": "Репликация"
       }
     },
     "No trip reports found": {
@@ -4775,7 +4955,6 @@
     "Node and Bun scripts parse scraped sources (`scripts/parsers/`), prepopulate high-confidence fields (`scripts/prepopulate/`), and draft prose through OpenRouter (`scripts/batch/`). Citation and legality workflows research and check supporting sources; claims can remain uncited. Editors review the results in `/dev`. Article text and citations have separate, ongoing review workflows, and each article displays its review status.": {
       "terms": {
         "Citations": "Ссылки на источники",
-        "High": "Высокий риск",
         "Legality": "Правовой статус",
         "Sources": "Источники"
       }
@@ -4799,24 +4978,18 @@
         "None": "Исследования отсутствуют"
       }
     },
-    "none documented yet": {
-      "terms": {
-        "None": "Исследования отсутствуют"
-      }
-    },
     "None of the other categories suit the type of feedback? Feel free to write it here. For collaboration, legal or media inquiries, or takedown requests, please email contact@dose.wiki instead.": {
       "terms": {
         "Media": "Медиа",
-        "None": "Исследования отсутствуют",
         "Other": "Прочее"
       }
     },
-    "none reported in the literature": {
+    "Nootropic": {
       "terms": {
-        "None": "Исследования отсутствуют"
+        "Nootropic": "Ноотроп"
       }
     },
-    "Nootropic": {
+    "Nootropics": {
       "terms": {
         "Nootropic": "Ноотроп"
       }
@@ -4885,25 +5058,21 @@
     },
     "Olfactory Effects": {
       "terms": {
-        "Olfactory": "Обонятельные",
         "Olfactory Effects": "Обонятельные эффекты"
       }
     },
     "Olfactory enhancement": {
       "terms": {
-        "Olfactory": "Обонятельные",
         "Olfactory enhancement": "Усиление обоняния"
       }
     },
     "Olfactory hallucination": {
       "terms": {
-        "Olfactory": "Обонятельные",
         "Olfactory hallucination": "Обонятельная галлюцинация"
       }
     },
     "Olfactory suppression": {
       "terms": {
-        "Olfactory": "Обонятельные",
         "Olfactory suppression": "Подавление обоняния"
       }
     },
@@ -4924,15 +5093,6 @@
         "Onset": "Время до появления эффектов"
       }
     },
-    "Onset, come up, peak, offset, and after effects, defined": {
-      "terms": {
-        "After Effects": "Остаточные эффекты",
-        "Come Up": "Нарастание эффектов",
-        "Offset": "Спад эффектов",
-        "Onset": "Время до появления эффектов",
-        "Peak": "Пик эффектов"
-      }
-    },
     "Open audio file": {
       "terms": {
         "Audio": "Аудио"
@@ -4949,6 +5109,11 @@
         "Subjective Effects": "Субъективные эффекты"
       }
     },
+    "Open replication page": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
     "Open the viewer to load the original media.": {
       "terms": {
         "Media": "Медиа"
@@ -4960,6 +5125,11 @@
       }
     },
     "Opioid": {
+      "terms": {
+        "Opioid": "Опиоид"
+      }
+    },
+    "Opioids": {
       "terms": {
         "Opioid": "Опиоид"
       }
@@ -4987,8 +5157,9 @@
     "Ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can also cause seizures or delirium; seek medical help.": {
       "terms": {
         "Delirium": "Делирий",
+        "Depressant": "вещество, угнетающее ЦНС",
         "Other": "Прочее",
-        "Seizure": "Эпилептический приступ"
+        "Seizure": "Судорожный приступ"
       }
     },
     "Orgasm suppression": {
@@ -5024,6 +5195,11 @@
         "Other dissociatives": "Другие диссоциативы"
       }
     },
+    "Other Effects": {
+      "terms": {
+        "Other": "Прочее"
+      }
+    },
     "Other entactogens": {
       "terms": {
         "Entactogen": "Энтактоген",
@@ -5055,6 +5231,12 @@
         "Other": "Прочее"
       }
     },
+    "Other sedative-hypnotics": {
+      "terms": {
+        "Other": "Прочее",
+        "Sedative-hypnotics": "Седативно-снотворные средства"
+      }
+    },
     "Other stimulants": {
       "terms": {
         "Other": "Прочее",
@@ -5071,15 +5253,19 @@
       "terms": {
         "Anxiety": "Тревога",
         "Confusion": "Растерянность",
-        "Dangerous": "Потенциально смертельно",
         "deliriant": "делириант",
         "External hallucination": "Внешняя галлюцинация",
-        "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical": "Физические"
+      }
+    },
+    "Overdose": {
+      "terms": {
+        "Overdose": "передозировка"
       }
     },
     "OVERDOSE, COMBINATIONS, & WITHDRAWAL CAN BE FATAL": {
       "terms": {
+        "Overdose": "передозировка",
         "withdrawal": "синдром отмены"
       }
     },
@@ -5112,11 +5298,9 @@
       "terms": {
         "dissociative": "диссоциатив",
         "Dissociatives": "Диссоциативы",
-        "High": "Высокий риск",
         "Mania": "Мания",
         "Paranoia": "Паранойя",
-        "Psychosis": "Психоз",
-        "Sleep": "Сон"
+        "Psychosis": "Психоз"
       }
     },
     "Peak": {
@@ -5142,38 +5326,32 @@
     "Perception of bodily heaviness": {
       "terms": {
         "Bodily": "Телесные эффекты",
-        "Perception": "Восприятие",
         "Perception of bodily heaviness": "Ощущение тяжести тела"
       }
     },
     "Perception of bodily lightness": {
       "terms": {
         "Bodily": "Телесные эффекты",
-        "Perception": "Восприятие",
         "Perception of bodily lightness": "Ощущение лёгкости тела"
       }
     },
     "Perception of eternalism": {
       "terms": {
-        "Perception": "Восприятие",
         "Perception of eternalism": "Восприятие этернализма"
       }
     },
     "Perception of interdependent opposites": {
       "terms": {
-        "Perception": "Восприятие",
         "Perception of interdependent opposites": "Восприятие взаимозависимости противоположностей"
       }
     },
     "Perception of predeterminism": {
       "terms": {
-        "Perception": "Восприятие",
         "Perception of predeterminism": "Ощущение предопределённости"
       }
     },
     "Perception of self-design": {
       "terms": {
-        "Perception": "Восприятие",
         "Perception of self-design": "Ощущение себя творцом происходящего"
       }
     },
@@ -5329,8 +5507,7 @@
       "terms": {
         "Alterations": "Изменения",
         "Physical": "Физические",
-        "Physical Alterations": "Изменения телесных функций и ощущений",
-        "Uncomfortable": "Дискомфортные эффекты"
+        "Physical Alterations": "Изменения телесных функций и ощущений"
       }
     },
     "Physical Amplifications": {
@@ -5365,6 +5542,7 @@
     },
     "Physical disconnection": {
       "terms": {
+        "Disconnection": "отстранённость",
         "Physical": "Физические",
         "Physical disconnection": "Отстранённость от тела"
       }
@@ -5379,7 +5557,6 @@
       "terms": {
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Physical Effects": "Дискомфортные физические эффекты"
       }
     },
@@ -5398,7 +5575,6 @@
     },
     "Physical effects are subjective effects that directly alter a person's perception of their physical body or its physiological functions.": {
       "terms": {
-        "Perception": "Восприятие",
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
         "Subjective Effects": "Субъективные эффекты"
@@ -5456,7 +5632,6 @@
       "terms": {
         "Amine": "Амин",
         "Anilidopiperidine": "Анилидопиперидин",
-        "Common": "Часто",
         "Drug": "Психоактивное вещество",
         "Opioid": "Опиоид",
         "Pharmacology": "Фармакология",
@@ -5478,9 +5653,50 @@
         "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
+    "Plateau": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau 1": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau 2": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau 3": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau 4": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau dosing": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateau Sigma": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
+    "Plateaus, dosing tiers, and effects": {
+      "terms": {
+        "Plateau": "плато"
+      }
+    },
     "Plateaus, dosing tiers, and the dissociative experience end to end": {
       "terms": {
-        "dissociative": "диссоциатив"
+        "dissociative": "диссоциатив",
+        "Plateau": "плато"
       }
     },
     "Positive": {
@@ -5632,7 +5848,6 @@
         "Amine": "Амин",
         "Benzodiazepine": "Бензодиазепин",
         "Drug": "Психоактивное вещество",
-        "Positive": "Исследования подтверждают утверждение",
         "Pyrazolopyrimidine": "Пиразолопиримидин",
         "Z-drugs": "Z-препараты"
       }
@@ -5670,8 +5885,7 @@
         "Cathinone": "Катинон",
         "Pyrrolidine": "Пирролидин",
         "Pyrrolidinophenone": "Пирролидинофенон",
-        "stimulant": "стимулятор",
-        "Strong": "Высокая доза"
+        "stimulant": "стимулятор"
       }
     },
     "Quinazolinone": {
@@ -5686,12 +5900,6 @@
         "Benzodiazepines": "Бензодиазепины",
         "Quinazolinone": "Хиназолинон",
         "Sedative-hypnotics": "Седативно-снотворные средства"
-      }
-    },
-    "r/replications": {
-      "terms": {
-        "Replication": "Репликация",
-        "Replications": "Репликации"
       }
     },
     "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.": {
@@ -5712,11 +5920,26 @@
         "Racetam and peptide-like": "Рацетамы и пептидоподобные вещества"
       }
     },
+    "Racetams and related peptides": {
+      "terms": {
+        "Racetam": "Рацетам"
+      }
+    },
     "Racetams are a chemical class of organic compounds that share a five-membered 2-pyrrolidinone ring, a pyrrolidine ring carrying a single carbonyl group, which is the structure their \"-racetam\" suffix refers to. Members differ by the groups attached to that ring, most often an acetamide on the ring nitrogen, plus further additions that give the various relatives. Racetams are generally marketed as nootropics, with proposed effects on cognition and memory, though their mechanisms are not fully established. The 2-pyrrolidinone nucleus is the consistent backbone uniting the family.": {
       "terms": {
         "Nootropic": "Ноотроп",
         "Pyrrolidine": "Пирролидин",
         "Racetam": "Рацетам"
+      }
+    },
+    "Rare": {
+      "terms": {
+        "Rare": "Редко"
+      }
+    },
+    "Reader submissions stay private. We only publish short, anonymized summaries with no names, emails, or personal details—plus a note on what we checked or changed.": {
+      "terms": {
+        "Summary": "Краткое описание"
       }
     },
     "Reagent color reactions are fetched from [protestkit.eu](https://protestkit.eu) when an article is viewed. They are not included in the downloadable dataset, and dose.wiki does not grant reuse rights for them. Consult ProtestKit directly before republishing reagent-test data.": {
@@ -5779,6 +6002,11 @@
         "Relaxation": "Расслабление"
       }
     },
+    "Repaired references": {
+      "terms": {
+        "References": "Список литературы"
+      }
+    },
     "Replicates": {
       "terms": {
         "Replicates": "Воссоздаёт",
@@ -5836,6 +6064,11 @@
         "Replication": "Репликация"
       }
     },
+    "Replication Tutorials": {
+      "terms": {
+        "Replication": "Репликация"
+      }
+    },
     "Replication viewer": {
       "terms": {
         "Replication": "Репликация"
@@ -5849,10 +6082,8 @@
     },
     "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.": {
       "terms": {
-        "Auditory": "Слуховые",
         "Replication": "Репликация",
-        "Replications": "Репликации",
-        "Visual": "Зрительные"
+        "Replications": "Репликации"
       }
     },
     "Replications are artist-made videos, images, and audio recreations of subjective effects. **Postgres stores metadata; Cloudflare R2 stores files** under content-addressed keys derived from their contents. `server/lib/replicationUrls.ts` constructs public URLs using `REPLICATION_MEDIA_BASE_URL`, required in every deployment.": {
@@ -5864,6 +6095,12 @@
         "Replications": "Репликации",
         "Subjective Effects": "Субъективные эффекты",
         "Videos": "Видео"
+      }
+    },
+    "Replications are credited to their creator when known. Rights remain with the creator or rightsholder unless an item states another licence. See the {{terms}} to correct a credit or request removal.": {
+      "terms": {
+        "Replication": "Репликация",
+        "Replications": "Репликации"
       }
     },
     "Replications by {{artist}}": {
@@ -5930,11 +6167,6 @@
     "Restricted": {
       "terms": {
         "Restricted": "Оборот ограничен"
-      }
-    },
-    "Reuse terms are unknown; contact the creator or rightsholder before reuse.": {
-      "terms": {
-        "Unknown": "Канцерогенность не установлена"
       }
     },
     "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.": {
@@ -6030,6 +6262,11 @@
         "Library": "Набор ресурсов"
       }
     },
+    "Search the library…": {
+      "terms": {
+        "Library": "Набор ресурсов"
+      }
+    },
     "Sedation": {
       "terms": {
         "Sedation": "Седация"
@@ -6047,22 +6284,22 @@
     },
     "Seizure": {
       "terms": {
-        "Seizure": "Эпилептический приступ"
+        "Seizure": "Судорожный приступ"
       }
     },
     "Seizure Risk": {
       "terms": {
-        "Seizure": "Эпилептический приступ"
+        "Seizure": "Судорожный приступ"
       }
     },
     "Seizure risk description": {
       "terms": {
-        "Seizure": "Эпилептический приступ"
+        "Seizure": "Судорожный приступ"
       }
     },
     "Seizure suppression": {
       "terms": {
-        "Seizure": "Эпилептический приступ",
+        "Seizure": "Судорожный приступ",
         "Seizure suppression": "Подавление эпилептических приступов"
       }
     },
@@ -6077,6 +6314,11 @@
       }
     },
     "Sensory": {
+      "terms": {
+        "Sensory": "Перцептивные"
+      }
+    },
+    "Sensory Effects": {
       "terms": {
         "Sensory": "Перцептивные"
       }
@@ -6110,8 +6352,7 @@
     },
     "Seven levels from threshold to ego death": {
       "terms": {
-        "Ego death": "Смерть эго",
-        "Threshold": "Пороговая доза"
+        "Ego death": "Смерть эго"
       }
     },
     "Shadow people": {
@@ -6151,6 +6392,11 @@
         "Simon": "Simon"
       }
     },
+    "Six levels of disconnection, including holes and voids": {
+      "terms": {
+        "Disconnection": "отстранённость"
+      }
+    },
     "Skin flushing": {
       "terms": {
         "Skin flushing": "Покраснение кожи"
@@ -6164,6 +6410,11 @@
     "Sleepiness": {
       "terms": {
         "Sleepiness": "Сонливость"
+      }
+    },
+    "Smell (Olfactory Effects)": {
+      "terms": {
+        "Olfactory Effects": "Обонятельные эффекты"
       }
     },
     "Smell & Taste": {
@@ -6180,6 +6431,18 @@
     "Smoked": {
       "terms": {
         "Smoked": "Курение"
+      }
+    },
+    "So, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.": {
+      "terms": {
+        "Other": "Прочее",
+        "PsychonautWiki": "PsychonautWiki"
+      }
+    },
+    "So, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, who co-founded dose.wiki and founded PsychonautWiki and numerous similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long-term process. For example, the first draft of PsychonautWiki took an entire community of people from 2011 to 2016, with incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn’t need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine-readable dataset, for anybody to download. Months of human review followed before we felt comfortable publishing it, and in total the process took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.": {
+      "terms": {
+        "dose.wiki": "dose.wiki",
+        "PsychonautWiki": "PsychonautWiki"
       }
     },
     "Social": {
@@ -6235,13 +6498,12 @@
     },
     "Spontaneous tactile sensations": {
       "terms": {
-        "Spontaneous tactile sensations": "Спонтанные тактильные ощущения",
-        "Tactile": "Тактильные"
+        "Spontaneous tactile sensations": "Спонтанные тактильные ощущения"
       }
     },
-    "Spotted a mistake, an outdated claim, or something missing from the {{substance}} article? Send the editors a private note. Feedback lands in a moderation queue and is never shown on the site.": {
+    "Spotted a mistake, an outdated claim, or something missing from the {{substance}} article? Send the editors a private note. Raw submissions stay private; short anonymized summaries of resolved issues may appear in our public feedback log.": {
       "terms": {
-        "Moderate": "Средняя доза"
+        "Summary": "Краткое описание"
       }
     },
     "Stamina enhancement": {
@@ -6266,11 +6528,15 @@
     },
     "Stimulant (low doses)": {
       "terms": {
-        "Low": "Низкий риск",
         "stimulant": "стимулятор"
       }
     },
     "Stimulant (mild)": {
+      "terms": {
+        "stimulant": "стимулятор"
+      }
+    },
+    "Stimulants": {
       "terms": {
         "stimulant": "стимулятор"
       }
@@ -6387,10 +6653,8 @@
         "dose.wiki": "dose.wiki",
         "Images": "Изображения",
         "Library": "Набор ресурсов",
-        "None": "Исследования отсутствуют",
         "Replication": "Репликация",
         "Replications": "Репликации",
-        "Unknown": "Канцерогенность не установлена",
         "Videos": "Видео"
       }
     },
@@ -6429,6 +6693,11 @@
     "Submit a Trip Report": {
       "terms": {
         "trip report": "отчёт о психоактивном опыте"
+      }
+    },
+    "Substance entries are still in beta. They may contain inaccuracies and/or lack citations. See": {
+      "terms": {
+        "Citations": "Ссылки на источники"
       }
     },
     "Substance replications": {
@@ -6499,6 +6768,11 @@
         "Entactogens": "Энтактогены",
         "stimulant": "стимулятор",
         "Substituted cathinone": "Замещённый катинон"
+      }
+    },
+    "Substituted diarylethylamines": {
+      "terms": {
+        "Diarylethylamine": "Диарилэтиламин"
       }
     },
     "Substituted phenethylamine": {
@@ -6599,6 +6873,12 @@
         "Synthetic": "Синтетические"
       }
     },
+    "Synthetic cannabinoids": {
+      "terms": {
+        "Cannabinoid": "Каннабиноид",
+        "Synthetic": "Синтетические"
+      }
+    },
     "System overview": {
       "terms": {
         "Overview": "Обзор"
@@ -6611,44 +6891,42 @@
     },
     "Tactile distortion": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile distortion": "Тактильные искажения"
       }
     },
     "Tactile Effects": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile Effects": "Тактильные эффекты"
       }
     },
     "Tactile effects are any subjective effect which directly alters a person's sense of touch.": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile Effects": "Тактильные эффекты"
       }
     },
     "Tactile effects are defined as any subjective effect that directly alters a person's sense of touch.": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile Effects": "Тактильные эффекты"
       }
     },
     "Tactile enhancement": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile enhancement": "Усиление тактильного восприятия"
       }
     },
     "Tactile hallucination": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile hallucination": "Тактильная галлюцинация"
       }
     },
     "Tactile suppression": {
       "terms": {
-        "Tactile": "Тактильные",
         "Tactile suppression": "Подавление тактильного восприятия"
+      }
+    },
+    "Taste (Gustatory Effects)": {
+      "terms": {
+        "Gustatory Effects": "Вкусовые эффекты"
       }
     },
     "Teeth chattering": {
@@ -6668,7 +6946,6 @@
     },
     "Temperature regulation suppression": {
       "terms": {
-        "Temperature": "Температура",
         "Temperature regulation suppression": "Нарушение терморегуляции"
       }
     },
@@ -6679,18 +6956,12 @@
     },
     "Tertiary alcohol": {
       "terms": {
-        "Alcohol": "Спирт",
         "Tertiary alcohol": "Третичный спирт"
       }
     },
     "Texture liquidation": {
       "terms": {
         "Texture liquidation": "Размывание текстур"
-      }
-    },
-    "Thanks! Your feedback landed in the moderation queue. It is never shown on the site.": {
-      "terms": {
-        "Moderate": "Средняя доза"
       }
     },
     "The **Subjective Effect Index** is a comprehensive catalogue of {{effectCount}} subjective effects that may occur under the influence of psychoactive substances.": {
@@ -6711,8 +6982,7 @@
         "Amine": "Амин",
         "Benzodiazepine": "Бензодиазепин",
         "Benzodiazepines": "Бензодиазепины",
-        "Pharmacology": "Фармакология",
-        "Positive": "Исследования подтверждают утверждение"
+        "Pharmacology": "Фармакология"
       }
     },
     "The 2C-x compounds are a chemical class of organic compounds derived from the core phenethylamine structure. They are defined by two methoxy groups on the benzene ring at the 2- and 5-positions, with a variable substituent at the 4-position that gives each member its name (the \"x\"). The \"2C\" label refers to the two-carbon chain between the ring and the amino group, which is left unbranched, unlike the amphetamines, which add a methyl branch. Most 2C-x compounds are serotonergic psychedelics, and the corresponding alpha-methyl versions form the related DOx amphetamine series.": {
@@ -6771,7 +7041,6 @@
     "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.": {
       "terms": {
         "Media": "Медиа",
-        "None": "Исследования отсутствуют",
         "References": "Список литературы",
         "Replication": "Репликация",
         "TripSit": "TripSit"
@@ -6797,14 +7066,8 @@
         "Effect Index": "Effect Index"
       }
     },
-    "The effects identified here are accompanied by detailed descriptions of how it feels to experience them. These are written in an objective and [consistent writing style](/documentation-style-guide) based upon phenomenological observation and avoids the use of metaphor or analogy. The descriptions also strive to use language that is as simple and understandable as possible. This has been done with the hope that they will serve as a universal terminology that allows people to describe and discuss that which was previously considered ineffable.": {
-      "terms": {
-        "Possible": "Канцерогенность возможна"
-      }
-    },
     "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
       "terms": {
-        "Comfortable": "Приятные эффекты",
         "dosage": "дозировка",
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
@@ -6816,14 +7079,28 @@
         "Replication": "Репликация",
         "Replications": "Репликации",
         "Subjective Effect Index": "Индекс субъективных эффектов",
-        "Total": "Общая длительность",
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте"
+      }
+    },
+    "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "дозировка",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "Взаимодействия",
+        "Other": "Прочее",
+        "Pharmacology": "Фармакология",
+        "References": "Список литературы",
+        "Replication": "Репликация",
+        "Replications": "Репликации",
+        "Subjective Effect Index": "Индекс субъективных эффектов",
         "trip report": "отчёт о психоактивном опыте",
         "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
     "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
       "terms": {
-        "Comfortable": "Приятные эффекты",
         "dosage": "дозировка",
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
@@ -6835,14 +7112,24 @@
         "Replication": "Репликация",
         "Replications": "Репликации",
         "Subjective Effect Index": "Индекс субъективных эффектов",
-        "Total": "Общая длительность",
         "trip report": "отчёт о психоактивном опыте",
         "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
-    "The general effect descriptions for each psychoactive class: what its substances have in common, with no single substance in view.": {
+    "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
       "terms": {
-        "Common": "Часто"
+        "dosage": "дозировка",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "Взаимодействия",
+        "Other": "Прочее",
+        "Pharmacology": "Фармакология",
+        "References": "Список литературы",
+        "Replication": "Репликация",
+        "Replications": "Репликации",
+        "Subjective Effect Index": "Индекс субъективных эффектов",
+        "trip report": "отчёт о психоактивном опыте",
+        "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
     "The house style the Subjective Effect Index is written in: how subjective effects are described, how levels of intensity are introduced, and which words are preferred.": {
@@ -6857,13 +7144,6 @@
         "Drug": "Психоактивное вещество",
         "harm reduction": "снижение вреда",
         "TripSit": "TripSit"
-      }
-    },
-    "The levelling systems the effect entries and substance pages refer to when they say a dose is light, common, or heavy.": {
-      "terms": {
-        "Common": "Часто",
-        "Heavy": "Очень высокая доза",
-        "Light": "Низкая доза"
       }
     },
     "The licence covering Effect Index material, and how to request artwork removal or reattribution.": {
@@ -6914,11 +7194,6 @@
     "The official Effect Index Discord community: what it is for, how to join it, and the rules its members are expected to follow.": {
       "terms": {
         "Effect Index": "Effect Index"
-      }
-    },
-    "The page includes JSON-LD search metadata and a substance-specific social card. Incremental static regeneration allows refresh after an hour; editor saves also invalidate affected paths and cache tags.": {
-      "terms": {
-        "Social": "Социальные эффекты"
       }
     },
     "The public site is under construction while the harm-reduction library is being reviewed.": {
@@ -6979,8 +7254,7 @@
       "terms": {
         "Cognitive": "Когнитивные",
         "Transpersonal": "Трансперсональные",
-        "Transpersonal Effects": "Трансперсональные эффекты",
-        "Visual": "Зрительные"
+        "Transpersonal Effects": "Трансперсональные эффекты"
       }
     },
     "The x-NB3OMe compounds are a chemical class of organic compounds derived from the core N-benzylphenethylamine structure and are positional isomers of the NBOMes, with the methoxy group moved to the benzyl 3-position. They otherwise retain the 2,5-dimethoxyphenethylamine core and N-benzyl arm of the family. Members act as serotonergic psychedelics, but the 3-position methoxy markedly lowers 5-HT2A affinity relative to the 2-position parents.": {
@@ -7057,8 +7331,7 @@
     },
     "There is considerable risk of physical harm when taking these combinations, they should be avoided where possible.": {
       "terms": {
-        "Physical": "Физические",
-        "Possible": "Канцерогенность возможна"
+        "Physical": "Физические"
       }
     },
     "These combinations are considered extremely harmful and should always be avoided. Reactions to these drugs taken in combination are highly unpredictable and have a potential to cause death.": {
@@ -7071,24 +7344,26 @@
         "Physical": "Физические"
       }
     },
+    "These combinations carry a considerable risk of physical harm. Avoid them where possible.": {
+      "terms": {
+        "Physical": "Физические"
+      }
+    },
     "These descriptions are not specific to any particular substance but are applicable to the effects which commonly occur in various forms under the influence of almost any deliriant compound. This includes, but is not limited to, both synthetic and plant based deliriants, such as:": {
       "terms": {
         "deliriant": "делириант",
         "Deliriants": "Делирианты",
-        "Limited": "Ограниченные данные",
         "Synthetic": "Синтетические"
       }
     },
     "These descriptions are not specific to any particular substance but are applicable to the effects which commonly occur in various forms under the influence of almost any dissociative compound. This includes, but is not limited to, both classical and research chemical dissociatives, such as:": {
       "terms": {
         "dissociative": "диссоциатив",
-        "Dissociatives": "Диссоциативы",
-        "Limited": "Ограниченные данные"
+        "Dissociatives": "Диссоциативы"
       }
     },
     "These descriptions are not specific to any particular substance but are applicable to the effects which commonly occur in various forms under the influence of almost any psychedelic compound. This includes, but is not limited to, both classical and research chemical psychedelics, such as:": {
       "terms": {
-        "Limited": "Ограниченные данные",
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики"
       }
@@ -7096,8 +7371,7 @@
     "These effects are organised into categories based on the sense affected and their behaviour. Many of these are further broken down into levels, subcomponents, and variations in style, which can occur across different substances. Detailed [replications](/replications) are included whenever possible to supplement the text descriptions in the form of images, audio clips, and animations.": {
       "terms": {
         "Audio": "Аудио",
-        "Images": "Изображения",
-        "Possible": "Канцерогенность возможна"
+        "Images": "Изображения"
       }
     },
     "Thienodiazepine": {
@@ -7109,7 +7383,6 @@
       "terms": {
         "Benzodiazepine": "Бензодиазепин",
         "Benzodiazepines": "Бензодиазепины",
-        "Positive": "Исследования подтверждают утверждение",
         "Thienodiazepine": "Тиенодиазепин",
         "Thiophene": "Тиофен"
       }
@@ -7121,9 +7394,6 @@
     },
     "Thienotriazolodiazepines are a chemical class of organic compounds derived from the triazolobenzodiazepine and thienodiazepine structures, combining both the thiophene ring swap and the fused triazole ring on a diazepine core. Members carry various substituents around this modified scaffold. They act as positive modulators at the GABA-A receptor and inherit the short onset and high potency of the triazolo family. The combination of a thiophene ring and a fused triazole is the defining structural feature of the class.": {
       "terms": {
-        "High": "Высокий риск",
-        "Onset": "Время до появления эффектов",
-        "Positive": "Исследования подтверждают утверждение",
         "Thienodiazepine": "Тиенодиазепин",
         "Thienotriazolodiazepine": "Тиенотриазолодиазепин",
         "Thiophene": "Тиофен",
@@ -7212,8 +7482,12 @@
         "Replications": "Репликации",
         "trip report": "отчёт о психоактивном опыте",
         "Trip Reports": "Отчёты о психоактивном опыте",
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
+      }
+    },
+    "This index also lists atypical hallucinogens.": {
+      "terms": {
+        "hallucinogen": "галлюциноген"
       }
     },
     "This media could not be loaded. You can still open information or continue browsing.": {
@@ -7319,8 +7593,7 @@
     },
     "Total duration": {
       "terms": {
-        "Duration": "Длительность",
-        "Total": "Общая длительность"
+        "Duration": "Длительность"
       }
     },
     "Tracers": {
@@ -7373,8 +7646,6 @@
         "All Effects": "Все эффекты",
         "dissociative": "диссоциатив",
         "Effect Index": "Effect Index",
-        "High": "Высокий риск",
-        "Peak": "Пик эффектов",
         "psychedelic": "психоделик",
         "set and setting": "настрой и обстановка",
         "Subjective Effect Index": "Индекс субъективных эффектов",
@@ -7390,14 +7661,12 @@
     },
     "Transpersonal states are any subjective effect which feels as if it alters a person's cognition in a manner which relates to or contains information regarding their place in the universe, the inner workings of reality or consciousness, and the context of their existence. The fullest manifestation of these effects fall under what are sometimes called 'peak', 'transcendent' or 'transformative' experiences.": {
       "terms": {
-        "Peak": "Пик эффектов",
         "Transpersonal": "Трансперсональные",
         "Transpersonal States": "Трансперсональные состояния"
       }
     },
     "Transpersonal states are defined as any subjective effect that feels as if it alters a person's cognition in a manner that relates to their place in the universe, the inner workings of reality or consciousness, and/or the context of their existence. The highest manifestations of these effects fall under what are commonly known as 'peak', 'transcendent' or 'transformative' experiences.": {
       "terms": {
-        "Peak": "Пик эффектов",
         "Transpersonal": "Трансперсональные",
         "Transpersonal States": "Трансперсональные состояния"
       }
@@ -7411,8 +7680,6 @@
       "terms": {
         "Benzodiazepine": "Бензодиазепин",
         "Benzodiazepines": "Бензодиазепины",
-        "Onset": "Время до появления эффектов",
-        "Positive": "Исследования подтверждают утверждение",
         "Triazolobenzodiazepine": "Триазолобензодиазепин"
       }
     },
@@ -7487,9 +7754,13 @@
         "Tropane": "Тропан"
       }
     },
+    "Tropane alkaloids": {
+      "terms": {
+        "Tropane": "Тропан"
+      }
+    },
     "Tropane alkaloids are a chemical class of organic compounds defined by the tropane ring system, a bicyclic structure in which a nitrogen-containing bridge spans a seven-membered carbon ring, formally a fused pyrrolidine and piperidine sharing two carbons with an N-methyl bridge. Members carry various groups esterified or attached to this bicyclic core, and the choice of these groups determines the pharmacology. The class spans dopaminergic stimulants as well as anticholinergic deliriants that block the muscarinic acetylcholine receptors. The rigid bridged tropane skeleton is the common structural feature uniting the class.": {
       "terms": {
-        "Common": "Часто",
         "deliriant": "делириант",
         "Deliriants": "Делирианты",
         "Pharmacology": "Фармакология",
@@ -7514,6 +7785,11 @@
         "Tryptamine": "Триптамин"
       }
     },
+    "Tryptamines": {
+      "terms": {
+        "Tryptamine": "Триптамин"
+      }
+    },
     "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.": {
       "terms": {
         "Effect Index": "Effect Index",
@@ -7525,6 +7801,11 @@
       "terms": {
         "Media": "Медиа",
         "Replication": "Репликация"
+      }
+    },
+    "Tutorials for recreating specific subjective effects.": {
+      "terms": {
+        "Subjective Effects": "Субъективные эффекты"
       }
     },
     "U-compound": {
@@ -7555,7 +7836,6 @@
     "Uncomfortable Bodily Effects": {
       "terms": {
         "Bodily": "Телесные эффекты",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Bodily Effects": "Дискомфортные телесные эффекты"
       }
     },
@@ -7564,20 +7844,13 @@
         "Bodily": "Телесные эффекты",
         "Cardiovascular": "Сердечно-сосудистые",
         "Physical": "Физические",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Bodily Effects": "Дискомфортные телесные эффекты"
-      }
-    },
-    "Uncomfortable Effects": {
-      "terms": {
-        "Uncomfortable": "Дискомфортные эффекты"
       }
     },
     "Uncomfortable Physical Effects": {
       "terms": {
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Physical Effects": "Дискомфортные физические эффекты"
       }
     },
@@ -7585,8 +7858,12 @@
       "terms": {
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
-        "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Physical Effects": "Дискомфортные физические эффекты"
+      }
+    },
+    "Uncommon": {
+      "terms": {
+        "Uncommon": "Нечасто"
       }
     },
     "Unity and interconnectedness": {
@@ -7601,7 +7878,7 @@
     },
     "Unsafe": {
       "terms": {
-        "Unsafe": "Опасно"
+        "Unsafe": "Небезопасно"
       }
     },
     "Unspeakable horrors": {
@@ -7612,11 +7889,6 @@
     "Usage sources could not be loaded.": {
       "terms": {
         "Sources": "Источники"
-      }
-    },
-    "Use caution": {
-      "terms": {
-        "Caution": "Требует осторожности"
       }
     },
     "Vaporized": {
@@ -7693,93 +7965,78 @@
     },
     "Visual acuity enhancement": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual acuity enhancement": "Повышение остроты зрения"
       }
     },
     "Visual acuity suppression": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual acuity suppression": "Снижение остроты зрения"
       }
     },
     "Visual agnosia": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual agnosia": "Зрительная агнозия"
       }
     },
     "Visual Amplifications": {
       "terms": {
         "Amplifications": "Усиления",
-        "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия"
       }
     },
     "Visual amplifications are defined as any subjective effect that increases, enhances, accelerates, or intensifies a facet of a person's sense of sight.": {
       "terms": {
         "Amplifications": "Усиления",
-        "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия"
       }
     },
     "Visual amplifications are defined as any subjective effect that increases, enhances, or intensifies a facet of a person's sense of sight.": {
       "terms": {
         "Amplifications": "Усиления",
-        "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия"
       }
     },
     "Visual auras": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual auras": "Зрительные ауры"
       }
     },
     "Visual disconnection": {
       "terms": {
-        "Visual": "Зрительные",
+        "Disconnection": "отстранённость",
         "Visual disconnection": "Отстранённость от зрительного восприятия"
       }
     },
     "Visual Distortions": {
       "terms": {
         "Distortions": "Искажения",
-        "Visual": "Зрительные",
         "Visual Distortions": "Зрительные искажения"
       }
     },
     "Visual distortions are any subjective effect which alters and changes the perception or appearance of pre-existing visual data without adding any entirely new content.": {
       "terms": {
         "Distortions": "Искажения",
-        "Perception": "Восприятие",
-        "Visual": "Зрительные",
         "Visual Distortions": "Зрительные искажения"
       }
     },
     "Visual distortions are defined as any subjective effect that alters the perception or appearance of pre-existing visual data without adding any entirely new content.": {
       "terms": {
         "Distortions": "Искажения",
-        "Perception": "Восприятие",
-        "Visual": "Зрительные",
         "Visual Distortions": "Зрительные искажения"
       }
     },
     "Visual Effects": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
     },
     "Visual effects are any subjective experience which directly alters a person's sense of sight.": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
     },
     "Visual effects are defined as any subjective effect that directly alters a person's sense of sight.": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
     },
@@ -7787,75 +8044,68 @@
       "terms": {
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики",
-        "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
     },
     "Visual exposure to inner mechanics of consciousness": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual exposure to inner mechanics of consciousness": "Зрительное раскрытие внутренних механизмов сознания"
       }
     },
     "Visual exposure to semantic concept network": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual exposure to semantic concept network": "Зрительное раскрытие сети смысловых понятий"
       }
     },
     "Visual flipping": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual flipping": "Переворачивание изображения"
+      }
+    },
+    "Visual hallucination": {
+      "terms": {
+        "Visual hallucination": "Зрительная галлюцинация"
       }
     },
     "Visual haze": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual haze": "Зрительная дымка"
       }
     },
     "Visual processing acceleration": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual processing acceleration": "Ускорение обработки зрительной информации"
       }
     },
     "Visual Psychedelic Effects": {
       "terms": {
-        "psychedelic": "психоделик",
-        "Visual": "Зрительные"
+        "psychedelic": "психоделик"
       }
     },
     "Visual stretching": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual stretching": "Растяжение изображения"
       }
     },
     "Visual strobing": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual strobing": "Стробоскопическое мерцание"
       }
     },
     "Visual Suppressions": {
       "terms": {
         "Suppressions": "Подавления",
-        "Visual": "Зрительные",
         "Visual Suppressions": "Подавление зрительного восприятия"
       }
     },
     "Visual suppressions are defined as any subjective effect that decreases a person's ability to perceive the external environment through their sense of sight.": {
       "terms": {
         "Suppressions": "Подавления",
-        "Visual": "Зрительные",
         "Visual Suppressions": "Подавление зрительного восприятия"
       }
     },
     "Visual twisting": {
       "terms": {
-        "Visual": "Зрительные",
         "Visual twisting": "Закручивание изображения"
       }
     },
@@ -7911,6 +8161,11 @@
       "terms": {
         "Effect Index": "Effect Index",
         "Subjective Effect Index": "Индекс субъективных эффектов"
+      }
+    },
+    "Which article would you like? A name, CAS number or links to sources all help.": {
+      "terms": {
+        "Sources": "Источники"
       }
     },
     "Whole-article saves use `save-orchestrator/` and `/api/save-article`; other tools use `/api/dev/*`. Routes enforce session roles and named rate limits. The browser never holds an admin key.": {

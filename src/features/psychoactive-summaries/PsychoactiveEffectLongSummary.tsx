@@ -1,13 +1,12 @@
 import { SmartLink } from "@/components/common/SmartLink";
 
 import { Icon } from "@/components/common/Icon";
-import { proseLinkClassName } from "@/components/common/ProseLink";
 import { publicHref } from "@/utils/publicHref";
 import { VCodeRenderer } from "@/features/effects/vcode/VCodeRenderer";
 import { normalizeVCodeContent } from "@/features/effects/vcode/normalize";
 import type { ArtistCreditLinks } from "@/features/effects/vcode/artistCreditLinks";
 import type { PublicEffectSummary } from "@server/data/publicData";
-import { t } from "@/i18n/server";
+import { effectIconName } from "@/utils/josieIcons";
 
 interface PsychoactiveEffectLongSummaryProps {
   effect: PublicEffectSummary;
@@ -20,6 +19,7 @@ export function PsychoactiveEffectLongSummary({
   artistCreditLinks,
   mediaVariantKey,
 }: PsychoactiveEffectLongSummaryProps) {
+  const icon = effectIconName(effect.slug);
   const href = publicHref.effect(effect.slug);
   const longSummaryContent = normalizeVCodeContent(
     effect.long_summary_ast,
@@ -33,6 +33,7 @@ export function PsychoactiveEffectLongSummary({
           href={href}
           className="group/effect theme-accent-heading theme-focus-ring inline-flex items-center gap-2 transition-opacity hover:opacity-85"
         >
+          {icon && <Icon icon={icon} size={20} className="shrink-0" />}
           <span className="min-w-0 break-words">{effect.name}</span>
           <Icon
             icon="lucide:arrow-right"
@@ -41,15 +42,8 @@ export function PsychoactiveEffectLongSummary({
         </SmartLink>
       </h3>
 
-      <p className="theme-text-muted mt-1 text-sm italic">
-        {t("Full article:")}{" "}
-        <SmartLink href={href} className={proseLinkClassName}>
-          {effect.name}
-        </SmartLink>
-      </p>
-
       {longSummaryContent ? (
-        <div className="theme-text-secondary prose prose-fuchsia mt-5 max-w-none">
+        <div className="theme-text-secondary prose prose-fuchsia mt-3 max-w-none">
           <VCodeRenderer
             content={longSummaryContent}
             citations={effect.citations}

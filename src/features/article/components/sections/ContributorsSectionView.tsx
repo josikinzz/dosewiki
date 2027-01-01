@@ -181,8 +181,8 @@ function RecentChangesDisclosure({
           </span>
           <span className="theme-text-secondary mt-0.5 block text-sm leading-snug">
             {count === 1
-              ? t("1 human edit")
-              : t("{{count}} human edits", { count })}
+              ? t("1 edit")
+              : t("{{count}} edits", { count })}
             <span className="theme-text-faint">
               {" · "}
               {t("latest")}{" "}
@@ -305,7 +305,7 @@ export function ContributorsSectionViewMarkup({
           pending
         >
           {t(
-            "No one has reviewed this article's citations yet. That second pass checks each claim against the source it cites.",
+            "Not started. This step checks each claim against its source.",
           )}
         </StatusStep>
       </ul>

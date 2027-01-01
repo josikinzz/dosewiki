@@ -34,7 +34,7 @@ export function StickyTocLayout({
 
       {toc ? (
         <aside
-          className="hidden w-[210px] shrink-0 min-[1200px]:block"
+          className="hidden w-56 shrink-0 min-[1200px]:block"
           aria-label={t("On this page")}
         >
           <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden">

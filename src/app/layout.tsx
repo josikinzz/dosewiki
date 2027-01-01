@@ -25,6 +25,7 @@ import {
   arabicFont,
   bodyFont,
   bodyItalicFont,
+  cyrillicFont,
   devanagariFont,
   dyslexicFont,
   persianFont,
@@ -57,6 +58,7 @@ const rootFontClassName = [
   persianFont?.variable,
   arabicFont?.variable,
   devanagariFont?.variable,
+  cyrillicFont?.variable,
 ]
   .filter(Boolean)
   .join(" ");

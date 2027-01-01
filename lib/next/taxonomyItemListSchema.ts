@@ -1,4 +1,5 @@
 import { buildItemListSchema } from "@/utils/seo/structuredData";
+import { substanceGroupName } from "@/data/config/substanceGroups";
 import { msg } from "@/i18n/messages";
 import { getRequestLocale, t } from "@/i18n/requestLocale";
 import { resolveLocaleIdentity } from "@/i18n/localeRegistry.mjs";
@@ -77,7 +78,7 @@ export function buildCategoryItemListSchema(
   route: PublicRouteIdentity,
   site: PublicSiteIdentity = PUBLIC_SITE,
 ): ItemListSchema {
-  const name = t(detail.definition.name);
+  const name = t(substanceGroupName(detail.definition.name));
   return buildItemListSchema({
     inLanguage: requestLanguage(),
     url: pageUrl(route, site),

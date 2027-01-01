@@ -7,7 +7,7 @@ export async function generateMetadata() {
   const copy = await getCopyByKeys([flavoredCopyKey("seo-reports-submit-description")]);
 
   return buildPublicPageMetadata({
-    title: "Submit a Trip Report",
+    title: "Submit a report",
     description: flavoredCopyText(
       copy,
       "seo-reports-submit-description",

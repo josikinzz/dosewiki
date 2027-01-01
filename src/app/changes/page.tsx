@@ -19,8 +19,8 @@ export async function generateMetadata({ searchParams }: ChangesRouteProps) {
   return buildPublicPageMetadata({
     title: article ? `Changes to ${article.title}` : "Recent changes",
     description: article
-      ? `Every human edit to the ${article.title} article, newest first.`
-      : "Every human edit to a dose.wiki article, newest first.",
+      ? `Edits to the ${article.title} article, newest first.`
+      : "Edits to dose.wiki articles, newest first.",
     pathname: article ? `/changes?article=${encodeURIComponent(article.slug)}` : "/changes",
     noIndex: article !== null,
   });

@@ -1,4 +1,5 @@
 import { getCategoryIcon } from "@/data/config/categoryIcons";
+import { substanceGroupName } from "@/data/config/substanceGroups";
 import { msg } from "@/i18n/messages";
 import { icons } from "@/utils/iconNames";
 import type { IconName } from "@/components/common/Icon";
@@ -62,6 +63,11 @@ export type SubstanceIndexTabGroup = { key: string; name: string; icon: IconName
 
 const SUBSTANCE_INDEX_SUPER_TAB_PREFIX = "super:"
 
+/** Browser title for one view; the full index has no view label. */
+export function substanceIndexTitle(indexName: string, viewLabel?: string): string {
+  return viewLabel ? `${viewLabel} - ${indexName}` : indexName;
+}
+
 export function resolveSubstanceIndexSuperTabs(
   hasCategory: (key: string) => boolean,
 ): SubstanceIndexSuperTab[] {
@@ -89,7 +95,7 @@ export function buildSubstanceIndexTabItems(
     if (!group) continue;
     items.push({
       id: group.key,
-      label: group.name,
+      label: substanceGroupName(group.name),
       icon: group.icon,
     });
   }

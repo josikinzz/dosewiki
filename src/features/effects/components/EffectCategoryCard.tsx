@@ -31,6 +31,15 @@ interface EffectCategoryCardProps {
   deferOffscreen?: boolean;
 }
 
+// Matches the rows, headings and gaps IndexCard draws, so a list that has not
+// painted yet already takes its real height and the page keeps its length.
+function reservedListHeight(sections: EffectCardSection[]) {
+  const rows = sections.reduce((total, section) => total + section.effects.length, 0);
+  const headings = sections.filter((section) => section.title).length;
+  const fixed = 4 + headings * 24 + Math.max(0, sections.length - 1) * 20;
+  return `auto calc(${fixed}px + ${rows} * (max(var(--effect-row-min, 0px), 1.5 * var(--text-sm) + 1rem) + 2px))`;
+}
+
 export const EffectCategoryCard = memo(function EffectCategoryCard({
   title,
   sections,
@@ -63,13 +72,20 @@ export const EffectCategoryCard = memo(function EffectCategoryCard({
     <IndexCard
       {...card}
       title={title}
-      description={description && <span className="line-clamp-3 block">{description}</span>}
+      description={description}
       copySections={sections.map((section) => ({
         title: section.title,
         items: section.effects.map((effect) => effect.name),
       }))}
     >
-      {deferOffscreen ? <div className="theme-offscreen-defer -mt-1 pt-1">{lists}</div> : lists}
+      {deferOffscreen ? (
+        <div
+          className="theme-offscreen-defer -mt-1 pt-1 [@media(pointer:coarse)]:[--effect-row-min:2.75rem]"
+          style={{ containIntrinsicBlockSize: reservedListHeight(sections) }}
+        >
+          {lists}
+        </div>
+      ) : lists}
     </IndexCard>
   );
 });

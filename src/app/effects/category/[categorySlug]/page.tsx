@@ -17,7 +17,7 @@ import {
 import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 const EFFECT_CATEGORY_COPY_KEYS = getCopyKeysByPrefix("effects-category-");
 

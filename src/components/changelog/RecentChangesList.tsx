@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { formatChangeDay, formatChangeTime } from "@/components/changelog/changeDates";
 import { HistoryDiff } from "@/components/changelog/HistoryDiff";
 import type { CitationContext } from "@/components/changelog/ProseDiff";
 import { ExpandButton } from "@/components/common/ExpandButton";
@@ -16,12 +17,7 @@ import {
   fieldWords,
   NAMED_SIBLINGS,
 } from "@/data/changelog/articleRecentChanges";
-import {
-  formattingLocale,
-  UI_LOCALES,
-  type Translate,
-  type UiLocale,
-} from "@/i18n/messages";
+import type { Translate } from "@/i18n/messages";
 import { publicHref } from "@/utils/publicHref";
 
 interface RecentChangesListProps {
@@ -29,29 +25,6 @@ interface RecentChangesListProps {
   article?: { citations: CitationContext } | null;
   hideArticleNames?: boolean;
 }
-
-const dayFormats = Object.fromEntries(
-  UI_LOCALES.map((locale) => [
-    locale,
-    new Intl.DateTimeFormat(formattingLocale(locale), {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
-  ]),
-) as Record<UiLocale, Intl.DateTimeFormat>;
-const timeFormats = Object.fromEntries(
-  UI_LOCALES.map((locale) => [
-    locale,
-    new Intl.DateTimeFormat(formattingLocale(locale), {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: "UTC",
-    }),
-  ]),
-) as Record<UiLocale, Intl.DateTimeFormat>;
 
 const linkClassName = cn(
   "rounded underline decoration-[color-mix(in_srgb,currentColor_35%,transparent)] decoration-1 underline-offset-2",
@@ -66,6 +39,86 @@ function fieldLabel(segments: ChangeFieldSegment[], t: Translate): string {
   return fieldWords(segments, t);
 }
 
+function ChangeTime({ createdAt }: { createdAt: string }) {
+  const locale = useUiLocale();
+  return (
+    <time
+      dateTime={createdAt}
+      className="theme-text-faint text-xs leading-[1.25rem] tabular-nums"
+    >
+      {formatChangeTime(createdAt, locale)}
+    </time>
+  );
+}
+
+function ChangeAuthor({
+  contributor,
+}: {
+  contributor: ArticleRecentChange["contributor"];
+}) {
+  const t = useT();
+  return (
+    <>
+      {contributor?.href ? (
+        <SmartLink href={contributor.href} className={nameClassName}>
+          {contributor.name}
+        </SmartLink>
+      ) : (
+        <span>{t("Unnamed editor")}</span>
+      )}
+      <span className="theme-text-faint"> · </span>
+    </>
+  );
+}
+
+function ArticleLinks({
+  articles,
+}: {
+  articles: ArticleRecentChange["articles"];
+}) {
+  return articles.map((touched, index) => (
+    <span key={touched.slug}>
+      {index > 0 ? <span className="theme-text-faint">, </span> : null}
+      <SmartLink
+        href={publicHref.substance(touched.slug)}
+        className={targetClassName}
+      >
+        {touched.title}
+      </SmartLink>
+    </span>
+  ));
+}
+
+/** Joins a run of edits that share an author and a note, such as one correction made to many articles. */
+function foldRepeatedChanges(changes: ArticleRecentChange[]): ArticleRecentChange[] {
+  const rows: ArticleRecentChange[] = [];
+  for (let start = 0; start < changes.length; ) {
+    const first = changes[start];
+    let end = start + 1;
+    while (
+      first.kind === "bulk" &&
+      first.detail &&
+      changes[end]?.detail === first.detail &&
+      changes[end].contributor?.href === first.contributor?.href
+    ) {
+      end += 1;
+    }
+    const run = changes.slice(start, end);
+    const articles = [
+      ...new Map(
+        run.flatMap((change) => change.articles).map((touched) => [touched.slug, touched]),
+      ).values(),
+    ];
+    if (run.length > 1 && articles.length > NAMED_SIBLINGS) {
+      rows.push({ ...first, articles, hasDiff: false });
+    } else {
+      rows.push(...run);
+    }
+    start = end;
+  }
+  return rows;
+}
+
 function RecentChangeRow({
   change,
   article,
@@ -76,11 +129,12 @@ function RecentChangeRow({
   hideArticleNames: boolean;
 }) {
   const t = useT();
-  const locale = useUiLocale();
   const [isDiffExpanded, setIsDiffExpanded] = useState(false);
   const hasDiff = change.kind !== "source" && change.hasDiff;
+  const isBulk = change.kind === "bulk";
+  const showsArticles = !article && !hideArticleNames && change.articles.length > 0;
+  const hasLongList = isBulk && showsArticles && change.articles.length > NAMED_SIBLINGS;
   const diffId = `recent-change-diff-${change.id}`;
-  const contributorName = change.contributor?.name ?? t("Editor");
   const siblings = article
     ? change.articles.filter((touched) => touched.slug !== change.subjectSlug)
     : [];
@@ -102,41 +156,35 @@ function RecentChangeRow({
 
   return (
     <li>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[max(3.25rem,5ch)_minmax(0,1fr)_auto]">
-        <time
-          dateTime={change.createdAt}
-          className="theme-text-faint font-mono text-xs tabular-nums"
-        >
-          {timeFormats[locale].format(new Date(change.createdAt))}
-        </time>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[max(3.25rem,5ch)_minmax(0,1fr)_auto]">
+        <ChangeTime createdAt={change.createdAt} />
         <p className="theme-text-secondary col-span-full min-w-0 text-sm leading-snug wrap-anywhere sm:col-span-1">
-          {change.contributor?.href ? (
-            <SmartLink href={change.contributor.href} className={nameClassName}>
-              {contributorName}
-            </SmartLink>
+          <ChangeAuthor contributor={change.contributor} />
+          {isBulk ? (
+            <>
+              {showsArticles && !hasLongList ? (
+                <>
+                  <ArticleLinks articles={change.articles} />
+                  <span className="theme-text-faint">: </span>
+                </>
+              ) : null}
+              {hasLongList
+                ? (change.detail ?? t(change.message)).replace(/\.$/, "")
+                : (change.detail ?? t(change.message))}
+              {hasLongList ? (
+                <span className="theme-text-faint">
+                  {" · "}
+                  {t("{{count}} articles", { count: change.articles.length })}
+                </span>
+              ) : null}
+            </>
           ) : (
-            <span className="theme-text-primary font-semibold">
-              {contributorName}
-            </span>
+            <span>{t(change.message)}</span>
           )}
-          <span className="theme-text-faint"> · </span>
-          <span>{t(change.message)}</span>
-          {!article && change.articles.length > 1 ? (
+          {isBulk ? null : !article && change.articles.length > 1 ? (
             <>
               <span className="theme-text-faint"> {t("across")} </span>
-              {change.articles.map((touched, index) => (
-                <span key={touched.slug}>
-                  {index > 0 ? (
-                    <span className="theme-text-faint">, </span>
-                  ) : null}
-                  <SmartLink
-                    href={publicHref.substance(touched.slug)}
-                    className={targetClassName}
-                  >
-                    {touched.title}
-                  </SmartLink>
-                </span>
-              ))}
+              <ArticleLinks articles={change.articles} />
             </>
           ) : (
             <>
@@ -188,7 +236,7 @@ function RecentChangeRow({
               ) : null}
             </>
           )}
-          {change.detail ? (
+          {change.detail && !isBulk ? (
             <span className="theme-text-faint">
               {": "}
               <span className="theme-text-muted">{change.detail}</span>
@@ -198,24 +246,14 @@ function RecentChangeRow({
             <span className="theme-text-faint">
               {" · "}
               {t("also")}{" "}
-              {named.map((touched, index) => (
-                <span key={touched.slug}>
-                  {index > 0 ? ", " : ""}
-                  <SmartLink
-                    href={publicHref.substance(touched.slug)}
-                    className={targetClassName}
-                  >
-                    {touched.title}
-                  </SmartLink>
-                </span>
-              ))}
+              <ArticleLinks articles={named} />
               {siblingTotal > named.length
                 ? ` ${t("and {{count}} more", { count: siblingTotal - named.length })}`
                 : ""}
             </span>
           ) : null}
         </p>
-        {hasDiff ? (
+        {hasDiff || hasLongList ? (
           <ExpandButton
             isExpanded={isDiffExpanded}
             onToggle={() => setIsDiffExpanded(!isDiffExpanded)}
@@ -228,15 +266,26 @@ function RecentChangeRow({
           />
         ) : null}
       </div>
-      {hasDiff && isDiffExpanded ? (
-        <HistoryDiff
-          entryId={change.id}
-          subjectSlug={change.subjectSlug}
+      {(hasDiff || hasLongList) && isDiffExpanded ? (
+        <div
           id={diffId}
-          prose={change.kind !== "bulk"}
-          citations={citations}
-          className="theme-public-card-subtle mb-3 rounded-card border px-4 py-3 wrap-anywhere sm:ml-[4rem]"
-        />
+          className="theme-public-card-subtle mb-3 space-y-3 rounded-card border px-4 py-3 text-sm wrap-anywhere sm:ml-[4rem]"
+        >
+          {hasLongList ? (
+            <p className="leading-relaxed">
+              <ArticleLinks articles={change.articles} />
+            </p>
+          ) : null}
+          {hasDiff ? (
+            <HistoryDiff
+              entryId={change.id}
+              subjectSlug={change.subjectSlug}
+              id={`${diffId}-changes`}
+              prose={!isBulk}
+              citations={citations}
+            />
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
@@ -251,7 +300,7 @@ export function RecentChangesList({
   const locale = useUiLocale();
   const days: { label: string; changes: ArticleRecentChange[] }[] = [];
   for (const change of changes) {
-    const label = dayFormats[locale].format(new Date(change.createdAt));
+    const label = formatChangeDay(change.createdAt, locale);
     const last = days[days.length - 1];
     if (last && last.label === label) {
       last.changes.push(change);
@@ -262,17 +311,17 @@ export function RecentChangesList({
 
   return (
     <div>
-      <p className="theme-text-faint flex items-baseline justify-between gap-3 pt-2 text-xs">
-        <span>{t("Times are UTC")}</span>
-        <span>{t("Newest first")}</span>
-      </p>
+      <p className="theme-text-faint pt-2 text-xs">{t("Times are UTC")}</p>
       {days.map((day) => (
         <section key={day.label} aria-label={day.label}>
-          <h3 className="theme-text-faint mt-2 border-b border-dose-border pb-1.5 font-mono text-xs tabular-nums">
+          <h3 className="theme-text-faint mt-4 border-b border-dose-border pb-1.5 text-xs tabular-nums">
             {day.label}
           </h3>
           <ol className="divide-y divide-dose-border">
-            {day.changes.map((change) => (
+            {(article || hideArticleNames
+              ? day.changes
+              : foldRepeatedChanges(day.changes)
+            ).map((change) => (
               <RecentChangeRow
                 key={change.id}
                 change={change}

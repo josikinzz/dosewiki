@@ -1,6 +1,7 @@
 import { localeDirection } from "@/i18n/localeDirection";
 import names from "@/i18n/translationLocaleNames.json";
 import {
+  FREQUENCY_TERMS,
   GLOSSARY_CATEGORIES,
   OTHER_CATEGORY,
   categoryForKind,
@@ -260,14 +261,24 @@ export type GlossaryDisplaySection<T> = {
   label: string;
   rows: T[];
 };
+const FREQUENCY_ORDER: readonly string[] = FREQUENCY_TERMS;
+
+// Rare to near universal is a scale, so it reads in order rather than A to Z.
+function inFrequencyOrder<T extends Pick<PublicGlossaryEntry, "term" | "kind">>(rows: readonly T[]): T[] {
+  const scale = rows
+    .filter((row) => row.kind === "frequency")
+    .sort((a, b) => FREQUENCY_ORDER.indexOf(a.term) - FREQUENCY_ORDER.indexOf(b.term));
+  return [...rows.filter((row) => row.kind !== "frequency"), ...scale];
+}
+
 export function glossarySections<
-  T extends Pick<PublicGlossaryEntry, "provenance" | "kind">,
+  T extends Pick<PublicGlossaryEntry, "term" | "provenance" | "kind">,
 >(sorted: readonly T[], reference: boolean): GlossaryDisplaySection<T>[] {
   if (reference)
     return [...GLOSSARY_CATEGORIES, OTHER_CATEGORY].map((item) => ({
       id: item.id,
       label: item.label,
-      rows: sorted.filter((entry) => categoryForKind(entry.kind).id === item.id),
+      rows: inFrequencyOrder(sorted.filter((entry) => categoryForKind(entry.kind).id === item.id)),
     }));
   return [
     {

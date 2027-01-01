@@ -215,7 +215,7 @@ const DOSEWIKI_CONFIG: SiteFlavorConfig = {
       {
         href: "/docs/license",
         icon: "lucide:scale",
-        title: msg("License & reuse"),
+        title: msg("License and reuse"),
         description: msg(
           "Reuse terms for our writing, datasets, code, and third-party material.",
         ),
@@ -236,7 +236,7 @@ const DOSEWIKI_CONFIG: SiteFlavorConfig = {
       leadIn: msg(
         "Mixed licenses, mostly open: MIT code, CC0 writing, third-party material on its own terms. See",
       ),
-      linkLabel: msg("License & reuse"),
+      linkLabel: msg("License and reuse"),
       linkHref: "/docs/license",
       linkIsExternal: false,
       trailing: msg("."),
@@ -342,7 +342,7 @@ const EFFECT_INDEX_CONFIG: SiteFlavorConfig = {
     showOpenData: false,
     showCommunity: false,
     showCollaborations: false,
-    docsTitle: msg("Licensing & Contact"),
+    docsTitle: msg("Licensing and contact"),
     docLinks: [
       {
         href: "/copyright-disclaimer",
@@ -430,7 +430,7 @@ const EFFECT_INDEX_CONFIG: SiteFlavorConfig = {
         { label: "Articles", href: "/articles" },
         { label: "Blog", href: "/blog" },
         { label: "Search", href: "/search" },
-        { label: "Github", href: "https://github.com/josikinzz/EffectIndex2.0", external: true },
+        { label: "GitHub", href: "https://github.com/josikinzz/EffectIndex2.0", external: true },
       ],
     },
   },

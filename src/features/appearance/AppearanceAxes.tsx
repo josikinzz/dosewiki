@@ -481,7 +481,7 @@ export function AppearanceAxes({
               className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-control px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
             >
               <Icon icon="fluent:arrow-reset-24-filled" size={14} />
-              <span>Reset colors</span>
+              <span>Reset colours</span>
             </button>
           ) : null}
           {footerAction ? <div className="ms-auto">{footerAction}</div> : null}

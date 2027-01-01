@@ -26,7 +26,7 @@ export function seekRatioFromPointer(
 }
 
 function describeSeconds(totalSeconds: number): string {
-  const whole = Math.max(0, Math.round(totalSeconds));
+  const whole = Math.max(0, Math.floor(totalSeconds));
   const minutes = Math.floor(whole / 60);
   const seconds = whole % 60;
   const parts: string[] = [];
@@ -44,15 +44,4 @@ export function describeSeekPosition(
   totalSeconds: number,
 ): string {
   return `${describeSeconds(currentSeconds)} of ${describeSeconds(totalSeconds)}`;
-}
-
-export function formatPlaybackClock(totalSeconds: number): string {
-  const whole = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
-  const seconds = whole % 60;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return hours > 0
-    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
-    : `${minutes}:${pad(seconds)}`;
 }

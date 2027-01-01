@@ -2,7 +2,7 @@ import { JournalLogMenu } from "../../journal/JournalLogMenu.client";
 import { memo, type ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { projectDosageDurationRoutes } from "@/schema/substance/dosageDurationProjection";
-import { CitedText, CitationMarker } from "../CitedText";
+import { CitedText, CitedValue, CitationMarker } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { DosagePanel } from "./dosageDurationPlateau";
 import { DurationPanel } from "./dosageDurationShared";
@@ -97,7 +97,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
                 />
               }
               bioavailabilityContent={
-                <CitedText
+                <CitedValue
                   text={dosageRoute.bioavailability ?? ""}
                   article={article}
                 />
@@ -143,7 +143,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
                 />
               }
               halfLifeContent={
-                <CitedText
+                <CitedValue
                   text={durationRoute.half_life ?? ""}
                   article={article}
                 />

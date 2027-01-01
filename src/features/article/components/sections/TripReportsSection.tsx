@@ -10,11 +10,12 @@ import {
   prepareSubstanceTripReports,
   type PreparedSubstanceTripReports,
 } from "@/features/reports/domain/tripReportIndex";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
 import { toReportCardModel, type ReportCardModel, type TripReport } from "@/types/tripReport";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
+import { formatTripDateLabel } from "@/utils/tripReportDate";
 
 const COLLAPSED_LIMIT = 3;
 const MIN_HIDDEN_REPORTS_FOR_COLLAPSE = 3;
@@ -133,6 +134,7 @@ const CompactReportRow = memo(function CompactReportRow({
 }) {
   const t = useT();
   const { title, subject, featured, slug } = report;
+  const date = formatTripDateLabel(subject.trip_date, useUiLocale(), t);
   const href = publicHref.report(slug, { fromSubstanceSlug });
 
   return (
@@ -151,12 +153,16 @@ const CompactReportRow = memo(function CompactReportRow({
       >
         {showAvatars && (
           <span aria-hidden className="hidden w-8 shrink-0 sm:block">
-            {subject.avatar_url && (
+            {subject.avatar_url ? (
               <AuthorAvatar
                 authorName={subject.name}
                 avatarUrl={subject.avatar_url}
                 size={32}
               />
+            ) : (
+              <span className="theme-author-avatar-placeholder theme-public-card-subtle theme-text-muted flex size-8 items-center justify-center rounded-full border text-xs font-semibold">
+                {Array.from(subject.name.trim())[0]?.toUpperCase()}
+              </span>
             )}
           </span>
         )}
@@ -176,10 +182,10 @@ const CompactReportRow = memo(function CompactReportRow({
             )}
           </span>{" "}
           <span className="theme-report-metadata-text mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-            {subject.trip_date && (
-              <span>{t("on {{date}}", { date: subject.trip_date })} </span>
-            )}
-            <span className="italic">{t("by {{name}}", { name: subject.name })}</span>
+            <span>
+              {date ? `${date} · ` : null}
+              {subject.name}
+            </span>
           </span>
         </span>
       </SmartLink>

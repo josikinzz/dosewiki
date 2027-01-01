@@ -15,6 +15,7 @@ import type { DosageCategoryGroup } from "../../data/builders/library";
 import type { SubstanceLookupEntry } from "../../data/LightweightDataProvider";
 import { buildSubstanceClassDetail, hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
 import { classSectionHref } from "@/data/config/categoryLinks";
+import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { publicHref } from "@/utils/publicHref";
 import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import type { CategoryLayout } from "../../hooks/useCategoryLayout";
@@ -36,6 +37,7 @@ import {
   buildSubstanceIndexTabItems,
   orderCategoriesForAllTab,
   resolveSubstanceIndexSuperTabs,
+  substanceIndexTitle,
 } from "./substanceIndexTabs";
 
 interface DosagesPageProps {
@@ -68,15 +70,13 @@ function buildGroupsFromLayout(
 
 function splitGroupBySections(group: DosageCategoryGroup): CategoryGridGroup[] {
   const parentHref = publicHref.category(group.key);
-  if (!group.sections?.length) return [{ ...group, hideIcon: true, titleHref: parentHref }];
+  if (!group.sections?.length) return [{ ...group, titleHref: parentHref }];
   return group.sections.map((section) => {
-    const sectionIcon = getSubstanceSectionIcon(section.name);
     return {
       key: `${group.key}-${slugify(section.name)}`,
       name: section.name,
       titleHref: classSectionHref(section.name, parentHref),
-      icon: sectionIcon ?? group.icon,
-      hideIcon: !sectionIcon,
+      icon: getSubstanceSectionIcon(section.name) ?? group.icon,
       total: section.drugs.length,
       drugs: section.drugs,
     };
@@ -159,6 +159,11 @@ export function DosagesPage({
     return () => window.removeEventListener("popstate", restoreView);
   }, []);
 
+  const activeLabel = activeTab === "all" ? undefined : tabItems.find(({ id }) => id === activeTab)?.label as string;
+  useEffect(() => {
+    document.title = `${substanceIndexTitle(t("Substance Index"), activeLabel)} - ${SITE_FLAVOR_CONFIG.titleSuffix}`;
+  }, [activeLabel, t]);
+
   const handleTabChange = (value: string) => {
     const nextView = value as SubstanceIndexView;
     setActiveTab(nextView);
@@ -207,7 +212,7 @@ export function DosagesPage({
         title={t("Substance Index")}
         icon={SUBSTANCE_INDEX_ICON}
         description={<BetaDisclaimer className="substance-index-disclaimer" />}
-        descriptionClassName="mx-auto text-sm italic text-balance"
+        descriptionClassName="mx-auto text-sm text-balance"
       />
       <Tabs
         className="substance-index"
@@ -251,7 +256,7 @@ export function DosagesPage({
                 <h2 ref={results} tabIndex={-1} className="substance-results-heading sr-only">
                   {activeTab === "all" ? totalLabel : <>{selected?.label} · {totalLabel}</>}
                 </h2>
-                {showShortcuts && <p className="sr-only">{t("Common picks also appear in their families.")}</p>}
+                {showShortcuts && <p className="sr-only">{t("Common substances are also listed in their chemical families.")}</p>}
                 {intros?.[activeTab]}
                 <CategoryGrid
                   groups={resolvedGroups}

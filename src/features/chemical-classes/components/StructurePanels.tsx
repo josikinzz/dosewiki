@@ -4,7 +4,8 @@ import { useId, useMemo, useState } from "react";
 import { IndexCard, IndexCardList, IndexCardListItem } from "@/components/common/IndexCard";
 import { INDEX_PANEL_STACK_CLASS_NAME, IndexPanelGrid } from "@/components/common/IndexPanelLayout";
 import { publicHref } from "@/utils/publicHref";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { sortSubstances, substanceGroupName } from "@/data/config/substanceGroups";
 
 import { MoleculeImage } from "@/components/pages/MoleculeImage";
 import { ExpandIndicator } from "@/components/common/ExpandButton";
@@ -26,12 +27,14 @@ function StructurePanel({
   structureBySlug: Map<string, string>;
 }) {
   const t = useT();
-  const panelName = t(panel.name);
+  const locale = useUiLocale();
+  const panelName = t(substanceGroupName(panel.name));
+  const drugs = useMemo(() => sortSubstances(panel.drugs, locale), [panel.drugs, locale]);
 
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
   const collapsible = panel.drugs.length > ROW_CAP + CAP_SLACK;
-  const visibleDrugs = collapsible && !expanded ? panel.drugs.slice(0, ROW_CAP) : panel.drugs;
+  const visibleDrugs = collapsible && !expanded ? drugs.slice(0, ROW_CAP) : drugs;
 
   return (
     <IndexCard
@@ -41,7 +44,7 @@ function StructurePanel({
       visibleRowCount={visibleDrugs.length}
       count={panel.total}
       countLabel={panel.total === 1 ? t("1 substance") : t("{{count}} substances", { count: panel.total })}
-      copySections={[{ items: panel.drugs.map((drug) => drug.name) }]}
+      copySections={[{ items: drugs.map((drug) => drug.name) }]}
     >
       <div id={listId}>
         <IndexCardList>

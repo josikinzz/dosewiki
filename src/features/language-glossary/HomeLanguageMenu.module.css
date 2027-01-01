@@ -14,7 +14,14 @@
 
 @media (min-width: 640px) {
   .corner {
-    --inset: 1rem;
+    --inset: 0.75rem;
+  }
+}
+
+/* Landscape phones scroll this page, so the corners stay at its foot. */
+@media (max-height: 480px) {
+  .corner {
+    position: absolute;
   }
 }
 

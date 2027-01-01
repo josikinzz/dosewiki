@@ -37,6 +37,25 @@ Raw `black/*` utilities appear only in media scrims over imagery. The dose and p
 - Uppercase microcopy has two recipes in `src/styles/utilities-typography.css`, both tracked at `--type-tracking-label` (0.16em): `type-meta-label` (12px) for standalone labels and group headings, and `type-chip-label` (11px) for text inside chips, pills, and badges.
 - Dense labels use `text-2xs` (11px), captions `text-xs`, interface text `text-sm`, body `text-base` and long reading text `text-lead` (17px). These follow the reader's Text size setting. A literal size such as `text-[13px]` does not scale. The 16px field text that stops iOS zooming is the one literal size.
 
+## Facts and names
+
+These rules change what a reader sees, never the stored text.
+
+- Doses, routes and numeric ranges go through `src/utils/factFormat.ts`: "40 mg", "150 µg", "10–30 mg". `statedValue` hides placeholders such as "Not specified".
+- A trip date shows only the precision its author gave: "24 June 2021", "March 2018". Change-log dates and times go through `src/components/changelog/changeDates.ts` and are UTC.
+- Names keep their own capitals. Never apply `uppercase` or `capitalize` to a substance, person or file name. `unbrokenName` stops a line from breaking inside "5-MeO-MiPT".
+- In right-to-left languages, wrap Latin names and measured facts with the helpers in `src/components/i18n/bidi.tsx`.
+- Lists are A to Z in the reader's language, ignoring case, with numbers in numeric order.
+
+## Page details
+
+- An index page has one large centred title through `PageHeader`. A page about one thing uses `type-item-title` (40px).
+- On a left-aligned page, text, cards and captions share the left edge. On phones, cards fill the page width.
+- A label sits on the same baseline as its value.
+- An icon earns its place by telling items apart. Drop one that only repeats the label beside it.
+- Search marks are a flat tint with no padding, shadow or radius, so letters do not move.
+- A contents link calls `jumpToSection`, which re-measures until the heading rests below the header.
+
 ## Geometry
 
 Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values. Wiki squares every corner in `src/styles/wiki-theme.css`, except 2px fields and round indicators.

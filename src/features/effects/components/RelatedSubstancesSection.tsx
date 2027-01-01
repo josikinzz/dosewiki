@@ -60,8 +60,8 @@ export function RelatedSubstancesSection({
       ) : (
         <p className="theme-text-secondary mb-4 text-sm">
           {total === 1
-            ? t("{{count}} substance currently linked to this effect.", { count: total })
-            : t("{{count}} substances currently linked to this effect.", { count: total })}
+            ? t("1 substance")
+            : t("{{count}} substances", { count: total })}
         </p>
       )}
       <CategoryGrid
@@ -71,6 +71,7 @@ export function RelatedSubstancesSection({
         linkableDrugSlugs={linkableSubstanceSlugs}
         hideEmptyGroups
         maxColumns={2}
+        align="start"
       />
     </div>
   );

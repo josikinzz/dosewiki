@@ -269,6 +269,13 @@ function assemble<T>(
   return { sections, sectionIds: sections.map((section) => section.id) };
 }
 
+/** Icons only help when they tell sections apart. */
+function dropRepeatedIcons(items: PublicTableOfContentsItem[]): PublicTableOfContentsItem[] {
+  return new Set(items.map((item) => item.icon)).size === items.length
+    ? items
+    : items.map((item) => ({ ...item, icon: undefined }));
+}
+
 function buildTocItems(
   sections: ArticleSectionModel[],
   outlineLevel: number | undefined,
@@ -318,7 +325,7 @@ function buildVCodeArticleModel(content: VCodeContent): ArticleModel {
   return {
     sections,
     sectionIds,
-    tocItems: buildTocItems(sections, findOutlineLevel(headings), sectionLevel, headingsOfBody),
+    tocItems: dropRepeatedIcons(buildTocItems(sections, findOutlineLevel(headings), sectionLevel, headingsOfBody)),
   };
 }
 
@@ -359,7 +366,7 @@ function buildMarkdownArticleModel(markdown: string): ArticleModel {
   return {
     sections,
     sectionIds,
-    tocItems: buildTocItems(sections, findOutlineLevel(headings), sectionLevel, headingsOfBody),
+    tocItems: dropRepeatedIcons(buildTocItems(sections, findOutlineLevel(headings), sectionLevel, headingsOfBody)),
   };
 }
 

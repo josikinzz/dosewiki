@@ -34,7 +34,7 @@ export default async function LocalizedSearchPage({ searchParams }: LocalizedSea
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<div className="min-h-screen" />}>
           <LiveSearchResultsPage initialQuery={query} initialResults={initialResults} />
         </Suspense>
       </div>

@@ -11,7 +11,7 @@ import type { BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 type StatusPageShellProps = {
-  badge: string;
+  badge?: string;
   badgeVariant?: BadgeProps["variant"];
   title: string;
   description: ReactNode;
@@ -69,7 +69,7 @@ export function StatusPageShell({
           <div className="space-y-4">
             <span aria-hidden="true" className="theme-horizontal-divider block" />
             {complementHeading ? (
-              <p className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.24em]">
+              <p className="type-meta-label theme-text-faint">
                 {complementHeading}
               </p>
             ) : null}

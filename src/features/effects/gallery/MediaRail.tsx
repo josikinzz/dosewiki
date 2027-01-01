@@ -60,7 +60,7 @@ export function MediaRail({
   const preview = group.items.slice(0, RAIL_PREVIEW_LIMIT);
   const hasMore = !countIsComplete || group.count > preview.length;
   const viewAllLabel = countIsComplete
-    ? t("View all {{count}}", { count: group.count })
+    ? t("View all {{count}}", { count: group.count.toLocaleString("en-US") })
     : t("View all");
 
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -163,11 +163,11 @@ export function MediaRail({
     <section className={masonry ? "space-y-2" : "space-y-3"} aria-label={t(group.label)}>
       <div
         className={cn(
-          "flex flex-wrap justify-between gap-x-4 gap-y-1 px-1",
+          "flex justify-between gap-x-2",
           portrait ? "items-center" : "items-baseline",
           masonry &&
             cn(
-              "sticky z-10 -mx-1 rounded-control px-2 py-0.5 backdrop-blur-md theme-frosted-control-bar",
+              "sticky z-10 rounded-control px-2 py-0.5 backdrop-blur-md theme-frosted-control-bar",
               STICKY_LABEL_TOP,
             ),
         )}
@@ -176,7 +176,7 @@ export function MediaRail({
         {hasMore ? (
           <SmartLink
             href={viewAllHref}
-            className="theme-text-muted group/all inline-flex min-h-11 items-center gap-1 rounded-full px-2 py-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring"
+            className="theme-text-muted group/all -mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 py-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring"
           >
             {viewAllLabel}
             {/* Names the group so each "View all" link is distinct out of context. */}
@@ -212,7 +212,7 @@ export function MediaRail({
           ref={scrollerRef}
           onScroll={updateScrollability}
           className={cn(
-            "flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 scroll-px-1",
+            "flex snap-x snap-mandatory gap-3 overflow-x-auto -mx-1 -mt-1 px-1 pb-2 pt-1 scroll-px-1",
             "[scrollbar-width:thin] [-webkit-overflow-scrolling:touch]",
           )}
         >

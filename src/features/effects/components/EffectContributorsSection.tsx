@@ -20,17 +20,15 @@ export function EffectContributorsSection({
   }
 
   return (
-    <PublicAttributionSection
-      align="start"
-      className="[&>div]:justify-start"
-    >
+    <PublicAttributionSection align="start">
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
       <Icon icon="lucide:users" size={14} className="theme-icon-muted shrink-0" />
-      <span className="mr-1 font-medium">{t("Contributors:")}</span>
+      <span className="font-medium">{t("Contributors:")}</span>
       {contributors.map((contributor, index) => {
         const href = resolveContributorHref(contributor, contributorDirectory);
 
         return (
-          <span key={contributor} className="inline">
+          <span key={contributor} className="whitespace-nowrap">
             {href ? (
               <SmartLink
                 href={href}
@@ -42,11 +40,12 @@ export function EffectContributorsSection({
               <span className="theme-text-secondary">{contributor}</span>
             )}
             {index < contributors.length - 1 && (
-              <span className="theme-text-faint ml-1">&middot;</span>
+              <span className="theme-text-faint ms-1.5">&middot;</span>
             )}
           </span>
         );
       })}
+      </span>
     </PublicAttributionSection>
   );
 }

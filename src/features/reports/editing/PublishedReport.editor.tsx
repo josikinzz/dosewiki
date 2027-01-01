@@ -29,7 +29,7 @@ const CORRECTION_LABELS: Record<keyof TripReportEditableFields, string> = {
   onset: "Onset",
   peak: "Peak",
   offset: "Offset",
-  conclusion: "Conclusion / Aftermath",
+  conclusion: "Aftermath",
   tags: "Tags",
 };
 

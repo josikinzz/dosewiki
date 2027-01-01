@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const proseLinkUnderlineClassName =
-  "underline decoration-dotted underline-offset-[0.18em] hover:decoration-solid";
+  "underline decoration-1 underline-offset-[0.18em]";
 
 export const proseLinkClassName = `theme-accent-emphasis theme-accent-underline font-medium ${proseLinkUnderlineClassName} transition-colors theme-focus-ring`;
 

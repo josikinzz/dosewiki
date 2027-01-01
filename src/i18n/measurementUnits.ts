@@ -287,8 +287,21 @@ export function localizeDoseUnit(locale: string | null | undefined, unit: string
   return typeof forms === "string" ? forms : forms[normalized.endsWith("s") ? 1 : 0];
 }
 
+// The interface catalog's plurals. The rest are already forms in TIME_UNITS_BY_LOCALE.
+const RU_CATALOG_PLURALS: Readonly<Record<string, keyof TimeUnits>> = { часы: "hour", дни: "day" };
+
+// Duration panels pass a unit the catalog has already translated. "20–40 минуты"
+// needs the form that agrees with its number, "20–40 минут".
+function agreeTimeUnit(locale: string | null | undefined, unit: string, quantity: string): string {
+  if (locale !== "ru" && locale !== "cs" && locale !== "pl") return unit;
+  const units = TIME_UNITS_BY_LOCALE[locale];
+  const forms = (locale === "ru" && units[RU_CATALOG_PLURALS[unit]])
+    || Object.values(units).find((candidates) => candidates.includes(unit));
+  return forms ? labelForQuantity(locale, quantity, forms) : unit;
+}
+
 export function formatMeasurementQuantity(locale: string | null | undefined, quantity: string, unit: string): string {
-  const localizedUnit = localizeDoseUnit(locale, unit, quantity);
+  const localizedUnit = agreeTimeUnit(locale, localizeDoseUnit(locale, unit, quantity), quantity);
   if (isRtlLocale(locale)) {
     return `${LRI}${quantity}${PDI} ${localizedUnit}`;
   }

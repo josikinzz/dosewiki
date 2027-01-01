@@ -120,7 +120,7 @@ async function GalleryRouteContent({
       <ReplicationsTabNav
         trailing={t("{{works}} works · {{artists}} artists · {{effects}} effects", {
           works: corpusStats.total.toLocaleString("en-US"),
-          artists: corpusStats.artists.toLocaleString("en-US"),
+          artists: (initialPage.groupTotal ?? corpusStats.artists).toLocaleString("en-US"),
           effects: corpusStats.effects.toLocaleString("en-US"),
         })}
       />
