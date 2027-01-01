@@ -1,3 +1,6 @@
+import { normalizeContributorProfileKey } from "../../src/utils/publicRouteIdentity";
+import type { TranslatedRecordKind } from "../next/publicationWire";
+
 export const PUBLIC_DATA_CACHE_TAGS = {
   all: "data-public",
   substances: "data-public:substances",
@@ -21,8 +24,9 @@ export const publicSubstanceTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.su
 export const PUBLIC_TRANSLATIONS_TAG = "data-public:translations";
 export const PUBLIC_TRANSLATED_PAGE_INDEX_TAG = "data-public:translated-page-index";
 export const PUBLIC_TRANSLATION_CREDITS_TAG = "data-public:translation-credits";
-export const publicTranslationTag = (locale: string, kind: "article" | "replication", slug: string) =>
-  `${PUBLIC_TRANSLATIONS_TAG}:${locale}:${kind}:${slug}`;
+export const publicTranslationTag = (locale: string, kind: "article" | TranslatedRecordKind, slug: string) =>
+  // Profile job slugs are lowercase while profile records keep their stored case.
+  `${PUBLIC_TRANSLATIONS_TAG}:${locale}:${kind}:${kind === "profile" ? normalizeContributorProfileKey(slug) : slug}`;
 export const publicSubstanceTranslationTag = (locale: string, slug: string) => publicTranslationTag(locale, "article", slug);
 export const publicReplicationTranslationTag = (locale: string, slug: string) => publicTranslationTag(locale, "replication", slug);
 export const publicSubstanceGalleryTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.replications}:substance:${slug}`;

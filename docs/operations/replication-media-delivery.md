@@ -55,8 +55,8 @@ Responsive managed raster images use `AppImage` to request the media Worker
 directly with `?width=<allowed-width>`. The Worker checks the original object's
 withdrawal marker before serving a private WebP rendition from
 `_renditions/v1/<original-key>/<width>.webp`. The bucket remains private.
-Originals, variants, conditional responses, ranges, and errors all use no-store
-headers. A missing rendition is a 404, never a redirect to an unguarded source.
+Successful responses tell browsers to keep the file for a year, because keys are
+content hashes. Errors use no-store, and CDN caching stays off for everything. A missing rendition is a 404, never a redirect to an unguarded source.
 
 The earlier Next image optimizer design failed the 2026-09-14 real Vercel canary:
 its warmed cache bypassed middleware after the Worker returned 410. Managed and
@@ -151,7 +151,10 @@ Responsive raster requests use `?width=<allowed-width>` and private
 marker. Requests without a width selector retain original delivery, including
 existing integrity-check query strings. Rendition selectors are bounded and
 canonical; missing renditions return 404 without a fallback or redirect.
-All successful responses are also no-store. Prepare and verify new renditions
+Successful responses are browser-cacheable and CDN no-store, so every network
+request still reaches the marker check. A withdrawal stops all new downloads at
+once. A browser that already downloaded the file can keep showing its copy until
+its cache drops it. Prepare and verify new renditions
 before publishing image references, following this document.
 
 Markers use the already-bound private `replications` bucket. They are not

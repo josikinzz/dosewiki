@@ -16,6 +16,7 @@ import {
   PUBLIC_DATA_CACHE_TAGS,
   PUBLIC_TRANSLATIONS_TAG,
   publicEffectTag,
+  publicTranslationTag,
 } from "../data/publicData.cacheTags";
 import { getPublicApiLocalizedReplication, getPublicApiLocalizedSubstance } from "../public-api/translations";
 import { localizeRecord, localizeRecords } from "../translation/liveTranslation";
@@ -67,7 +68,7 @@ const getLocalizedEffect = publicDataCache(
     return { record: localized.record, review: localized.review };
   },
   ["agent-markdown-localized-effect-v1"],
-  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: (slug) => translationTags(PUBLIC_DATA_CACHE_TAGS.effects, publicEffectTag(slug)) },
+  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: (slug, locale) => translationTags(PUBLIC_DATA_CACHE_TAGS.effects, publicEffectTag(slug), publicTranslationTag(locale, "effect", slug)) },
 );
 
 const getLocalizedReport = publicDataCache(
@@ -78,7 +79,7 @@ const getLocalizedReport = publicDataCache(
     return { record: localized.record, review: localized.review };
   },
   ["agent-markdown-localized-report-v1"],
-  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: () => translationTags(PUBLIC_DATA_CACHE_TAGS.reports) },
+  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: (slug, locale) => translationTags(PUBLIC_DATA_CACHE_TAGS.reports, publicTranslationTag(locale, "report", slug)) },
 );
 
 const getLocalizedArticle = publicDataCache(
@@ -89,7 +90,7 @@ const getLocalizedArticle = publicDataCache(
     return { record: localized.record, review: localized.review };
   },
   ["agent-markdown-localized-article-v1"],
-  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: () => translationTags(PUBLIC_DATA_CACHE_TAGS.articles) },
+  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: (slug, locale) => translationTags(PUBLIC_DATA_CACHE_TAGS.articles, publicTranslationTag(locale, "library", slug)) },
 );
 
 export const getLocalizedEffectList = publicDataCache(

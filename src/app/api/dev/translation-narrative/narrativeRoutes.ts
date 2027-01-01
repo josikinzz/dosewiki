@@ -14,7 +14,8 @@ export function parseReviewLocation(raw: Record<string, unknown>): { locale: str
 }
 
 export function reviewPublicationTargets(kind: TranslationRecordKind, slug: string, locale: string): PublicationTarget[] {
-  if (kind === "article") return isPublicLocaleCode(locale) ? [{ kind: "article-translation", slug, locale }] : [];
-  if (kind === "profile") return [{ kind: "contributor", slug }, { kind: "about" }];
-  return [{ kind, slug }];
+  if (!isPublicLocaleCode(locale)) return [];
+  return kind === "article"
+    ? [{ kind: "article-translation", slug, locale }]
+    : [{ kind: "record-translation", recordKind: kind, slug, locale }];
 }

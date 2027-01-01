@@ -13,6 +13,7 @@ import {
   publicSubstanceGalleryTag,
   publicSubstanceTag,
   publicSubstanceTranslationTag,
+  publicTranslationTag,
 } from "../data/publicData.cacheTags";
 import {
   localizedArticlePaths,
@@ -25,7 +26,8 @@ import {
   localizedReplicationViewerRoutePath,
 } from "./localeHostPolicy";
 
-import type { PublicationTarget } from "./publicationWire";
+import { normalizeContributorProfileKey } from "../../src/utils/publicRouteIdentity";
+import type { PublicationTarget, TranslatedRecordKind } from "./publicationWire";
 
 export type PublicationEffect = {
   paths: { path: string; type?: "page" | "layout" }[];
@@ -33,6 +35,31 @@ export type PublicationEffect = {
 };
 
 const REPLICATION_SHOWCASE_PATH = "/api/replications/showcase";
+
+function translatedRecordPaths(
+  kind: TranslatedRecordKind,
+  slug: string,
+): string[] {
+  switch (kind) {
+    case "effect":
+      return [`/effects/${slug}`, "/effects"];
+    case "report":
+      return [`/reports/${slug}`, "/reports"];
+    case "library":
+      return [`/articles/${slug}`, "/articles"];
+    case "replication":
+      return [
+        `/replications/${slug}`,
+        `/replications/viewer/${slug}`,
+        "/replications",
+      ];
+    case "profile":
+      return [
+        `/contributors/${normalizeContributorProfileKey(slug)}`,
+        "/about",
+      ];
+  }
+}
 
 function resolvePublicationEffect(
   target: PublicationTarget,
@@ -73,6 +100,23 @@ function resolvePublicationEffect(
           { path: `${locale.pathPrefix}/substances` },
         ],
         tags: [publicSubstanceTranslationTag(locale.code, target.slug), PUBLIC_TRANSLATED_PAGE_INDEX_TAG],
+      };
+    }
+    case "record-translation": {
+      const locale = Object.values(LIVE_LOCALES).find(
+        ({ code }) => code === target.locale,
+      );
+      if (!locale) return { paths: [], tags: [] };
+      // Never a kind-wide tag: English pages read those, so one translated
+      // record would expire every page that lists a record of its kind.
+      return {
+        paths: translatedRecordPaths(target.recordKind, target.slug).map(
+          (path) => ({ path: `${locale.pathPrefix}${path}` }),
+        ),
+        tags: [
+          publicTranslationTag(locale.code, target.recordKind, target.slug),
+          PUBLIC_TRANSLATED_PAGE_INDEX_TAG,
+        ],
       };
     }
     case "effect":

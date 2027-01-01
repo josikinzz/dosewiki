@@ -62,9 +62,10 @@ function reusedUntilRequested<T>(load: () => Promise<T>): (requestedAt: number) 
 }
 
 export function translationPublicationTargets(kind: TranslationRecordKind, slug: string, locale: string): PublicationTarget[] {
-  if (kind === "profile") return [{ kind: "contributor", slug }, { kind: "about" }];
-  if (kind === "article") return isPublicLocaleCode(locale) ? [{ kind: "article-translation", slug, locale }] : [];
-  return [{ kind, slug }];
+  if (!isPublicLocaleCode(locale)) return [];
+  return kind === "article"
+    ? [{ kind: "article-translation", slug, locale }]
+    : [{ kind: "record-translation", recordKind: kind, slug, locale }];
 }
 
 export type TranslationWorkerRun = Omit<TranslationWorkerRunRecord, "id" | "startedAt"> & {

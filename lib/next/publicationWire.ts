@@ -36,6 +36,10 @@ const PUBLICATION_SOURCES: readonly PublicationSource[] = [
 
 export type ArticlePublicationDependency = "detail" | "content" | "membership";
 
+export const TRANSLATED_RECORD_KINDS = ["effect", "report", "library", "replication", "profile"] as const;
+
+export type TranslatedRecordKind = (typeof TRANSLATED_RECORD_KINDS)[number];
+
 export type PublicationTarget =
   | {
       kind: "article";
@@ -44,6 +48,12 @@ export type PublicationTarget =
     }
   | {
       kind: "article-translation";
+      slug: string;
+      locale: TranslationLocaleCode;
+    }
+  | {
+      kind: "record-translation";
+      recordKind: TranslatedRecordKind;
       slug: string;
       locale: TranslationLocaleCode;
     }
@@ -99,6 +109,14 @@ const SLUG_PATTERN_BY_KIND: Partial<Record<PublicationTarget["kind"], RegExp>> =
     contributor: CONTRIBUTOR_KEY_RE,
   };
 
+const SLUG_PATTERN_BY_TRANSLATED_RECORD: Record<TranslatedRecordKind, RegExp> = {
+  effect: SLUG_RE,
+  report: SLUG_RE,
+  library: SLUG_RE,
+  replication: REPLICATION_SLUG_RE,
+  profile: CONTRIBUTOR_KEY_RE,
+};
+
 const UNKEYED_KINDS: Partial<Record<PublicationTarget["kind"], true>> = {
   "substance-lists": true,
   "chemical-lists": true,
@@ -126,8 +144,19 @@ export function isPublicationTarget(
     slug?: unknown;
     dependency?: unknown;
     locale?: unknown;
+    recordKind?: unknown;
   };
   if (typeof candidate.kind !== "string") return false;
+  if (candidate.kind === "record-translation") {
+    const recordKind = TRANSLATED_RECORD_KINDS.find((kind) => kind === candidate.recordKind);
+    return (
+      recordKind !== undefined &&
+      Object.keys(candidate).length === 4 &&
+      typeof candidate.slug === "string" &&
+      SLUG_PATTERN_BY_TRANSLATED_RECORD[recordKind].test(candidate.slug) &&
+      isPublicLocaleCode(candidate.locale)
+    );
+  }
   if (UNKEYED_KINDS[candidate.kind as PublicationTarget["kind"]] === true) {
     return (
       candidate.slug === undefined &&

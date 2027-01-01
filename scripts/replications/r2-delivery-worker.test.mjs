@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MEDIA_CACHE_CONTROL } from "./mediaCacheControl.mjs";
 import worker from "./r2-delivery-worker.js";
 
 const key = `media/sha256/aa/${"a".repeat(64)}.jpg`;
@@ -68,6 +69,24 @@ const requestKinds = [
   { headers: { "if-none-match": '"original"' } },
   { headers: { range: "bytes=0-3" } },
 ];
+
+describe("R2 managed media caching", () => {
+  it("lets browsers keep media for good while edge caches stay off", async () => {
+    const f = fixture();
+    for (const target of [url, `${url}?width=640`]) {
+      for (const options of [...requestKinds, { headers: { "if-none-match": '"variant"' } }]) {
+        const response = await worker.fetch(new Request(target, options), f.env);
+        expect(response.status).toBeLessThan(400);
+        expect(response.headers.get("cache-control")).toBe(MEDIA_CACHE_CONTROL);
+        expect(response.headers.get("cdn-cache-control")).toBe("no-store");
+        expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+      }
+    }
+    const missing = await worker.fetch(new Request(`${url}?width=128`), f.env);
+    expect(missing.status).toBe(404);
+    expectNoStore(missing);
+  });
+});
 
 describe("R2 managed media withdrawal", () => {
   it("blocks fresh, HEAD, conditional and range requests for originals and all renditions before media reads", async () => {

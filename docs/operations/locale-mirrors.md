@@ -1042,8 +1042,8 @@ cached. There are two entries:
   Its key is the job slugs and title hashes, so a membership or title change
   reads a new entry. It revalidates hourly and carries `data-public`, the
   effect, report, editorial article and replication list tags, and
-  `data-public:translated-page-index`, which a substance translation
-  publication (`article-translation`) also expires. Every translation landing
+  `data-public:translated-page-index`, which every translation
+  publication (`article-translation`, `record-translation`) also expires. Every translation landing
   therefore rebuilds it on the next sitemap request, rather than a short timer
   rebuilding it whether or not anything changed.
 
@@ -1086,11 +1086,13 @@ file; split it with `generateSitemaps` if a mirror ever passes 40,000 URLs.
 it. ISR pages read only the page entry, whose tags name one record, so a
 completed translation expires that record's mirror pages and its English page
 and no other page. The translation worker publishes its target, which expires
-those tags (and the mirror paths, plus the English path for effects, reports,
-editorial articles and replications); each page regenerates with its new
-robots, canonical and hreflang on its next request. The English substance page
-has no path in the `article-translation` publication and is expired through the
-translation tags it now carries. Without a publication (a direct database
+those tags and the mirror paths. It never expires a list tag such as
+`data-public:replications`, because English pages read those and every completed
+translation would then expire them all. Languages without a public host publish
+nothing. Approved titles in mirror lists refresh within 15 minutes. Each page regenerates with its new
+robots, canonical and hreflang on its next request. The English page
+has no path in these publications and is expired through the translation tags it
+carries. Without a publication (a direct database
 repair, say) the page entry refreshes within 15 minutes and the pages when
 their hourly ISR revalidate (`revalidate = 3600`) next regenerates them, so the
 worst case is about 75 minutes. The sitemaps render per request, because they
