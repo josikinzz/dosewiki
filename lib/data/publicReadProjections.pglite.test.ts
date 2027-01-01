@@ -112,6 +112,8 @@ describe("public Postgres projection reads parity", () => {
       effect_slug: "unspeakable-horrors",
       url: "https://cdn.example/3.webp",
     } as never);
+    // Rows created in the same millisecond fall back to random ID order.
+    await database.query('UPDATE "replications" SET "_creationTime" = "_creationTime" - 1000 WHERE "slug" = $1', ["bob-2"]);
     await writer.insert("replications", {
       ...baseReplication,
       slug: "bob-3",

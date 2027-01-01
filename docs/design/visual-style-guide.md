@@ -10,6 +10,8 @@ Surface and Accent are independent appearance axes, and both work in Vivid, Clin
 
 Wiki keeps its own palette in `src/styles/wiki-theme.css`. The `--w-seed-*` values are the authored colors, and the Surface and Accent controls derive the live `--w-*` values from them: Accent rotates and scales the link and fill family, and Surface mixes the paper, cell, and rule family toward the chosen hue. `src/theme/wikiPalette.ts` names the seeds each control owns, and `bun run generate:appearance-css` fails when the stylesheet lacks one.
 
+The Wiki sheet loads outside the cascade layers, so a plain rule already beats component utilities. Use `!important` only to beat another forced rule. Style a component through its `.theme-*` class or state attribute, such as `.theme-button-boxed` or `data-selected`, and never by matching part of a utility class name.
+
 | Role | Tokens | Typical use |
 | --- | --- | --- |
 | Page canvas | `--theme-body-bg`, `--theme-page-start`, `--theme-page-mid`, `--theme-page-end` | Base color and the light Vivid page gradient |

@@ -107,7 +107,7 @@ export function FeedbackSection({
               ? publicHref.feedback(substanceSlug)
               : publicHref.feedback()
           }
-          className="theme-focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border-subtle)] [background:var(--theme-frosted-control-bg)] px-3 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-accent-strong)] hover:text-[var(--theme-accent-strong)]"
+          className="theme-button-boxed theme-focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border-subtle)] [background:var(--theme-frosted-control-bg)] px-3 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-accent-strong)] hover:text-[var(--theme-accent-strong)]"
         >
           <Icon icon="lucide:message-square-text" size={14} />
           {loggedFeedbackCount > 0

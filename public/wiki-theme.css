@@ -552,34 +552,34 @@ html[data-visual-style="wiki"] .app-footer {
 }
 
 html[data-visual-style="wiki"] .theme-appearance-popover {
-  --theme-chrome-rail-bg: var(--w-header-bg) !important;
-  --theme-chrome-rail-primary: var(--w-header-bg) !important;
-  --theme-chrome-rail-secondary: var(--w-header-bg) !important;
-  --theme-surface-strong: var(--w-paper) !important;
-  --theme-field-surface: var(--w-field) !important;
-  --theme-field-surface-alt: var(--w-field) !important;
-  --theme-field-border: var(--w-field-border) !important;
-  --theme-text-primary: var(--w-text) !important;
-  --theme-text-secondary: var(--w-text) !important;
-  --theme-text-muted: var(--w-muted) !important;
-  --theme-text-faint: var(--w-muted) !important;
-  --theme-accent: var(--w-fill) !important;
-  --theme-accent-strong: var(--w-link) !important;
-  --theme-accent-soft: var(--w-fill-hover) !important;
-  --theme-frosted-control-bg: var(--w-cell) !important;
-  --theme-frosted-control-border: var(--w-rule) !important;
-  --theme-frosted-control-hover-bg: var(--w-paper) !important;
-  --theme-frosted-control-hover-border: var(--w-fill) !important;
-  --theme-frosted-control-on-panel-bg: var(--w-cell) !important;
-  --theme-frosted-control-on-panel-border: var(--w-rule) !important;
-  --theme-frosted-control-on-panel-hover-bg: var(--w-paper) !important;
-  --theme-frosted-control-on-panel-hover-border: var(--w-fill) !important;
-  --theme-frosted-panel-bg: var(--w-paper) !important;
-  --theme-frosted-panel-border: var(--w-rule) !important;
-  --theme-divider: var(--w-soft-rule) !important;
-  --theme-border-subtle: var(--w-soft-rule) !important;
-  --theme-surface-muted: var(--w-th) !important;
-  --theme-toggle-pill-bg: var(--w-th) !important;
+  --theme-chrome-rail-bg: var(--w-header-bg);
+  --theme-chrome-rail-primary: var(--w-header-bg);
+  --theme-chrome-rail-secondary: var(--w-header-bg);
+  --theme-surface-strong: var(--w-paper);
+  --theme-field-surface: var(--w-field);
+  --theme-field-surface-alt: var(--w-field);
+  --theme-field-border: var(--w-field-border);
+  --theme-text-primary: var(--w-text);
+  --theme-text-secondary: var(--w-text);
+  --theme-text-muted: var(--w-muted);
+  --theme-text-faint: var(--w-muted);
+  --theme-accent: var(--w-fill);
+  --theme-accent-strong: var(--w-link);
+  --theme-accent-soft: var(--w-fill-hover);
+  --theme-frosted-control-bg: var(--w-cell);
+  --theme-frosted-control-border: var(--w-rule);
+  --theme-frosted-control-hover-bg: var(--w-paper);
+  --theme-frosted-control-hover-border: var(--w-fill);
+  --theme-frosted-control-on-panel-bg: var(--w-cell);
+  --theme-frosted-control-on-panel-border: var(--w-rule);
+  --theme-frosted-control-on-panel-hover-bg: var(--w-paper);
+  --theme-frosted-control-on-panel-hover-border: var(--w-fill);
+  --theme-frosted-panel-bg: var(--w-paper);
+  --theme-frosted-panel-border: var(--w-rule);
+  --theme-divider: var(--w-soft-rule);
+  --theme-border-subtle: var(--w-soft-rule);
+  --theme-surface-muted: var(--w-th);
+  --theme-toggle-pill-bg: var(--w-th);
 }
 
 html[data-visual-style="wiki"],
@@ -632,7 +632,7 @@ html[data-visual-style="wiki"] header.app-header .theme-header-nav-link[data-act
 
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link::before,
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link::after {
-  display: none !important;
+  display: none;
 }
 
 /* Reserve space for the clear button only once a query is present. */
@@ -652,37 +652,37 @@ html[data-visual-style="wiki"] header.app-header .theme-global-search-input:plac
 }
 
 html[data-visual-style="wiki"] header.app-header .theme-home-search-divider {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] header.app-header .theme-home-search-button,
 html[data-visual-style="wiki"] header.app-header .theme-header-icon-button {
-  color: var(--w-muted) !important;
-  background: none !important;
+  color: var(--w-muted);
+  background: none;
 }
 
 html[data-visual-style="wiki"] .theme-dosewiki-logo {
-  background: var(--theme-logo-fill) !important;
+  background: var(--theme-logo-fill);
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] .theme-text-primary {
-  color: var(--w-text) !important;
-  font-family: var(--w-head-font) !important;
-  font-weight: 400 !important;
+  color: var(--w-text);
+  font-family: var(--w-head-font);
+  font-weight: 400;
   letter-spacing: 0 !important;
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] .theme-accent-heading {
-  color: var(--theme-accent) !important;
+  color: var(--theme-accent);
   text-transform: none !important;
   letter-spacing: 0 !important;
-  font-family: inherit !important;
+  font-family: inherit;
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] span.text-\[9px\] {
-  color: var(--w-muted) !important;
-  font-weight: 400 !important;
-  font-size: 10px !important;
+  color: var(--w-muted);
+  font-weight: 400;
+  font-size: 10px;
 }
 
 html[data-visual-style="wiki"] main#main-content {
@@ -696,30 +696,30 @@ html[data-visual-style="wiki"] .type-meta-label {
 }
 
 html[data-visual-style="wiki"] .theme-beta-shimmer {
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-  animation: none !important;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
   color: var(--w-muted) !important;
 }
 
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
-  text-align: start !important;
-  color: var(--w-muted) !important;
+  text-align: start;
+  color: var(--w-muted);
 }
 
 html[data-visual-style="wiki"] main .theme-beta-disclaimer-shell {
-  margin-inline: auto !important;
-  text-align: center !important;
+  margin-inline: auto;
+  text-align: center;
 }
 
 html[data-visual-style="wiki"] .theme-beta-disclaimer {
-  color: var(--w-link) !important;
-  text-decoration: underline !important;
-  text-decoration-style: solid !important;
+  color: var(--w-link);
+  text-decoration: underline;
+  text-decoration-style: solid;
 }
 
 html[data-visual-style="wiki"] .theme-molecule-image {
-  filter: none !important;
+  filter: none;
 }
 
 html[data-visual-style="wiki"] main#main-content a {
@@ -734,7 +734,7 @@ html[data-visual-style="wiki"]
   .theme-article-flow
   > div.flex.items-center.gap-4:first-child
   > div.h-px {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] .theme-article-flow > div.flex.items-center.gap-4:first-child {
@@ -744,14 +744,14 @@ html[data-visual-style="wiki"] .theme-article-flow > div.flex.items-center.gap-4
 }
 
 html[data-visual-style="wiki"] h2.type-section-title {
-  color: var(--w-heading) !important;
+  color: var(--w-heading);
   font-family: var(--w-head-font) !important;
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  white-space: normal !important;
+  white-space: normal;
   letter-spacing: 0 !important;
-  text-transform: none !important;
+  text-transform: none;
 }
 
 html[data-visual-style="wiki"] :is(h2, h3).type-section-title > svg {
@@ -774,7 +774,7 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
 
 html[data-visual-style="wiki"] .theme-section-group-divider::before,
 html[data-visual-style="wiki"] .theme-section-group-divider::after {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] .theme-name-chip {
@@ -792,10 +792,10 @@ html[data-visual-style="wiki"] .theme-name-chip:hover {
 }
 
 html[data-visual-style="wiki"] .theme-citation-marker {
-  background: none !important;
+  background: none;
   border: 0 !important;
-  color: var(--w-link) !important;
-  font-weight: 400 !important;
+  color: var(--w-link);
+  font-weight: 400;
 }
 
 html[data-visual-style="wiki"] .theme-citation-marker::before {
@@ -807,9 +807,9 @@ html[data-visual-style="wiki"] .theme-citation-marker::after {
 }
 
 html[data-visual-style="wiki"] .theme-citation-needed-marker {
-  color: var(--theme-text-secondary) !important;
-  font-style: italic !important;
-  background: none !important;
+  color: var(--theme-text-secondary);
+  font-style: italic;
+  background: none;
 }
 
 html[data-visual-style="wiki"] .theme-citation-needed-marker::before {
@@ -839,7 +839,7 @@ html[data-visual-style="wiki"] .theme-article-hero::before,
 html[data-visual-style="wiki"] .theme-article-hero::after,
 html[data-visual-style="wiki"] .theme-dose-duration-panel::before,
 html[data-visual-style="wiki"] .theme-dose-duration-panel::after {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] .theme-article-toc-item {
@@ -856,7 +856,7 @@ html[data-visual-style="wiki"] .theme-article-toc-item:is([aria-current="true"],
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip-bar {
-  background: var(--w-page) !important;
+  background: var(--w-page);
   border-bottom: 1px solid var(--w-rule) !important;
 }
 
@@ -885,7 +885,7 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] #introduction .theme-name-chip {
-  white-space: normal !important;
+  white-space: normal;
 }
 
 /* In a trip report timeline, a new timestamp starts further away than the
@@ -915,9 +915,9 @@ html[data-visual-style="wiki"] main#main-content header[data-report-header] > di
 }
 
 html[data-visual-style="wiki"] .theme-hero-molecule-arrive {
-  animation: none !important;
-  opacity: 1 !important;
-  transform: none !important;
+  animation: none;
+  opacity: 1;
+  transform: none;
 }
 
 html[data-visual-style="wiki"] main#main-content > div {
@@ -962,12 +962,12 @@ html[data-visual-style="wiki"] main#main-content.theme-page-shell > div > div.ma
 }
 
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
-  font-size: calc(0.8125rem * var(--dw-reader-text-scale, 1)) !important;
+  font-size: calc(0.8125rem * var(--dw-reader-text-scale, 1));
   order: 0;
 }
 
 html[data-visual-style="wiki"] aside .sticky {
-  top: 5rem !important;
+  top: 5rem;
 }
 
 html[data-visual-style="wiki"] aside .sticky > div > div {
@@ -977,16 +977,16 @@ html[data-visual-style="wiki"] aside .sticky > div > div {
 }
 
 html[data-visual-style="wiki"] aside :is(h2.type-meta-label, p[data-toc-title]) {
-  color: var(--w-text) !important;
-  font: bold 14px var(--w-body-font) !important;
+  color: var(--w-text);
+  font: bold 14px var(--w-body-font);
   text-align: center;
 }
 
 html[data-visual-style="wiki"] aside nav ol > li > a {
-  padding: 0.2rem 0.25rem 0.2rem 0.45rem !important;
-  min-height: 0 !important;
+  padding: 0.2rem 0.25rem 0.2rem 0.45rem;
+  min-height: 0;
   font-size: var(--text-sm) !important;
-  gap: 0.45rem !important;
+  gap: 0.45rem;
   border-inline-start: 2px solid transparent !important;
 }
 
@@ -1011,11 +1011,11 @@ html[data-visual-style="wiki"] aside nav ol.space-y-1 > * + * {
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip-bar {
-  background: var(--w-cell) !important;
+  background: var(--w-cell);
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip ol {
-  gap: 0 !important;
+  gap: 0;
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip .theme-article-toc-item {
@@ -1043,32 +1043,32 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] #introduction {
-  padding: 0 !important;
-  overflow: visible !important;
+  padding: 0;
+  overflow: visible;
 }
 
 html[data-visual-style="wiki"] #introduction h1 {
   font: var(--w-h1);
-  color: var(--w-heading) !important;
+  color: var(--w-heading);
   border-bottom: 1px solid var(--w-rule);
   padding-bottom: 0.1em;
   margin-bottom: 0.6rem;
 }
 
 html[data-visual-style="wiki"] #introduction div.type-supporting-copy {
-  display: flex !important;
+  display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-top: 0.35rem !important;
-  font-size: var(--text-sm) !important;
-  line-height: var(--dw-reader-leading, 1.6) !important;
-  color: var(--w-text) !important;
-  max-width: none !important;
+  margin-top: 0.35rem;
+  font-size: var(--text-sm);
+  line-height: var(--dw-reader-leading, 1.6);
+  color: var(--w-text);
+  max-width: none;
 }
 
 html[data-visual-style="wiki"] #introduction div.type-supporting-copy > svg {
-  width: 1rem !important;
-  height: 1rem !important;
+  width: 1rem;
+  height: 1rem;
   margin-top: 0.25rem;
   flex-shrink: 0;
 }
@@ -1113,19 +1113,19 @@ html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div .flex-wrap {
 }
 
 html[data-visual-style="wiki"] .flex-wrap > .theme-name-chip {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   font-size: inherit !important;
 }
 
 html[data-visual-style="wiki"] #introduction button:not(.theme-hero-molecule-zoom) {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
-  gap: 0.25rem !important;
-  padding: 0.125rem 0.45rem !important;
+  gap: 0.25rem;
+  padding: 0.125rem 0.45rem;
   color: var(--w-link) !important;
-  font-size: var(--text-xs) !important;
+  font-size: var(--text-xs);
   letter-spacing: 0 !important;
   text-transform: none !important;
   background: var(--w-cell) !important;
@@ -1140,12 +1140,12 @@ html[data-visual-style="wiki"] #introduction button:not(.theme-hero-molecule-zoo
 }
 
 html[data-visual-style="wiki"] .theme-article-hero-summary {
-  margin-top: 0.9rem !important;
-  padding-top: 0 !important;
+  margin-top: 0.9rem;
+  padding-top: 0;
   border: 0 !important;
-  font-size: var(--text-sm) !important;
-  line-height: var(--dw-reader-leading, 1.6) !important;
-  color: var(--w-text) !important;
+  font-size: var(--text-sm);
+  line-height: var(--dw-reader-leading, 1.6);
+  color: var(--w-text);
   --theme-article-hero-summary-divider: linear-gradient(
     90deg,
     var(--w-soft-rule),
@@ -1154,7 +1154,7 @@ html[data-visual-style="wiki"] .theme-article-hero-summary {
 }
 
 html[data-visual-style="wiki"] .theme-article-hero-summary::before {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] .theme-article-flow > * + * {
@@ -1238,7 +1238,7 @@ html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 {
 }
 
 html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 > .theme-name-chip {
-  display: block !important;
+  display: block;
   width: 100%;
   break-inside: avoid;
   position: relative;
@@ -1247,7 +1247,7 @@ html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 > .them
   font-size: var(--text-sm) !important;
   text-align: start;
   line-height: 1.5;
-  white-space: normal !important;
+  white-space: normal;
   overflow-wrap: break-word;
 }
 
@@ -1273,7 +1273,7 @@ html[data-visual-style="wiki"]
   #subjective-effects
   .flex.flex-wrap.gap-2
   > .theme-name-chip::before {
-  content: "" !important;
+  content: "";
   position: absolute !important;
   inset-inline-start: 0.35em !important;
   top: 0.62em !important;
@@ -1375,11 +1375,11 @@ html[data-visual-style="wiki"] #trip-reports .theme-report-index-row + .theme-re
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link {
-  align-items: flex-start !important;
-  gap: 0.6rem !important;
-  padding: 0.3rem 0 !important;
-  background: none !important;
-  text-decoration: none !important;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  background: none;
+  text-decoration: none;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link:hover .theme-accent-heading {
@@ -1391,31 +1391,31 @@ html[data-visual-style="wiki"] #trip-reports .theme-report-index-link > span.shr
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link > span.shrink-0 > :is(img, div) {
-  width: 2rem !important;
-  height: 2rem !important;
+  width: 2rem;
+  height: 2rem;
   border: 1px solid var(--w-soft-rule);
   --tw-ring-color: transparent;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link .theme-accent-heading {
-  color: var(--w-link) !important;
-  font-size: var(--text-sm) !important;
-  line-height: 1.45 !important;
+  color: var(--w-link);
+  font-size: var(--text-sm);
+  line-height: 1.45;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-metadata-text {
-  margin-top: 0 !important;
-  font-size: var(--text-xs) !important;
-  line-height: 1.45 !important;
-  color: var(--w-muted) !important;
+  margin-top: 0;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--w-muted);
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-accent-icon-scope:has(> h3) {
-  margin: 0.9rem 0 0.15rem !important;
+  margin: 0.9rem 0 0.15rem;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-accent-icon-scope > .theme-horizontal-divider {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-accent-icon-scope > h3 {
@@ -1439,14 +1439,14 @@ html[data-visual-style="wiki"] .theme-route-tabs-list {
 html[data-visual-style="wiki"]
   .theme-route-tabs-list
   :is(button, a.theme-selected-control) {
-  height: auto !important;
+  height: auto;
   min-height: 2.25rem;
-  padding: 0.35rem 0.8rem !important;
+  padding: 0.35rem 0.8rem;
   font-size: var(--text-sm) !important;
   color: var(--w-link) !important;
   background: var(--w-cell) !important;
   border: 1px solid var(--w-soft-rule) !important;
-  margin: 0 !important;
+  margin: 0;
   gap: 0.4rem !important;
 }
 
@@ -1472,7 +1472,7 @@ html[data-visual-style="wiki"]
 
 @container dose-routes (max-width: 32rem) {
   html[data-visual-style="wiki"] #dosage-duration .theme-route-tabs-list button {
-    padding-inline: 0.375rem !important;
+    padding-inline: 0.375rem;
   }
 }
 
@@ -1481,7 +1481,7 @@ html[data-visual-style="wiki"] #dosage-duration .theme-dosage-mode-tab {
 }
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3.flex.flex-wrap {
-  align-items: flex-end !important;
+  align-items: flex-end;
 }
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3 > button {
@@ -1522,9 +1522,9 @@ html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel > p 
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel .theme-dosage-mode-tabs {
-  display: flex !important;
+  display: flex;
   width: 100%;
-  margin: 0 !important;
+  margin: 0;
   padding: 0.35rem 0.75rem !important;
   gap: 0.25rem;
   justify-content: flex-start;
@@ -1558,7 +1558,7 @@ html[data-visual-style="wiki"] .theme-dose-duration-panel .theme-plateau-tier-ro
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel .theme-plateau-tier-shell {
-  background: none !important;
+  background: none;
   border: 0 !important;
 }
 
@@ -1599,23 +1599,23 @@ html[data-visual-style="wiki"] [data-dose-tier="heavy"] {
 }
 
 html[data-visual-style="wiki"] [data-plateau-tier="first_plateau"] {
-  background: #5b8a72 !important;
+  background: #5b8a72;
 }
 
 html[data-visual-style="wiki"] [data-plateau-tier="second_plateau"] {
-  background: #4a7fb5 !important;
+  background: #4a7fb5;
 }
 
 html[data-visual-style="wiki"] [data-plateau-tier="third_plateau"] {
-  background: #c9a227 !important;
+  background: #c9a227;
 }
 
 html[data-visual-style="wiki"] [data-plateau-tier="fourth_plateau"] {
-  background: #d0702b !important;
+  background: #d0702b;
 }
 
 html[data-visual-style="wiki"] [data-plateau-tier="fifth_plateau"] {
-  background: #b32424 !important;
+  background: #b32424;
 }
 
 html[data-visual-style="wiki"] .theme-dose-tier-row > div.relative > span:first-child,
@@ -1656,8 +1656,8 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative {
 
 html[data-visual-style="wiki"] .theme-dose-detail-row > div > span,
 html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative > span {
-  color: var(--w-text) !important;
-  font-size: var(--text-sm) !important;
+  color: var(--w-text);
+  font-size: var(--text-sm);
 }
 
 html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle,
@@ -1706,18 +1706,18 @@ html[data-visual-style="wiki"] [data-stage="total_duration"] .theme-dose-value {
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel :is(.theme-dose-detail-expanded, .theme-plateau-tier-expanded) {
-  padding: 0.45rem 0.75rem !important;
+  padding: 0.45rem 0.75rem;
   border-bottom: 1px solid var(--w-rule);
   font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel .theme-plateau-tier-expanded > .theme-horizontal-divider {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel .mt-3 > p {
-  margin: 0 !important;
+  margin: 0;
   padding: 0.5rem 0.75rem;
   font-size: var(--text-xs) !important;
   line-height: var(--dw-reader-leading, 1.5) !important;
@@ -1767,7 +1767,7 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
   }
 
   html[data-visual-style="wiki"] nav.theme-toc-strip-shell {
-    margin-top: -1.25rem !important;
+    margin-top: -1.25rem;
     margin-bottom: -0.25rem;
   }
 
@@ -1777,7 +1777,7 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
 }
 
 html[data-visual-style="wiki"][data-theme="dark"] .theme-dose-tier-row > div[data-dose-tier] {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
@@ -2009,14 +2009,14 @@ html[data-visual-style="wiki"] .app-content main > div.mx-auto.flex.gap-8.pb-16 
     border-left: 0;
     border-right: 0;
     border-top: 0;
-    padding: 1rem 1rem 2rem !important;
+    padding: 1rem 1rem 2rem;
   }
 
   html[data-visual-style="wiki"]
     .app-content
     main#main-content.theme-page-shell:not(.theme-home-shell)
     > :is(div, section).mx-auto:not(.gap-8.pb-16) {
-    padding: 1rem 1rem 2rem !important;
+    padding: 1rem 1rem 2rem;
   }
 
   html[data-visual-style="wiki"]
@@ -2024,9 +2024,9 @@ html[data-visual-style="wiki"] .app-content main > div.mx-auto.flex.gap-8.pb-16 
     main.theme-page-shell:not(.theme-home-shell):has(
       > :is(div, section).mx-auto:not(.gap-8.pb-16)
     ) {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    padding-top: 0 !important;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
   }
 }
 
@@ -2034,10 +2034,10 @@ html[data-visual-style="wiki"]
   .app-content
   main
   h1:not(.sr-only):not(.theme-home-wordmark):not(#introduction h1) {
-  font: var(--w-h1) !important;
-  color: var(--w-heading) !important;
+  font: var(--w-h1);
+  color: var(--w-heading);
   letter-spacing: 0 !important;
-  text-transform: none !important;
+  text-transform: none;
   text-wrap: wrap;
 }
 
@@ -2046,9 +2046,9 @@ html[data-visual-style="wiki"]
   main
   h1:not(.sr-only):not(.theme-home-wordmark):not(#introduction h1)
   *:not(.theme-accent-heading):not(svg):not(svg *) {
-  font-family: inherit !important;
-  font-weight: inherit !important;
-  color: inherit !important;
+  font-family: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
 
 html[data-visual-style="wiki"]
@@ -2056,9 +2056,9 @@ html[data-visual-style="wiki"]
   main
   h1:not(.sr-only):not(.theme-home-wordmark):not(#introduction h1)
   .theme-accent-heading {
-  font-family: inherit !important;
-  font-weight: inherit !important;
-  color: var(--theme-accent) !important;
+  font-family: inherit;
+  font-weight: inherit;
+  color: var(--theme-accent);
 }
 
 html[data-visual-style="wiki"]
@@ -2067,13 +2067,13 @@ html[data-visual-style="wiki"]
   h1.type-page-title:not(#introduction h1)
   > span
   > svg {
-  position: static !important;
-  transform: none !important;
-  translate: none !important;
-  display: inline-block !important;
+  position: static;
+  transform: none;
+  translate: none;
+  display: inline-block;
   vertical-align: -0.14em;
-  margin-inline: 0 0.35em !important;
-  color: var(--theme-accent) !important;
+  margin-inline: 0 0.35em;
+  color: var(--theme-accent);
 }
 
 /* Preserve the reader's chosen size when a translated title needs a second line. */
@@ -2088,9 +2088,9 @@ html[data-visual-style="wiki"] .app-content main h1.type-page-title:not(#introdu
 html[data-visual-style="wiki"] .app-content main h1.type-doc-title {
   display: block;
   width: 100%;
-  max-width: none !important;
+  max-width: none;
   margin: 0 !important;
-  padding: 0 0 0.1em !important;
+  padding: 0 0 0.1em;
   text-align: start;
   border-bottom: 1px solid var(--w-rule);
 }
@@ -2112,10 +2112,10 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] .app-content main header:has(> h1.type-page-title) {
-  align-items: stretch !important;
-  text-align: start !important;
-  gap: 0.6rem !important;
-  margin-bottom: 1.25rem !important;
+  align-items: stretch;
+  text-align: start;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
 }
 
 html[data-visual-style="wiki"]
@@ -2123,9 +2123,9 @@ html[data-visual-style="wiki"]
   main
   header:has(> h1.type-page-title)
   + div.relative.z-10[class*="-mt-1"] {
-  margin-top: 0 !important;
-  margin-bottom: 1.25rem !important;
-  align-items: flex-start !important;
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  align-items: flex-start;
 }
 
 html[data-visual-style="wiki"]
@@ -2134,14 +2134,14 @@ html[data-visual-style="wiki"]
   header:has(> h1.type-page-title)
   + div.relative.z-10[class*="-mt-1"]
   > p {
-  text-align: start !important;
+  text-align: start;
 }
 
 html[data-visual-style="wiki"] .app-content main header:has(> h1) > :is(div, p):not(:has(h1)) {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  max-width: none !important;
-  text-align: start !important;
+  margin-left: 0;
+  margin-right: 0;
+  max-width: none;
+  text-align: start;
   text-wrap: wrap;
 }
 
@@ -2149,8 +2149,8 @@ html[data-visual-style="wiki"]
   .app-content
   main
   :is(.type-lead, .text-lg:is(p, div), .text-base:is(p, div, li), .type-reading-measure) {
-  font-size: var(--text-sm) !important;
-  line-height: var(--dw-reader-leading, 1.6) !important;
+  font-size: var(--text-sm);
+  line-height: var(--dw-reader-leading, 1.6);
 }
 
 html[data-visual-style="wiki"]
@@ -2159,10 +2159,10 @@ html[data-visual-style="wiki"]
   :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *)), h2.text-\[var\(--theme-section-heading\)\]):not(
     .type-section-title
   ) {
-  font: var(--w-h2) !important;
-  color: var(--w-heading) !important;
+  font: var(--w-h2);
+  color: var(--w-heading);
   letter-spacing: 0 !important;
-  text-transform: none !important;
+  text-transform: none;
 }
 
 html[data-visual-style="wiki"]
@@ -2189,11 +2189,11 @@ html[data-visual-style="wiki"]
   main
   div.flex.items-center:has(> div > :is(h2, h3).type-section-title)
   > .h-px {
-  display: none !important;
+  display: none;
 }
 
 html[data-visual-style="wiki"] .app-content main :is(h2, h3).type-section-title {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
   gap: 0.45rem;
 }
@@ -2219,7 +2219,7 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] .app-content main :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *))) * {
-  font-family: inherit !important;
+  font-family: inherit;
 }
 
 html[data-visual-style="wiki"] .app-content main :is(h3, h4, h5):not(.type-section-title),
@@ -2336,8 +2336,8 @@ html[data-visual-style="wiki"]
     .theme-community-tile,
     .theme-media-tile
   ) {
-  background: var(--w-cell) !important;
-  background-image: none !important;
+  background: var(--w-cell);
+  background-image: none;
   border: 1px solid var(--w-rule) !important;
   color: var(--w-text);
 }
@@ -2372,9 +2372,9 @@ html[data-visual-style="wiki"]
   html[data-visual-style="wiki"]
     body
     :is(.theme-public-card-interactive, .theme-public-card-hover-quiet):hover {
-    background: var(--w-paper) !important;
+    background: var(--w-paper);
     border-color: var(--w-fill) !important;
-    transform: none !important;
+    transform: none;
   }
 }
 
@@ -2452,13 +2452,7 @@ html[data-visual-style="wiki"] body .theme-status-badge {
 
 html[data-visual-style="wiki"]
   body
-  :is(button, a, [role="button"]):is(
-    [class*="ring-1"],
-    [class*="\[background\:var\(--theme-frosted-control-bg\)\]"],
-    [class*="bg-\[var\(--theme-surface-muted\)\]"]:not(
-      [class*="hover\:bg-\[var\(--theme-surface-muted\)\]"]
-    )
-  ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, [data-selected="true"], .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
+  .theme-button-boxed:where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, [data-selected="true"], .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
   background: var(--w-cell) !important;
   background-image: none !important;
   border: 1px solid var(--w-rule) !important;
@@ -2469,8 +2463,7 @@ html[data-visual-style="wiki"]
   html[data-visual-style="wiki"]
     body
     :is(button, a, [role="button"]):is(
-      [class*="ring-1"],
-      [class*="\[background\:var\(--theme-frosted-control-bg\)\]"],
+      .theme-button-boxed,
       .theme-control-pill,
       .theme-control-pill-quiet,
       .theme-frosted-control-hover,
@@ -2488,8 +2481,7 @@ html[data-visual-style="wiki"]
   :is(
     .theme-control-pill,
     .theme-control-pill-quiet,
-    .theme-toggle-pill,
-    button[class*="ring-1"]
+    .theme-toggle-pill
   ):is(
     [data-active="true"],
     [aria-pressed="true"],
@@ -2652,7 +2644,7 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] body :is(pre, .theme-code-surface, .theme-json-preview) {
-  background: var(--w-cell) !important;
+  background: var(--w-cell);
   border: 1px solid var(--w-soft-rule) !important;
   color: var(--w-text);
 }
@@ -2665,8 +2657,8 @@ html[data-visual-style="wiki"] body :not(pre) > code {
 }
 
 html[data-visual-style="wiki"] body :is(.theme-search-highlight-mark, mark) {
-  background: var(--w-highlight) !important;
-  color: var(--w-text) !important;
+  background: var(--w-highlight);
+  color: var(--w-text);
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 1px;
@@ -2683,7 +2675,7 @@ html[data-visual-style="wiki"] body .theme-skeleton-pulse {
 }
 
 html[data-visual-style="wiki"] body .theme-loading-bar {
-  background: var(--w-fill) !important;
+  background: var(--w-fill);
 }
 
 html[data-visual-style="wiki"] body .theme-nav-progress {
@@ -2691,8 +2683,8 @@ html[data-visual-style="wiki"] body .theme-nav-progress {
 }
 
 html[data-visual-style="wiki"] .app-footer {
-  background: var(--w-page) !important;
-  background-image: none !important;
+  background: var(--w-page);
+  background-image: none;
   border-top: 1px solid var(--w-soft-rule) !important;
   color: var(--w-muted);
   font-family: var(--w-body-font);
@@ -2703,7 +2695,7 @@ html[data-visual-style="wiki"] .app-footer :is(p, li, span, div) {
 }
 
 html[data-visual-style="wiki"] .app-footer a {
-  color: var(--w-link) !important;
+  color: var(--w-link);
 }
 
 html[data-visual-style="wiki"] header.app-header,
@@ -2738,13 +2730,13 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"]
   header.app-header
   :is(.theme-header-icon-button, .theme-home-search-button):hover {
-  color: var(--w-text) !important;
+  color: var(--w-text);
 }
 
 html[data-visual-style="wiki"] .theme-appearance-popover {
   background: var(--w-paper) !important;
   border: 1px solid var(--w-rule) !important;
-  color: var(--w-text) !important;
+  color: var(--w-text);
   font-family: var(--w-ui-font);
 }
 
@@ -2755,7 +2747,7 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] body :is(.theme-toggle-thumb) {
-  background: var(--w-paper) !important;
+  background: var(--w-paper);
   border: 1px solid var(--w-rule) !important;
   border-radius: 2px !important;
 }
@@ -2765,7 +2757,7 @@ html[data-visual-style="wiki"] .app-content main.theme-home-shell {
 }
 
 html[data-visual-style="wiki"] .theme-json-preview-ambient {
-  background-image: none !important;
+  background-image: none;
 }
 
 html[data-visual-style="wiki"] .theme-index-mobile-tab {
@@ -2822,45 +2814,45 @@ html[data-visual-style="wiki"] body a.theme-media-action:visited {
 }
 
 html[data-visual-style="wiki"] .theme-home-wordmark {
-  font-family: var(--w-head-font) !important;
-  font-weight: 400 !important;
-  color: var(--w-heading) !important;
+  font-family: var(--w-head-font);
+  font-weight: 400;
+  color: var(--w-heading);
 }
 
 html[data-visual-style="wiki"] .theme-home-wordmark :not(.theme-accent-heading) {
-  color: inherit !important;
-  font-family: inherit !important;
+  color: inherit;
+  font-family: inherit;
 }
 
 html[data-visual-style="wiki"] .theme-home-wordmark .theme-accent-heading {
-  color: var(--theme-accent) !important;
-  font-family: inherit !important;
+  color: var(--theme-accent);
+  font-family: inherit;
 }
 
 html[data-visual-style="wiki"] .theme-home-intro {
-  font-style: normal !important;
-  font-size: 14px !important;
-  color: var(--w-muted) !important;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--w-muted);
 }
 
 html[data-visual-style="wiki"] .theme-home-nav-link,
 html[data-visual-style="wiki"] .theme-home-nav-link .theme-home-nav-label {
-  font-family: var(--w-body-font) !important;
-  font-size: 14px !important;
-  font-weight: 400 !important;
+  font-family: var(--w-body-font);
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0 !important;
-  text-transform: none !important;
-  color: var(--w-link) !important;
+  text-transform: none;
+  color: var(--w-link);
 }
 
 html[data-visual-style="wiki"] .theme-home-nav-icon {
   background: var(--w-cell) !important;
   border: 1px solid var(--w-rule) !important;
-  color: var(--w-fill) !important;
+  color: var(--w-fill);
 }
 
 html[data-visual-style="wiki"] .theme-home-nav-icon svg {
-  color: var(--w-fill) !important;
+  color: var(--w-fill);
 }
 
 @media (hover: hover) {
@@ -2935,57 +2927,8 @@ html[data-visual-style="wiki"]
 }
 
 html[data-visual-style="wiki"] .theme-home-ambient {
-  display: none !important;
+  display: none;
   background: var(--w-page);
-}
-
-html[data-visual-style="wiki"] .bg-fuchsia-600\/14,
-html[data-visual-style="wiki"] .bg-violet-600\/14,
-html[data-visual-style="wiki"] .bg-fuchsia-500\/30,
-html[data-visual-style="wiki"] .bg-fuchsia-500\/10 {
-  background-color: transparent;
-  filter: none;
-}
-
-html[data-visual-style="wiki"] .from-fuchsia-500\/10 {
-  background-image: none;
-  filter: none;
-}
-
-html[data-visual-style="wiki"] .from-fuchsia-500 {
-  background-image: linear-gradient(to right, var(--w-fill), var(--w-link));
-}
-
-html[data-visual-style="wiki"]
-  .from-\[color-mix\(in_srgb\,rgb\(var\(--c-brand\)\)_18\%\,var\(--theme-surface-muted\)\)\] {
-  background-image: none;
-  background-color: var(--w-th);
-}
-
-html[data-visual-style="wiki"]
-  .from-\[color-mix\(in_srgb\,\#701a75_20\%\,var\(--theme-surface-muted\)\)\],
-html[data-visual-style="wiki"]
-  .from-\[color-mix\(in_srgb\,rgb\(var\(--c-brand\)\)_20\%\,var\(--theme-control-base\)\)\],
-html[data-visual-style="wiki"]
-  .from-\[color-mix\(in_srgb\,rgb\(var\(--c-brand\)\)_25\%\,var\(--theme-control-base\)\)\],
-html[data-visual-style="wiki"]
-  .from-\[color-mix\(in_srgb\,\#fff_12\%\,var\(--theme-control-base\)\)\] {
-  background-image: none;
-  background-color: var(--w-th);
-}
-
-html[data-visual-style="wiki"] .ring-\[rgb\(var\(--c-brand\)\/0\.10\)\],
-html[data-visual-style="wiki"] .ring-\[rgb\(var\(--c-brand\)\/0\.20\)\],
-html[data-visual-style="wiki"] .ring-\[rgb\(var\(--c-brand\)\/0\.22\)\] {
-  --tw-ring-color: var(--w-soft-rule);
-}
-
-@media (hover: hover) {
-  html[data-visual-style="wiki"]
-    .group:hover
-    .group-hover\:ring-\[rgb\(var\(--c-brand\)\/0\.50\)\] {
-    --tw-ring-color: var(--w-rule);
-  }
 }
 
 /* The page frame is the only box. Groups and results are ruled lists. */
@@ -3070,11 +3013,11 @@ html[data-visual-style="wiki"] .theme-index-card-icon {
 }
 
 html[data-visual-style="wiki"] :is(.theme-dose-detail-expanded, .theme-plateau-tier-expanded) {
-  background: var(--w-th) !important;
+  background: var(--w-th);
 }
 
 html[data-visual-style="wiki"] .theme-external-source-pill .theme-text-faint {
-  color: var(--w-muted) !important;
+  color: var(--w-muted);
 }
 
 html[data-visual-style="wiki"] .theme-molecule-panel {
