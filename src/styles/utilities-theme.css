@@ -610,8 +610,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-home-nav-label {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 
@@ -3228,6 +3227,13 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   color: var(--theme-selected-control-text);
   box-shadow: var(--theme-selected-control-shadow);
   --tw-ring-color: var(--theme-selected-control-border);
+}
+
+.theme-toggle-control[data-state="on"],
+.theme-toggle-control[data-state="on"]:hover {
+  border-color: var(--theme-selected-control-border);
+  background: var(--theme-selected-control-bg);
+  color: var(--theme-selected-control-text);
 }
 
 .theme-selected-control-icon {

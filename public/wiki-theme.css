@@ -923,7 +923,7 @@ html[data-visual-style="wiki"] main#main-content > div {
   gap: 1rem !important;
 }
 
-html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
+html[data-visual-style="wiki"] main#main-content.theme-page-shell > div > div.max-w-4xl {
   background: var(--w-paper);
   border: 1px solid var(--w-frame);
   padding: 1.25rem 1.5rem 2rem;
@@ -936,7 +936,7 @@ html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
     padding-right: 0 !important;
   }
 
-  html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
+  html[data-visual-style="wiki"] main#main-content.theme-page-shell > div > div.max-w-4xl {
     border-left: 0;
     border-right: 0;
     padding: 1rem 1rem 2rem;
@@ -1761,7 +1761,7 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
 }
 
 @media (max-width: 1199px) {
-  html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
+  html[data-visual-style="wiki"] main#main-content.theme-page-shell > div > div.max-w-4xl {
     margin-top: 0;
   }
 
@@ -2234,7 +2234,7 @@ html[data-visual-style="wiki"]
   font-weight: 700 !important;
 }
 
-html[data-visual-style="wiki"] .app-content main :is(h3.theme-accent-heading, .prose h3:not(:where(.index-card *))) {
+html[data-visual-style="wiki"] .app-content main :is(h3.theme-accent-heading:not(.text-sm), .prose h3:not(:where(.index-card *))) {
   font: var(--w-h3) !important;
 }
 
@@ -2457,7 +2457,7 @@ html[data-visual-style="wiki"]
     [class*="bg-\[var\(--theme-surface-muted\)\]"]:not(
       [class*="hover\:bg-\[var\(--theme-surface-muted\)\]"]
     )
-  ):where(:not(.theme-name-chip, .theme-selected-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
+  ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
   background: var(--w-cell) !important;
   background-image: none !important;
   border: 1px solid var(--w-rule) !important;
@@ -2474,7 +2474,7 @@ html[data-visual-style="wiki"]
       .theme-control-pill-quiet,
       .theme-frosted-control-hover,
       .theme-toggle-pill
-    ):where(:not(.theme-name-chip, .theme-selected-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)):hover {
+    ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)):hover {
     background: var(--w-paper) !important;
     border-color: var(--w-fill) !important;
     color: var(--w-link) !important;
@@ -2598,6 +2598,27 @@ html[data-visual-style="wiki"] body :is([role="tablist"], .theme-route-tabs-list
   background: var(--w-th) !important;
   color: var(--w-subtle) !important;
   border-color: var(--w-soft-rule) !important;
+}
+
+html[data-visual-style="wiki"]
+  body
+  [role="tablist"]:not(.theme-route-tabs-list):not(:has(img))
+  [role="tab"]:disabled {
+  background: var(--w-th) !important;
+  border-color: var(--w-soft-rule) !important;
+  color: var(--w-subtle) !important;
+}
+
+html[data-visual-style="wiki"] .theme-toggle-control {
+  background: var(--w-cell);
+  border-color: var(--w-rule);
+  color: var(--w-text);
+}
+
+html[data-visual-style="wiki"] .theme-toggle-control[data-state="on"] {
+  background: var(--w-selected) !important;
+  border-color: var(--w-fill) !important;
+  font-weight: 700;
 }
 
 html[data-visual-style="wiki"] .theme-selected-control:disabled .theme-selected-control-icon {
@@ -2769,7 +2790,7 @@ html[data-visual-style="wiki"] .theme-media-tile-title,
 html[data-visual-style="wiki"]
   .app-content
   main
-  :is(div, header, p):has(> .theme-media-tile-title)
+  :is(div, header, p):has(> .theme-media-tile-title, > div > .theme-media-tile-title)
   :is(a, .theme-name-chip, .theme-name-chip *) {
   color: var(--theme-text-on-media) !important;
 }
@@ -2965,22 +2986,34 @@ html[data-visual-style="wiki"] .ring-\[rgb\(var\(--c-brand\)\/0\.22\)\] {
   }
 }
 
+/* The page frame is the only box. Groups and results are ruled lists. */
+html[data-visual-style="wiki"] .theme-search-page-shell .theme-public-card {
+  border: 0;
+  border-top: 1px solid var(--w-rule);
+  background: none;
+  padding: 0.5rem 0 0;
+}
+
+html[data-visual-style="wiki"] .theme-search-result-divider {
+  margin: 0;
+  background: var(--w-soft-rule);
+}
+
 html[data-visual-style="wiki"] .theme-search-suggestion {
-  background: var(--w-cell);
-  background-image: none;
-  border-color: var(--w-rule);
+  background: none;
+  border-color: transparent;
   color: var(--w-text);
 }
 
 html[data-visual-style="wiki"] .theme-search-suggestion[data-highlighted="true"] {
-  border-color: var(--w-fill);
-  background: var(--w-th);
+  border-color: transparent;
+  background: var(--w-hover);
 }
 
 @media (hover: hover) {
   html[data-visual-style="wiki"] .theme-search-suggestion:hover {
-    border-color: var(--w-rule);
-    background: var(--w-th);
+    border-color: transparent;
+    background: var(--w-hover);
   }
 }
 

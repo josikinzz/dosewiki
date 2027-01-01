@@ -5,16 +5,16 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const toggleVariants = cva(
-  "theme-focus-ring inline-flex items-center justify-center text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 gap-2",
+  "theme-focus-ring theme-toggle-control inline-flex items-center justify-center text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 gap-2",
   {
     variants: {
       variant: {
         default:
-          "rounded-control border border-[var(--theme-border-subtle)] bg-transparent text-[var(--theme-text-secondary)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)] data-[state=on]:border-[var(--theme-frosted-control-hover-border)] data-[state=on]:[background:var(--theme-frosted-control-hover-bg)] data-[state=on]:text-[var(--theme-text-primary)] data-[state=on]:shadow-[var(--theme-elevation-control-active)]",
+          "rounded-control border border-[var(--theme-border-subtle)] bg-transparent text-[var(--theme-text-secondary)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)]",
         outline:
-          "rounded-control border border-[var(--theme-border-subtle)] bg-transparent hover:[background:var(--theme-frosted-control-bg)] data-[state=on]:border-[var(--theme-frosted-control-hover-border)] data-[state=on]:[background:var(--theme-frosted-control-hover-bg)] data-[state=on]:text-[var(--theme-accent-strong)]",
+          "rounded-control border border-[var(--theme-border-subtle)] bg-transparent hover:[background:var(--theme-frosted-control-bg)]",
         pill:
-          "rounded-full border border-[var(--theme-border-subtle)] bg-transparent text-[var(--theme-text-secondary)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)] data-[state=on]:border-[var(--theme-frosted-control-hover-border)] data-[state=on]:[background:var(--theme-frosted-control-hover-bg)] data-[state=on]:text-[var(--theme-text-primary)] data-[state=on]:shadow-[var(--theme-elevation-control-active)]",
+          "rounded-full border border-[var(--theme-border-subtle)] bg-transparent text-[var(--theme-text-secondary)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)]",
       },
       size: {
         default: "h-10 px-3 min-w-10",

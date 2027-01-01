@@ -41,7 +41,7 @@ export type AppearanceColorCoordinates = {
 
 export const DEFAULT_APPEARANCE_COLORS = {
   fun: {
-    light: { surfaceHue: 0, surfaceLevel: 0, accentHue: 238, accentLevel: 0.41 },
+    light: { surfaceHue: 0, surfaceLevel: 0, accentHue: 352, accentLevel: 0.8 },
     dark: { surfaceHue: 0, surfaceLevel: 0, accentHue: 352, accentLevel: 0.96 },
   },
   pro: {
