@@ -1,7 +1,7 @@
 import type { CompressedDocument } from "@server/open-data/compressedDocument";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import { gzipSync } from "node:zlib";
+import { createGunzip, gzipSync } from "node:zlib";
 import { NextResponse } from "next/server";
 import {
   buildOpenDataDocument,
@@ -28,10 +28,10 @@ export function openDataDocumentResponse(
 }
 
 export function streamOpenDataDocumentResponse(name: string, document: CompressedDocument) {
-  const body = Readable.from(document.parts);
+  const body = Readable.from(document.parts).pipe(createGunzip());
   return new NextResponse(Readable.toWeb(body) as ReadableStream<Uint8Array>, {
     headers: {
-      ...downloadHeaders(name, true),
+      ...downloadHeaders(name, false),
       "X-Open-Data-Count": String(document.count),
       "X-Open-Data-Bytes": String(document.bytes),
       "X-Open-Data-Revision": document.revision,

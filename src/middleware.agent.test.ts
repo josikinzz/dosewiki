@@ -53,12 +53,12 @@ describe("agent Markdown routing", () => {
     }
   });
 
-  it("serves plain open data only to clients that do not accept gzip", async () => {
+  it("rewrites only precompressed English downloads for clients without gzip", async () => {
     const { middleware } = await import("./middleware");
     expect(rewrittenPath(await middleware(makePublicRequest("/open-data/SubstanceIndex.json"))))
       .toBe("/open-data/uncompressed/SubstanceIndex.json");
     expect(rewrittenPath(await middleware(makePublicRequest("/open-data/zh-Hans/EffectIndex.json", { "accept-encoding": "identity" }))))
-      .toBe("/open-data/uncompressed/zh-Hans/EffectIndex.json");
+      .toBeNull();
     expect(rewrittenPath(await middleware(makePublicRequest("/open-data/SubstanceIndex.json", { "accept-encoding": "gzip, br" })))).toBeNull();
   });
 });
