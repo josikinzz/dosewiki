@@ -706,9 +706,9 @@ html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
   color: var(--w-muted) !important;
 }
 
-html[data-visual-style="wiki"] main div.text-center.text-sm.italic .theme-beta-disclaimer-shell {
-  margin: 0 !important;
-  max-width: none !important;
+html[data-visual-style="wiki"] main .theme-beta-disclaimer-shell {
+  margin-inline: auto !important;
+  text-align: center !important;
 }
 
 html[data-visual-style="wiki"] .theme-beta-disclaimer {
@@ -1174,8 +1174,8 @@ html[data-visual-style="wiki"] h4 {
   color: var(--w-heading) !important;
 }
 
-html[data-visual-style="wiki"] #subjective-effects .pl-5 {
-  padding-left: 0 !important;
+html[data-visual-style="wiki"] #subjective-effects .theme-effect-subcategory {
+  padding-inline-start: 0 !important;
   padding-top: 0.6rem !important;
 }
 
@@ -1187,7 +1187,7 @@ html[data-visual-style="wiki"] #subjective-effects .space-y-6 > * + * {
   margin-top: 0.45rem !important;
 }
 
-html[data-visual-style="wiki"] #subjective-effects .pl-5 > * + * {
+html[data-visual-style="wiki"] #subjective-effects .theme-effect-subcategory > * + * {
   margin-top: 0.3rem !important;
 }
 
@@ -1351,11 +1351,11 @@ html[data-visual-style="wiki"] #subjective-effects .theme-effect-note {
     background: none !important;
   }
 
-  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section .pl-5 {
+  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section .theme-effect-subcategory {
     padding-top: 0.9rem !important;
   }
 
-  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section .pl-5:first-child {
+  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section .theme-effect-subcategory:first-child {
     padding-top: 0 !important;
   }
 
@@ -1363,8 +1363,8 @@ html[data-visual-style="wiki"] #subjective-effects .theme-effect-note {
     #subjective-effects
     .theme-effects-masonry
     > section
-    .pl-5
-    + .pl-5::before {
+    .theme-effect-subcategory
+    + .theme-effect-subcategory::before {
     margin-bottom: 0.9rem;
   }
 }

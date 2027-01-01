@@ -3481,6 +3481,17 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   border-bottom: 1px solid var(--theme-toc-strip-bar-border-color);
 }
 
+/* Mobile browsers can place the header and strip a fraction of a pixel apart
+   while scrolling. This tucks the bar's background under the header. */
+.theme-toc-strip-bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 4px;
+  background: inherit;
+  pointer-events: none;
+}
+
 .theme-article-toc-item:focus-visible {
   outline: 1px solid var(--theme-text-secondary);
   outline-offset: -2px;

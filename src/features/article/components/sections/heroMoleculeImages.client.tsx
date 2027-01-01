@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useRef, type SyntheticEvent } from "react";
-import { Icon } from "@/components/common/Icon";
 import { MoleculeImage } from "@/components/pages/MoleculeImage";
 import { useT } from "@/i18n/client";
 
@@ -111,13 +110,6 @@ export function HeroMoleculeImage({
         onClick={toggle}
         className={`theme-focus-ring theme-hero-molecule-zoom relative block w-full rounded-control ${enlarged ? "cursor-zoom-out" : "cursor-zoom-in"}`}
       >
-        {!enlarged && (
-          <Icon
-            icon="lucide:maximize-2"
-            size={15}
-            className="theme-structure-zoom-icon"
-          />
-        )}
         <MoleculeImage
           src={src}
           alt={alt}

@@ -706,9 +706,9 @@ html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
   color: var(--w-muted) !important;
 }
 
-html[data-visual-style="wiki"] main div.text-center.text-sm.italic .theme-beta-disclaimer-shell {
-  margin: 0 !important;
-  max-width: none !important;
+html[data-visual-style="wiki"] main .theme-beta-disclaimer-shell {
+  margin-inline: auto !important;
+  text-align: center !important;
 }
 
 html[data-visual-style="wiki"] .theme-beta-disclaimer {
