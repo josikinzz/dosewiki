@@ -580,4 +580,34 @@ test("pure foreign legal citations are not rejected as untranslated while Englis
       locale: fr,
     }).defects.includes(DEFECT_CODES.UNTRANSLATED),
   );
+  assert.ok(
+    validateSegment({
+      source: "Users report strong visual effects following law changes.",
+      target: "Users report strong visual effects following law changes.",
+      locale: fr,
+    }).defects.includes(DEFECT_CODES.UNTRANSLATED),
+  );
+});
+
+test("review hardening: CJK attached units, swapped localized doses, compound numbers, and whole-token Arabic/Korean names", () => {
+  const zh = resolveLocale("zh-Hans");
+  const de = resolveLocale("de");
+  const ar = resolveLocale("ar");
+  assert.deepEqual(
+    validateSegment({ source: "A dose is 10 mg taken orally.", target: "剂量为10mg口服。", locale: zh }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Light 1.5 mg, strong 3.5 mg.", target: "Leicht 3,5 mg, stark 1,5 mg.", locale: de }).defects.includes(DEFECT_CODES.NUMBER_ORDER),
+  );
+  assert.ok(
+    validateSegment({ source: "A dose of two hundred mg.", target: "Eine Dosis von 100 mg.", locale: de }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.deepEqual(
+    validateSegment({ source: "A dose of two hundred mg.", target: "Eine Dosis von 200 mg.", locale: de }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Products such as Darvon and Darvocet were withdrawn.", target: "تم سحب منتجات مثل Darvon وdarv من السوق.", locale: ar }).defects.includes(DEFECT_CODES.SCRIPT_LEAK),
+  );
 });
