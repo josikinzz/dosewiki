@@ -715,3 +715,45 @@ test("bracketed social handles, verbatim court ordinals, foreign statutes, and c
     [],
   );
 });
+
+test("PR #246 review hardening: locants, 百万, hidden Arabic commas, ReDoS, centuries, dates, counters, and redose excess", () => {
+  const zh = resolveLocale("zh-Hans");
+  const ja = resolveLocale("ja");
+
+  assert.ok(
+    validateSegment({ source: "4-methylmethcathinone is a stimulant.", target: "5-甲基甲卡西酮是一种兴奋剂。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.deepEqual(
+    validateSegment({ source: "4-methylmethcathinone is a stimulant.", target: "4-甲基甲卡西酮是一种兴奋剂。", locale: zh }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "The dose is 1000000 units.", target: "剂量为两百万单位。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_MISMATCH),
+  );
+  assert.deepEqual(
+    validateSegment({ source: "The dose is 1000000 units.", target: "剂量为一百万单位。", locale: zh }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "The fine is 1,000,000 CFA.", target: "罰金は百万CFAである。", locale: ja }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "The amount was 1،000 mg.", target: "剂量为1،000毫克，另加1000毫克。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  const start = performance.now();
+  validateSegment({ source: `Schedule ${"I".repeat(24)}z`, target: "附表，剂量为25毫克。", locale: zh });
+  assert.ok(performance.now() - start < 200, "LEGAL_NUMERAL should not backtrack exponentially");
+  assert.ok(
+    validateSegment({ source: "Since the 1970s, the standard dose is 50 mg.", target: "自二十世纪七十年代以来，标准剂量为50毫克，另加20毫克。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.ok(
+    validateSegment({ source: "On November 1, 2020, take 25 mg.", target: "2020年11月1日服用25毫克，另加11毫克。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.ok(
+    validateSegment({ source: "Take 1 tablet each morning.", target: "每天早晨服用1片，另加1毫克。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.ok(
+    validateSegment({ source: "Excess sweating was reported after redosing.", target: "过量服用后出现多汗。", locale: zh }).defects.includes(DEFECT_CODES.CLINICAL_MISMATCH),
+  );
+});

@@ -56,26 +56,47 @@ const KINA_PREFIX = /(?<![A-Za-z0-9])K(?=\d{1,3}(?:,\d{3})+)/g;
 
 const LOCANT_SET = /\d+(?:[,،]\d+)+-(?=\p{L}|\s|$|[.,;)])|\d+(?:[,،]\d+)+\s+(?=(?:positional\s+)?isomers?\b)/giu;
 
-function stripNonMeasurementDigits(text) {
-  return text
+function stripChineseTargetLocants(target, source) {
+  const explicitSourceLocants = new Set(
+    [...source.matchAll(/(?<![:\d])(\d+(?:[,،，]\d+)*)-(?=[A-Za-zÀ-ɏ甲乙丙丁戊己氟氯溴碘羟氧氨硝苯吡吲色])/gu)].map(
+      (match) => match[1].replace(/[،，]/g, ","),
+    ),
+  );
+  const hasMephedroneAlias = /\bmephedrone\b/i.test(source) && !/\b\d+-methylmethcathinone\b/i.test(source);
+  return target.replace(/(?<![:\d])(\d+(?:[,，]\d+)*)-(?=([甲乙丙丁戊己氟氯溴碘羟氧氨硝苯吡吲色][\u4E00-\u9FFF]*))/gu, (full, locant, stem) => {
+    const normalized = locant.replace(/，/g, ",");
+    if (normalized === "5" && stem.startsWith("羟色胺")) return " ";
+    if (hasMephedroneAlias && normalized === "4" && stem.startsWith("甲基甲卡西酮")) return " ";
+    if (explicitSourceLocants.has(normalized)) return " ";
+    return full;
+  });
+}
+
+function stripNonMeasurementDigits(text, { stripChineseLocants = false } = {}) {
+  let result = text
     .replace(CITE_MARKER, " ")
     .replace(CURRENCY_PREFIX, "$1 ")
     .replace(KINA_PREFIX, "K ")
     .replace(/(?<![\d-])((?:18|19|20)\d\d)-(?=\p{L})/gu, "$1 ")
     .replace(UNIT_SUFFIX, "$1 $2 ")
     .replace(LOCANT_SET, " ")
-    .replace(/(?<![:\d])\d+(?:[,，]\d+)*-(?=[甲乙丙丁戊己氟氯溴碘羟氧氨硝苯吡吲色])/gu, " ")
+    .replace(/(?<![:\d])5-(?=羟色胺)/gu, " ");
+  if (stripChineseLocants) {
+    result = result.replace(/(?<![:\d])\d+(?:[,，]\d+)*-(?=[甲乙丙丁戊己氟氯溴碘羟氧氨硝苯吡吲色])/gu, " ");
+  }
+  return result
     .replace(/\d[A-Za-z0-9.\u0370-\u03ff,[\]-]*[A-Za-z\u0370-\u03ff][A-Za-z0-9.\u0370-\u03ff,[\]-]*/g, " ")
     .replace(/[A-Za-z\u0370-\u03ff][A-Za-z0-9.\u0370-\u03ff,[\]-]*\d[A-Za-z0-9.\u0370-\u03ff,[\]-]*/g, " ");
 }
 
 const SCALE_WORDS = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
 
-function normalizeDigits(text) {
+function normalizeDigits(text, options) {
   return stripNonMeasurementDigits(
     text
       .replace(/^([ \t]*)-(?=\d)/gm, "$1 ")
       .replace(/(?<=\d)[\u00a0\u202f](?=\d{3}\b)/g, ""),
+    options,
   ).replace(/[\uff10-\uff19]/g, (digit) =>
     String.fromCharCode(digit.charCodeAt(0) - 0xfee0),
   );
@@ -83,8 +104,8 @@ function normalizeDigits(text) {
 
 const RANGE_GAP = /^[\s$€£¥]*(?:to|and|or|through|[-–—~])?[\s$€£¥]*$/i;
 
-export function extractNumberTokens(text) {
-  const normalized = normalizeDigits(text);
+export function extractNumberTokens(text, options) {
+  const normalized = normalizeDigits(text, options);
   const pattern = /(\d+(?:[.,]\d+)*)(\s*(?:thousand|million|billion|trillion))?/gi;
   const tokens = [];
   for (const match of normalized.matchAll(pattern)) {
@@ -108,8 +129,8 @@ export function extractNumberTokens(text) {
   return tokens;
 }
 
-export function extractNumbers(text) {
-  return extractNumberTokens(text).map((token) => token.value);
+export function extractNumbers(text, options) {
+  return extractNumberTokens(text, options).map((token) => token.value);
 }
 
 export function myriadForms(value, scale) {
@@ -155,6 +176,8 @@ function localizedNumberForms(value) {
   return forms;
 }
 
+const ONE_MILLION_CJK = /(?<![\d零〇一二两三四五六七八九十百千万亿])(?:一)?百万/gu;
+
 export function compareNumbers(source, target) {
   for (const [fraction, decimal, words] of FRACTIONS) {
     if (!source.includes(fraction)) continue;
@@ -173,11 +196,12 @@ export function compareNumbers(source, target) {
     }
     target = target.replace(words, (word) => remaining-- > 0 ? ` ${decimal ?? fraction} ` : word);
   }
-  const sourceTokens = extractNumberTokens(source);
+  const sourceTokens = extractNumberTokens(source, { stripChineseLocants: true });
   const targetCounts = new Map();
-  for (const value of extractNumbers(target)) {
+  for (const value of extractNumbers(stripChineseTargetLocants(target, source))) {
     targetCounts.set(value, (targetCounts.get(value) ?? 0) + 1);
   }
+  let remainingOneMillionCjk = (target.match(ONE_MILLION_CJK) ?? []).length;
 
   const consume = (value) => {
     const remaining = targetCounts.get(value) ?? 0;
@@ -197,7 +221,11 @@ export function compareNumbers(source, target) {
     if (dateParts && dateParts.slice(1).every((part) => consume(part) || consume(part.replace(/^0+(?=\d)/, "")))) continue;
     if (scale === 1 && /^\d+0000$/.test(unpadded)) {
       const wan = String(Number(unpadded) / 1e4);
-      if (consume(wan) || chineseNumeralForms(wan).some((form) => target.includes(`${form}万`)) || (wan === "100" && target.includes("百万"))) continue;
+      if (consume(wan) || chineseNumeralForms(wan).some((form) => target.includes(`${form}万`))) continue;
+      if (wan === "100" && remainingOneMillionCjk > 0) {
+        remainingOneMillionCjk -= 1;
+        continue;
+      }
     }
     dropped.push(value);
   }
@@ -506,10 +534,10 @@ export function compareHtmlMarkup(source, target) {
 
 function hiddenSourceDigits(source) {
   const counted = new Map();
-  for (const value of extractNumbers(source)) counted.set(value, (counted.get(value) ?? 0) + 1);
+  for (const value of extractNumbers(source, { stripChineseLocants: true })) counted.set(value, (counted.get(value) ?? 0) + 1);
   const hidden = [];
-  for (const run of source.replace(CITE_MARKER, " ").match(/\d+(?:[,،.]\d+)*/g) ?? []) {
-    const normalized = run.replace(/،/g, ",").replace(/,(?=\d{3}\b)/g, "");
+  for (const run of source.replace(CITE_MARKER, " ").match(/\d+(?:[.,]\d+)*/g) ?? []) {
+    const normalized = run.replace(/,(?=\d{3}\b)/g, "");
     const remaining = counted.get(normalized) ?? 0;
     if (remaining > 0) {
       counted.set(normalized, remaining - 1);
@@ -520,15 +548,23 @@ function hiddenSourceDigits(source) {
   return hidden;
 }
 
-const LEGAL_NUMERAL = /\b(?:schedules?|annexe?s?|class(?:es)?|parts?|pt\.?|articles?|sections?|sec\.?|tables?|tabelas?|tableaux?|tablas?|cuadros?|lists?|listas?|categor(?:y|ies)|groups?|grp\.?|verzeichnis(?:se)?|anh[aä]nge?)\s+((?:(?:VIII|VII|III|II|IV|IX|VI|I|V|X)(?:\s*(?:,|and|or|to|through|[-–—]|et|und|y|e|i|a)\s*)?)+)\b/gi;
+const ROMAN_TOKEN = "(?:VIII|VII|III|II|IV|IX|VI|I|V|X)";
+const LEGAL_SEP = "(?:\\s*,\\s*(?:(?:and|or|et|und|y|e|i|a)\\s+)?|\\s+(?:and|or|to|through|et|und|y|e|i|a)\\s+|\\s*[-–—]\\s*)";
+const LEGAL_NUMERAL = new RegExp(
+  `\\b(?:schedules?|annexe?s?|class(?:es)?|parts?|pt\\.?|articles?|sections?|sec\\.?|tables?|tabelas?|tableaux?|tablas?|cuadros?|lists?|listas?|categor(?:y|ies)|groups?|grp\\.?|verzeichnis(?:se)?|anh[aä]nge?)\\s+(${ROMAN_TOKEN}(?:${LEGAL_SEP}${ROMAN_TOKEN})*)\\b`,
+  "gi",
+);
 const ROMAN_VALUES = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
 const MONTH_NUMBERS = new Map([
   ["january", "1"], ["february", "2"], ["march", "3"], ["april", "4"], ["may", "5"], ["june", "6"],
   ["july", "7"], ["august", "8"], ["september", "9"], ["october", "10"], ["november", "11"], ["december", "12"],
 ]);
-const CENTURY_MARKER = /世纪|世紀|세기|Jahrhundert|siècle|siglo|século|eeuw|století|wiek|век|قرن|शताब्दी|सदी/iu;
+const TARGET_CENTURY_NUMBER =
+  /(?<!\d)(\d{1,2})\s*(?:世纪|世紀|세기|(?:e|er|è|ème|th|st|nd|rd|वीं)?\s*(?:Jahrhundert|siècle|eeuw|století|wiek\p{L}*|век\p{L}*|सदी|शताब्दी)|\.?\s*(?:Jahrhundert|století|wiek\p{L}*|век\p{L}*))|(?:siglo|século|القرن)\s*(\d{1,2})(?!\d)/giu;
+const TARGET_MONTH_EXPRESSION = /(?<!\d)0?(1[0-2]|[1-9])\s*[月월]/gu;
 const CJK_SINGLE_UNIT_SOURCE = /\b(?:per|each|every|single|daily|weekly|monthly|yearly|annual(?:ly)?|a\s+(?:day|week|month|year|serving|dose|unit|time|person|tablet|capsule|visitor|further|year-long))\b/gi;
-const CJK_ONE_COUNTER = /(?<!\d)1\s*(?:回分?|単位|錠|カプセル|日|週|か月|ヶ月|カ月|年|人|度|회|단위|정|캡슐|일|주|개월|년|명|번|次|剂|粒|片|天|周|个月|份)/gu;
+const CJK_ONE_COUNTER = /(?<!\d)1\s*(?:回(?:分|あたり|につき)|単位(?:あたり|につき)|日|週|か月|ヶ月|カ月|年|회(?:당|분|\s*투여량당)|단위당|일|주|개월|년|天|周|个月)/gu;
+const SOURCE_EXPLICIT_ONE_PERIOD = /\b1\s*(?:day|week|month|year|dose|unit|serving)\b/gi;
 const ENGLISH_NUMBER_VALUES = new Map([
   ...[
     "one first", "two second", "three third", "four fourth", "five fifth", "six sixth",
@@ -619,28 +655,56 @@ function unexplainedAdditions(source, added, target = "") {
     }
     return false;
   };
+  const dateMonthCounts = new Map();
   for (const options of sourceDates(source)) {
     const parts = new Set(options.flatMap((date) => [date.y, date.m, date.d].filter((part) => part !== undefined).map(String)));
     for (const part of parts) excuse(part);
+    for (const month of new Set(options.map((date) => date.m).filter((m) => m !== undefined).map(String))) {
+      dateMonthCounts.set(month, (dateMonthCounts.get(month) ?? 0) + 1);
+    }
   }
   for (const match of source.matchAll(LEGAL_NUMERAL)) {
     for (const roman of match[1].match(/\b(?:VIII|VII|III|II|IV|IX|VI|I|V|X)\b/gi) ?? []) {
       excuse(String(ROMAN_VALUES[roman.toUpperCase()]));
     }
   }
-  const hasCentury = CENTURY_MARKER.test(target);
+  const targetCenturyCounts = new Map();
+  for (const match of target.matchAll(TARGET_CENTURY_NUMBER)) {
+    const num = (match[1] ?? match[2]).replace(/^0+(?=\d)/, "");
+    targetCenturyCounts.set(num, (targetCenturyCounts.get(num) ?? 0) + 1);
+  }
   for (const match of source.matchAll(/\b(18|19|20)(\d0)s\b/g)) {
     excuse(match[2]);
-    if (hasCentury) excuse(String(Number(match[1]) + 1));
+    const century = String(Number(match[1]) + 1);
+    const available = targetCenturyCounts.get(century) ?? 0;
+    if (available > 0 && excuse(century)) {
+      targetCenturyCounts.set(century, available - 1);
+    }
   }
+  const targetMonthCounts = new Map();
+  for (const match of target.matchAll(TARGET_MONTH_EXPRESSION)) {
+    const month = match[1];
+    targetMonthCounts.set(month, (targetMonthCounts.get(month) ?? 0) + 1);
+  }
+  for (const [month, covered] of dateMonthCounts) {
+    targetMonthCounts.set(month, Math.max(0, (targetMonthCounts.get(month) ?? 0) - covered));
+  }
+  const sourceMonthCounts = new Map();
   for (const match of source.matchAll(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/gi)) {
     const month = MONTH_NUMBERS.get(match[1].toLowerCase());
-    if (month && new RegExp(`(?<!\\d)0?${month}\\s*[月월]`, "u").test(target)) excuse(month);
+    if (month) sourceMonthCounts.set(month, (sourceMonthCounts.get(month) ?? 0) + 1);
+  }
+  for (const [month, count] of sourceMonthCounts) {
+    const standaloneSource = Math.max(0, count - (dateMonthCounts.get(month) ?? 0));
+    const standaloneTarget = targetMonthCounts.get(month) ?? 0;
+    for (let i = 0; i < Math.min(standaloneSource, standaloneTarget); i += 1) excuse(month);
   }
   const cjkOneCounters = (target.match(CJK_ONE_COUNTER) ?? []).length;
-  if (cjkOneCounters > 0) {
+  const sourceExplicitOnePeriods = (source.match(SOURCE_EXPLICIT_ONE_PERIOD) ?? []).length;
+  const unmatchedOneCounters = Math.max(0, cjkOneCounters - sourceExplicitOnePeriods);
+  if (unmatchedOneCounters > 0) {
     const sourceSingleUnits = (source.match(CJK_SINGLE_UNIT_SOURCE) ?? []).length;
-    for (let count = 0; count < Math.min(cjkOneCounters, sourceSingleUnits); count += 1) excuse("1");
+    for (let count = 0; count < Math.min(unmatchedOneCounters, sourceSingleUnits); count += 1) excuse("1");
   }
   for (const value of englishSpokenNumbers(source)) excuse(value);
   for (const run of source.match(/[〇零一二三四五六七八九十百千万]+/gu) ?? []) excuse(String(cjkNumber(run)));
@@ -952,12 +1016,14 @@ const MOOD_WORDS = {
   es: /\bdepresivos\b/i, fa: /افسردگی/, ar: /اكتئاب/, ja: /抑うつ/, hi: /अवसादहारी/,
 };
 
+const EXCESSIVE_REDOSING = /\bexcessive\s+(?:re-?dos|dos|use|intake|consumption)|\b(?:re-?dos(?:e[ds]?|ing)|intake|dos(?:e[ds]?|age|ing))\b[^.;!?]{0,80}\bexcessive\b/i;
+
 function clinicalMismatch(source, target, code) {
   const mood = source.replace(/\b(?:CNS|central nervous system|respiratory)\s+depression\b/gi, "");
   if ((source !== mood || /\bdepressants?\b/i.test(source)) && !/\b(?:depress(?:ion|ed|ives?)|anti[- ]?depressants?)\b/i.test(mood) && MOOD_WORDS[code]?.test(target)) return "depressant";
   if (/\bre-?dos(?:e[ds]?|ing)\b/i.test(source) && !/\boverdos/i.test(source) &&
-      (/передозиров|Überdosier|sobredos|surdose|اوردوز|جرعة\s+زائدة|과다\s*복용|過量摂取/iu.test(target) ||
-       (!/\bexcess(?:ive)?\b/i.test(source) && /过量/u.test(target)))) return "redose";
+      (/передозиров|Überdosier|sobredos|surdose|اوردوز|جرعة\s+زائدة|과다\s*복용|過量摂取|药物过量|过量服用/iu.test(target) ||
+       (!EXCESSIVE_REDOSING.test(source) && /过量/u.test(target)))) return "redose";
   if (/\bpsilocin\b/i.test(source) && !/\bpsilocybin/i.test(source) &&
       /psilocybin|シロシビン|サイロシビン|裸盖菇素|赛洛西宾|پسیلوسایبین|سیلوسایبین/i.test(target)) return "psilocin";
   if (/\banterograde\b/i.test(source) && !/\bretrograde\b/i.test(source) &&
