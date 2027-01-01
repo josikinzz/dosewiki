@@ -17,6 +17,10 @@ const CONTENT_TYPE_BY_EXTENSION = {
 
 const WITHDRAWAL_PREFIX = "_withdrawals/";
 
+// Keys are content hashes, so bytes never change and browsers can keep them.
+// Edge caches stay off: every network request must reach the withdrawal check.
+const MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
 function publicResponse(status, body = null) {
   return new Response(body, {
     status,
@@ -38,7 +42,7 @@ function objectHeaders(object, key) {
     headers.set("content-type", CONTENT_TYPE_BY_EXTENSION[extension] ?? "application/octet-stream");
   }
   headers.set("etag", object.httpEtag);
-  headers.set("cache-control", "no-store");
+  headers.set("cache-control", MEDIA_CACHE_CONTROL);
   headers.set("cdn-cache-control", "no-store");
   headers.set("cloudflare-cdn-cache-control", "no-store");
   headers.set("accept-ranges", "bytes");

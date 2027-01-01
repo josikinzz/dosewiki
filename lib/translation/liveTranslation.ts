@@ -42,9 +42,8 @@ import {
   PUBLIC_DATA_CACHE_TAGS,
   PUBLIC_TRANSLATIONS_TAG,
   publicEffectTag,
-  publicReplicationTranslationTag,
   publicSubstanceTag,
-  publicSubstanceTranslationTag,
+  publicTranslationTag,
 } from "../data/publicData.cacheTags";
 import { isBuildCorpusSnapshotMode } from "../postgres/runtime/buildSnapshotMode";
 import { isPublishableReplication } from "../../src/types/replications";
@@ -473,13 +472,6 @@ const KIND_DATA_TAG: Record<TranslationRecordKind, (slug: string) => string> = {
   profile: () => PUBLIC_DATA_CACHE_TAGS.contributors,
 };
 
-// Substance and replication translations publish per-record tags; every
-// other kind refreshes on the mirror page's own revalidation window.
-const PER_RECORD_TRANSLATION_TAG: Partial<Record<TranslationRecordKind, (locale: string, slug: string) => string>> = {
-  article: publicSubstanceTranslationTag,
-  replication: publicReplicationTranslationTag,
-};
-
 // Only Next's server runtime has the data cache; scripts and tests read
 // directly, and the build snapshot is already in memory.
 function shouldCacheLocalization(localeCode: string): boolean {
@@ -487,8 +479,7 @@ function shouldCacheLocalization(localeCode: string): boolean {
 }
 
 function localizedRecordTags(localeCode: string, kind: TranslationRecordKind, slug: string): string[] {
-  const translationTag = PER_RECORD_TRANSLATION_TAG[kind]?.(localeCode, slug);
-  return [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_TRANSLATIONS_TAG, KIND_DATA_TAG[kind](slug), ...(translationTag ? [translationTag] : [])];
+  return [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_TRANSLATIONS_TAG, KIND_DATA_TAG[kind](slug), publicTranslationTag(localeCode, kind, slug)];
 }
 
 async function localizeRecordUncached<T extends { slug: string }>(
@@ -606,7 +597,7 @@ export async function localizeRecords<T extends { slug: string }>(
   localeCode: string,
   kind: TranslationRecordKind,
 ): Promise<LocalizedRecords<T>> {
-  if (!shouldCacheLocalization(localeCode) || PER_RECORD_TRANSLATION_TAG[kind]) {
+  if (!shouldCacheLocalization(localeCode) || kind === "article" || kind === "replication") {
     return localizeRecordsUncached(records, localeCode, kind);
   }
   const cached = await localizeRecordsCached(records, localeCode, kind);

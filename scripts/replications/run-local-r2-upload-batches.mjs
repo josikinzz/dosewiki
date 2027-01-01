@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze.ts";
 import { authorizeStorageWrite } from "../lib/storage-write-authorization.mjs";
+import { MEDIA_CACHE_CONTROL } from "./mediaCacheControl.mjs";
 
 const OPERATION = "upload-local-r2-media";
 const BUCKET = "replications";
@@ -178,7 +179,7 @@ export function validatePublicCanaryReceipt(plan, records, planSha256) {
       throw new Error(`Public canary receipt drift for ${key}`);
     }
     const headers = record.delivery_headers ?? {};
-    if (headers.content_type !== object.contentType || !/(?:^|,)\s*no-store\s*(?:,|$)/i.test(headers.cache_control ?? "") || !/^inline(?:;|$)/i.test(headers.content_disposition ?? "") || headers.accept_ranges !== "bytes") {
+    if (headers.content_type !== object.contentType || headers.cache_control !== MEDIA_CACHE_CONTROL || !/^inline(?:;|$)/i.test(headers.content_disposition ?? "") || headers.accept_ranges !== "bytes") {
       throw new Error(`Public canary delivery contract failed for ${key}`);
     }
   }

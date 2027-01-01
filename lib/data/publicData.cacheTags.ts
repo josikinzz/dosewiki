@@ -1,3 +1,5 @@
+import type { TranslatedRecordKind } from "../next/publicationWire";
+
 export const PUBLIC_DATA_CACHE_TAGS = {
   all: "data-public",
   substances: "data-public:substances",
@@ -21,7 +23,7 @@ export const publicSubstanceTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.su
 export const PUBLIC_TRANSLATIONS_TAG = "data-public:translations";
 export const PUBLIC_TRANSLATED_PAGE_INDEX_TAG = "data-public:translated-page-index";
 export const PUBLIC_TRANSLATION_CREDITS_TAG = "data-public:translation-credits";
-export const publicTranslationTag = (locale: string, kind: "article" | "replication", slug: string) =>
+export const publicTranslationTag = (locale: string, kind: "article" | TranslatedRecordKind, slug: string) =>
   `${PUBLIC_TRANSLATIONS_TAG}:${locale}:${kind}:${slug}`;
 export const publicSubstanceTranslationTag = (locale: string, slug: string) => publicTranslationTag(locale, "article", slug);
 export const publicReplicationTranslationTag = (locale: string, slug: string) => publicTranslationTag(locale, "replication", slug);

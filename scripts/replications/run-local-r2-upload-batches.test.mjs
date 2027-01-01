@@ -60,7 +60,7 @@ function writeFixture(root) {
     sha256: canary.sha256,
     size: canary.byteSize,
     contentType: canary.contentType,
-    delivery_headers: { content_type: canary.contentType, cache_control: "no-store", content_disposition: "inline", accept_ranges: "bytes" },
+    delivery_headers: { content_type: canary.contentType, cache_control: "public, max-age=31536000, immutable", content_disposition: "inline", accept_ranges: "bytes" },
   })}\n`);
 
   const bin = path.join(root, "bin");

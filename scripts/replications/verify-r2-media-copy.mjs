@@ -6,6 +6,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { getFlagValue } from "../lib/data-ops-run-context.mjs";
+import { MEDIA_CACHE_CONTROL } from "./mediaCacheControl.mjs";
 
 const DEFAULT_CONCURRENCY = 4;
 
@@ -58,7 +59,7 @@ export function validateDeliveryHeaders(headers, object, label) {
     throw new Error(`${label} content type mismatch for ${object.key}: expected ${object.contentType}, got ${contentType}`);
   }
   const cacheControl = headers.get("cache-control") ?? "";
-  if (!/(?:^|,)\s*no-store\s*(?:,|$)/i.test(cacheControl)) {
+  if (cacheControl !== MEDIA_CACHE_CONTROL) {
     throw new Error(`${label} cache policy mismatch for ${object.key}`);
   }
   const contentDisposition = headers.get("content-disposition") ?? "";

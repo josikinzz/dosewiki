@@ -18,8 +18,7 @@ import {
   PUBLIC_DATA_CACHE_TAGS,
   PUBLIC_TRANSLATED_PAGE_INDEX_TAG,
   publicEffectTag,
-  publicReplicationTranslationTag,
-  publicSubstanceTranslationTag,
+  publicTranslationTag,
 } from "../data/publicData.cacheTags";
 import type { PublicRoutePlan, PublicRouteSource } from "../next/publicRoutePlan";
 import { parseTranslationJobSlug, translationJobSlug, type TranslationRecordKind } from "./liveTranslation";
@@ -210,20 +209,17 @@ function isIndexedKind(kind: TranslationRecordKind): kind is IndexedKind {
   return kind in INDEXED_ROUTE_FAMILIES;
 }
 
-function pageCoverageTags(kind: TranslationRecordKind, slug: string): string[] {
+function pageCoverageTags(kind: IndexedKind, slug: string): string[] {
+  const translations = PUBLIC_LOCALES.map((locale) => publicTranslationTag(locale.code, kind, slug));
   switch (kind) {
-    case "article":
-      return PUBLIC_LOCALES.map((locale) => publicSubstanceTranslationTag(locale.code, slug));
-    case "replication":
-      return PUBLIC_LOCALES.map((locale) => publicReplicationTranslationTag(locale.code, slug));
     case "effect":
-      return [publicEffectTag(slug)];
+      return [...translations, publicEffectTag(slug)];
     case "report":
-      return [PUBLIC_DATA_CACHE_TAGS.reports];
+      return [...translations, PUBLIC_DATA_CACHE_TAGS.reports];
     case "library":
-      return [PUBLIC_DATA_CACHE_TAGS.articles];
+      return [...translations, PUBLIC_DATA_CACHE_TAGS.articles];
     default:
-      return [];
+      return translations;
   }
 }
 

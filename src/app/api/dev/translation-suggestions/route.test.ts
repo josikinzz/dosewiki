@@ -146,7 +146,7 @@ describe("accepting and declining", () => {
     await POST(post(decline));
     expect(publish.publishPublicCache).not.toHaveBeenCalled();
     await POST(post(accept));
-    expect(publish.publishPublicCache).toHaveBeenCalledWith({ targets: [{ kind: "effect", slug: "sample" }], source: "manual" });
+    expect(publish.publishPublicCache).toHaveBeenCalledWith({ targets: [{ kind: "record-translation", recordKind: "effect", slug: "sample", locale: "zh-Hans" }], source: "manual" });
   });
 });
 
