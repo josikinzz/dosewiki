@@ -1,3 +1,4 @@
+import { PROFILE_SECTION_ANCHOR_CLASS, PROFILE_SECTION_IDS } from "./profileSections";
 import { type ReactNode } from "react";
 import { t } from "@/i18n/server";
 import {
@@ -24,8 +25,6 @@ import {
   UserTripReportsSection,
 } from "./UserProfileExpandableSections";
 import {
-  PROFILE_SECTION_ANCHOR_CLASS,
-  PROFILE_SECTION_IDS,
   ProfileContributionCounts,
 } from "./ProfileContributionCounts";
 
@@ -102,7 +101,7 @@ export function UserProfilePage({
 
         <div className="flex min-w-0 max-w-full flex-col items-center gap-4">
           <div className="min-w-0 max-w-full">
-            <h1 className="theme-accent-heading font-display break-words text-4xl font-bold tracking-tight sm:text-5xl">
+            <h1 className="type-item-title theme-accent-heading">
               {profile.displayName}
             </h1>
             <p className="theme-text-muted mt-2 min-w-0 max-w-full break-words text-base font-medium [overflow-wrap:anywhere]">

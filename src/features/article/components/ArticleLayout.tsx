@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import "@/styles/article-density.css";
 import "@/styles/article-hero.css";
 import "@/styles/article-infobox.css";
 import "@/styles/substance-disclosures.css";
@@ -191,7 +192,7 @@ export function ArticleLayout({
         {(showBetaDisclaimer || readerEdits) && (
           <div className="flex items-center justify-end gap-3">
             {showBetaDisclaimer && (
-              <div className="min-w-0 flex-1 text-center text-sm italic text-balance">
+              <div className="min-w-0 flex-1 text-center text-sm text-balance">
                 <BetaDisclaimer />
               </div>
             )}

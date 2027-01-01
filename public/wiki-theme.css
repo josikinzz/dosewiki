@@ -668,13 +668,6 @@ html[data-visual-style="wiki"] .type-meta-label {
   letter-spacing: 0 !important;
 }
 
-html[data-visual-style="wiki"] .theme-beta-shimmer {
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  animation: none;
-  color: var(--w-muted) !important;
-}
-
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
   color: var(--w-muted);
 }
@@ -1014,13 +1007,6 @@ html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel .mt-
   color: var(--w-text) !important;
 }
 
-html[data-visual-style="wiki"][data-theme="dark"]
-  main
-  div.text-center.text-sm.italic
-  .theme-beta-shimmer {
-  color: #e0a0a0 !important;
-}
-
 html[data-visual-style="wiki"] ::selection {
   background: var(--w-selection);
   color: var(--w-text);
@@ -1067,7 +1053,7 @@ html[data-visual-style="wiki"]
   outline-offset: 0 !important;
 }
 
-html[data-visual-style="wiki"] :is(button, input, select, textarea, [role="button"], a)[disabled]:not([aria-hidden="true"]),
+html[data-visual-style="wiki"] :is(button, input, select, textarea, [role="button"], a)[disabled]:not([aria-hidden="true"], .theme-media-rail-arrow),
 html[data-visual-style="wiki"]
   :is(button, a, [role="button"], [role="option"], [role="menuitem"])[aria-disabled="true"],
 html[data-visual-style="wiki"] [data-disabled]:not([data-disabled="false"]) {
@@ -1606,7 +1592,7 @@ html[data-visual-style="wiki"] body :is(.theme-search-highlight-mark, mark) {
   color: var(--w-text);
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 1px;
+  padding: 0;
 }
 
 html[data-visual-style="wiki"] .theme-loading-surface::before,

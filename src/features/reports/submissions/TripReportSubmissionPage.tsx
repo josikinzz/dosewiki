@@ -97,7 +97,7 @@ const SubmissionHero = memo(function SubmissionHero() {
       </Button>
 
       <div className="space-y-3">
-        <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-[var(--theme-text-primary)] sm:text-4xl">
+        <h1 className="type-item-title theme-accent-heading">
           Submit a trip report
         </h1>
         <p className="max-w-2xl text-base leading-7 text-[var(--theme-text-secondary)]">

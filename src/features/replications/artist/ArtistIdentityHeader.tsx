@@ -77,7 +77,7 @@ export function ArtistIdentityHeader({
           />
         ) : null}
         <div className="min-w-0 max-w-full">
-          <h1 className="theme-accent-heading font-display break-words [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-item-title theme-accent-heading">
             {name}
           </h1>
           <p className="theme-text-muted mt-1.5 break-words text-sm font-medium tabular-nums [overflow-wrap:anywhere]">

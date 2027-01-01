@@ -164,7 +164,7 @@ export function EffectArticlePage({
 
         <div className="flex items-center gap-3">
           <Icon icon={article.hero.icon} size={32} className="theme-accent-heading shrink-0" />
-          <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-item-title theme-accent-heading">
             {article.hero.name}
           </h1>
           {headingActions}

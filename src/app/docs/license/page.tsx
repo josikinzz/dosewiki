@@ -126,7 +126,7 @@ export default async function DocsLicensePage() {
           <p className="theme-text-faint text-xs font-semibold uppercase tracking-[0.18em]">
             {t(copy.text("docs-license-header-updated"))}
           </p>
-          <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-doc-title theme-accent-heading">
             {t(copy.text("docs-license-header-title"))}
           </h1>
           <p className="theme-text-muted text-base">

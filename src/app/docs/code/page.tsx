@@ -99,7 +99,7 @@ export default async function DocsCodePage() {
         <PublicTocStrip items={tocItems} />
 
         <header className="flex flex-col gap-4">
-          <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="type-doc-title theme-accent-heading">
             {t(copy.text("docs-code-header-title"))}
           </h1>
           <p className="theme-text-muted max-w-[68ch] text-base">

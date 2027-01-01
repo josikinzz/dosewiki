@@ -54,11 +54,13 @@ function useFitTitleToWidth(enabled: boolean) {
     document.fonts?.ready.then(() => {
       if (!cancelled) fit();
     });
+    document.fonts?.addEventListener?.("loadingdone", scheduleFit);
     window.addEventListener("resize", handleResize);
     media.addEventListener("change", fit);
     return () => {
       cancelled = true;
       if (frameId !== null) window.cancelAnimationFrame(frameId);
+      document.fonts?.removeEventListener?.("loadingdone", scheduleFit);
       window.removeEventListener("resize", handleResize);
       media.removeEventListener("change", fit);
     };
@@ -90,11 +92,17 @@ export const PageHeader = memo(function PageHeader({
 }: PageHeaderProps) {
   const isLeft = align === "left";
   const { titleRef, runRef } = useFitTitleToWidth(mobileTitleLayout === "fit");
-  const iconClassName =
-    "theme-accent-heading mr-[0.2em] inline-block h-[0.72em] w-[0.72em] align-[0.02em] sm:absolute sm:right-full sm:top-1/2 sm:mr-[0.15em] sm:block sm:h-[1em] sm:w-[1em] sm:-translate-y-1/2";
+  // Centred titles keep the icon in the line, so the pair centres together and
+  // a wrapped title never leaves its icon behind. Left-aligned ones hang it.
+  const iconClassName = cn(
+    "theme-accent-heading me-[0.2em] inline-block h-[0.72em] w-[0.72em] align-[0.02em]",
+    isLeft
+      ? "sm:absolute sm:end-full sm:top-1/2 sm:me-[0.15em] sm:block sm:h-[1em] sm:w-[1em] sm:-translate-y-1/2"
+      : "sm:me-[0.15em] sm:h-[0.92em] sm:w-[0.92em] sm:align-[-0.13em]",
+  );
   const titleClasses = cn(
-    "type-page-title theme-accent-heading block w-full max-w-[22ch] text-balance wrap-normal!",
-    icon ? (isLeft ? "sm:pl-[1.15em]" : "sm:px-[1.15em]") : undefined,
+    "type-page-title theme-accent-heading block w-full text-balance sm:max-w-[22ch] wrap-normal!",
+    icon && isLeft ? "sm:ps-[1.15em]" : undefined,
     isLeft ? undefined : "mx-auto",
     titleClassName,
   );

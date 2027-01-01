@@ -207,7 +207,7 @@ export function DosagesPage({
         title={t("Substance Index")}
         icon={SUBSTANCE_INDEX_ICON}
         description={<BetaDisclaimer className="substance-index-disclaimer" />}
-        descriptionClassName="mx-auto text-sm italic text-balance"
+        descriptionClassName="mx-auto text-sm text-balance"
       />
       <Tabs
         className="substance-index"

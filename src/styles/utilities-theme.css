@@ -242,14 +242,6 @@ a[data-nav-pending="true"] {
   }
 }
 
-.theme-beta-disclaimer-shell {
-  transition: opacity var(--motion-fast) var(--ease-out);
-}
-
-html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
-  opacity: 0.45;
-}
-
 .theme-nav-progress {
   position: fixed;
   inset: 0 0 auto 0;
@@ -296,8 +288,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  a[data-nav-pending="true"],
-  .theme-beta-disclaimer-shell {
+  a[data-nav-pending="true"] {
     transition: none;
   }
 
@@ -1220,7 +1211,6 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   box-shadow: var(--theme-search-page-card-box-shadow);
 }
 
-.theme-search-page-shell .theme-search-highlight-mark,
 .theme-search-page-shell .theme-search-suggestion-icon {
   border-color: transparent;
   background: var(--theme-search-page-chip-background);
@@ -1293,10 +1283,8 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-search-highlight-mark {
-  border-radius: 0.35em;
-  background: var(--theme-frosted-control-on-panel-bg);
-  color: var(--theme-search-highlight-mark-color);
-  box-shadow: var(--theme-frosted-control-on-panel-shadow);
+  background: color-mix(in oklab, var(--theme-accent-strong) 22%, transparent);
+  color: inherit;
 }
 
 .theme-searching-dots {
@@ -4123,38 +4111,16 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: theme-beta-shimmer 5s linear 3;
+      animation: theme-notice-shimmer 5s linear 3;
     }
   }
-}
-
-.theme-beta-shimmer {
-  color: var(--theme-danger-text-vivid);
 }
 
 .theme-beta-disclaimer-icon {
   color: var(--theme-danger-text-vivid);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (-webkit-background-clip: text) or (background-clip: text) {
-    .theme-beta-shimmer {
-      background-image: linear-gradient(
-        100deg,
-        var(--theme-danger-text-vivid) 42%,
-        var(--theme-danger-text-vivid-strong) 50%,
-        var(--theme-danger-text-vivid) 58%
-      );
-      background-size: 250% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: theme-beta-shimmer 5s linear 3;
-    }
-  }
-}
-
-@keyframes theme-beta-shimmer {
+@keyframes theme-notice-shimmer {
   from {
     background-position: 125% 0;
   }
@@ -4164,12 +4130,13 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 .theme-beta-disclaimer {
-  text-decoration-color: var(--theme-danger-text-vivid);
+  color: var(--theme-text-secondary);
+  text-decoration-color: currentColor;
 }
 
 @media (hover: hover) {
   .theme-beta-disclaimer:hover {
-    text-decoration-color: var(--theme-danger-text-vivid-strong);
+    color: var(--theme-text-primary);
   }
 }
 

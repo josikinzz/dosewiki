@@ -49,7 +49,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
   return (
     <header data-report-header className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <h1 className="theme-accent-heading min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] md:text-4xl">
+        <h1 className="type-item-title theme-accent-heading min-w-0">
           {report.title}
         </h1>
         {report.featured ? (

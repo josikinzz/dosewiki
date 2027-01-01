@@ -1,3 +1,4 @@
+import "@/styles/article-citations.css";
 export type CitationLink = {
   accessibleLabel: string;
   href: string;

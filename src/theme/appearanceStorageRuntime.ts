@@ -102,17 +102,18 @@ function resolvePaintedAxis<T extends string>(
   storageKey: string,
   isSupported: AppearanceGuard<T>,
 ): T | null {
-  if (typeof document !== "undefined") {
-    const painted = document.documentElement.dataset[datasetKey];
-    if (isSupported(painted)) return painted;
+  // A page whose server shell carries no choice paints the default, so the
+  // painted value only stands in when storage has nothing to say.
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      if (isSupported(stored)) return stored;
+    } catch {
+    }
   }
-  if (typeof window === "undefined") return null;
-  try {
-    const stored = window.localStorage.getItem(storageKey);
-    return isSupported(stored) ? stored : null;
-  } catch {
-    return null;
-  }
+  if (typeof document === "undefined") return null;
+  const painted = document.documentElement.dataset[datasetKey];
+  return isSupported(painted) ? painted : null;
 }
 
 function readAxis(storageKey: string, min: number, max: number) {

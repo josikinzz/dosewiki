@@ -9,6 +9,17 @@
     text-wrap: balance;
   }
 
+  /* The title of one thing: an effect, article, report, replication or person. */
+  .type-item-title {
+    font-family: var(--font-family-display);
+    font-size: var(--type-size-item-title);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
   .type-section-title {
     font-family: var(--font-family-display);
     font-size: var(--type-size-section);

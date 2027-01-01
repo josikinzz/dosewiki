@@ -62,13 +62,9 @@
 .theme-article-content .theme-beta-disclaimer-shell {
   text-wrap: pretty;
 }
-html[data-visual-style="wiki"] .theme-article-content .theme-beta-disclaimer-shell
-  :is(.theme-beta-shimmer, .theme-beta-disclaimer-icon, .theme-beta-disclaimer) {
-  color: var(--w-danger) !important;
-}
+html[data-visual-style="wiki"] .theme-beta-disclaimer-icon { color: var(--w-danger) !important; }
 @media (max-width: 359px) {
   .theme-article-content { --article-notice-gap: 0.75rem; }
-  .theme-article-content .theme-beta-disclaimer-shell { padding-inline: 2.125rem; }
 }
 
 .theme-article-group { gap: var(--article-section-gap); }

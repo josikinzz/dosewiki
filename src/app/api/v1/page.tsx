@@ -139,7 +139,7 @@ export default function PublicApiPage() {
         <p className="theme-text-faint text-xs font-semibold uppercase tracking-[0.18em]">
           Read-only public interface · v1 beta
         </p>
-        <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="type-doc-title theme-accent-heading">
           DoseWiki Public API
         </h1>
         <p className="theme-text-secondary max-w-[68ch] text-lead leading-7">

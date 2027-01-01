@@ -550,12 +550,6 @@ html[data-visual-style="pro"] .theme-search-best-match {
   box-shadow: none;
 }
 
-html[data-visual-style="pro"] .theme-search-highlight-mark {
-  background: var(--theme-search-highlight-bg);
-  color: var(--theme-search-highlight-text);
-  box-shadow: var(--theme-frosted-control-on-panel-shadow);
-}
-
 html[data-visual-style="pro"] .theme-home-search-input {
   border-color: var(--ei-border-strong);
   background-color: var(--ei-surface-raised);

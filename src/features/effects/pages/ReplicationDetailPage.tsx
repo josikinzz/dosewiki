@@ -104,7 +104,7 @@ export function ReplicationDetailPage({
 
       <header className="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h1 className="theme-text-primary font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="type-item-title theme-accent-heading">
             {replication.title}
           </h1>
           <p className="theme-text-muted mt-1.5 text-sm">
