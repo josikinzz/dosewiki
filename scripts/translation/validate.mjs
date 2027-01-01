@@ -48,7 +48,7 @@ export function linkTargets(text) {
 }
 
 const UNIT_SUFFIX =
-  /(\d)\s*-?\s*(fold|mg|µg|ug|mcg|ng|kg|g|ml|l|mol|nm|um|%|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?|months?|years?)\b/gi;
+  /(\d)\s*-?\s*(fold|fach[A-Za-zÀ-ɏ]*|voudig[A-Za-zÀ-ɏ]*|krotn[A-Za-zÀ-ɏ]*|n[aá]sobn[A-Za-zÀ-ɏ]*|mg|µg|ug|mcg|ng|kg|g|ml|l|mol|nm|um|%|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?|months?|years?)(?![A-Za-zÀ-ɏ0-9])/giu;
 
 const LOCANT_SET = /\d+(?:[,،]\d+)+\s*-(?=\p{L})/gu;
 
@@ -65,7 +65,11 @@ function stripNonMeasurementDigits(text) {
 const SCALE_WORDS = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
 
 function normalizeDigits(text) {
-  return stripNonMeasurementDigits(text.replace(/^([ \t]*)-(?=\d)/gm, "$1 ")).replace(/[\uff10-\uff19]/g, (digit) =>
+  return stripNonMeasurementDigits(
+    text
+      .replace(/^([ \t]*)-(?=\d)/gm, "$1 ")
+      .replace(/(?<=\d)[\u00a0\u202f](?=\d{3}\b)/g, ""),
+  ).replace(/[\uff10-\uff19]/g, (digit) =>
     String.fromCharCode(digit.charCodeAt(0) - 0xfee0),
   );
 }
@@ -137,6 +141,13 @@ const FRACTIONS = [
   ["1/3", null, /(?<!\p{L})(?:third|треть|tiers|ثلث|एक तिहाई|Drittel|tercio|trzecia|třetina|terço|derde|یک سوم)(?!\p{L})|三分之一|三分の一|삼분의 일/giu],
 ];
 
+function localizedNumberForms(value) {
+  const forms = [value];
+  if (value.includes(".")) forms.push(value.replace(/\./g, ","));
+  if (/^\d{4,}$/.test(value)) forms.push(value.replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+  return forms;
+}
+
 export function compareNumbers(source, target) {
   for (const [fraction, decimal, words] of FRACTIONS) {
     if (!source.includes(fraction)) continue;
@@ -170,7 +181,7 @@ export function compareNumbers(source, target) {
 
   const dropped = [];
   for (const { value, scale } of sourceTokens) {
-    if (consume(value)) continue;
+    if (localizedNumberForms(value).some((form) => consume(form))) continue;
     if (myriadForms(value, scale).some((form) => consume(form))) continue;
     if (chineseNumeralForms(value).some((form) => target.includes(form))) continue;
     const unpadded = value.replace(/^0+(?=\d)/, "");
@@ -225,8 +236,9 @@ export function findNumberOrderSwaps(source, target) {
   const byUnit = new Map();
   for (const { value, unit, scale } of sourceTokens) {
     if (!unit || scale !== 1 || sourceCounts.get(value) !== 1) continue;
-    const index = targetIndex.get(value);
-    if (index === undefined || index < 0) continue;
+    const matches = localizedNumberForms(value).map((form) => targetIndex.get(form)).filter((index) => index !== undefined);
+    const index = matches.length === 1 ? matches[0] : -1;
+    if (index < 0) continue;
     if (!byUnit.has(unit)) byUnit.set(unit, []);
     byUnit.get(unit).push({ value, index });
   }
@@ -387,12 +399,17 @@ export function proseWords(text) {
 const LEADING_PREDICATE = /(?:^|[.;:!?]\s+)\p{Lu}\p{Ll}+\s+(?:in|to)\s/u;
 const SHORT_FUNCTION_WORD = /(?<![\p{L}\p{N}'’.-])(?:as|at|be|by|if|is|it|or)(?![\p{L}\p{N}'’-])/u;
 const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Conventions?|Decree|Law|List|Order|Ordinance|Part|Regulations?|Schedules?|Section|Statute)\b/;
+const FOREIGN_STATUTE = /(?<![\p{L}\p{N}])(?:Arrêté|Circulaire|Décret|Ordonnance|Code\s+pénal|Loi\s+n|Decreto(?:-Lei)?|Resolución|Código\s+Penal|Ley\s+N|Lei\s+n|Tabela|Verordnung|Gesetz|Ustawa|Zákon)(?![\p{L}\p{N}])/iu;
+const NUMBERED_STATUTE = /§\s*\d|(?<![\p{L}\p{N}])(?:No\.?|Nr\.?|n[°º]|arts?\.?)\s*\d|(?<![\p{L}\p{N}])(?:Schedule|Annex|Article|List|Table|Law|Code|Resolution|Decree|Act|Statute)\s+(?:[IVX]{1,4}|[A-Z]|\d)/i;
+const ENGLISH_CLAUSE_WORD = /\b(?:is|are|was|were|be|been|may|can|must|shall|has|have|had|does|do|did|not|only|under|which|that|this|these|those|from|with|without|carries|prohibits|allows|requires|applies|listed|controlled|banned|classified|regulated|scheduled|available|prescribed|possession|punishable|imprisonment)\b/i;
 
 const SCHEDULED_IN_PLACE = /^\s*(?:Class|Schedule|List|Category|Annex|Group)\s+(?:[IVX]{1,4}|[A-Z]|\d{1,2})(?:\s+\p{Lu}\p{Ll}+){0,3}\s+(?:in|under|throughout)\s+(?:the\s+)?\p{Lu}/u;
 
 export function hasTranslatableProse(text) {
-  if (!looksTranslatable(text)) return proseWords(text).length >= UNTRANSLATED_MIN_PROSE_WORDS;
   const plain = withoutCopiedSyntax(text);
+  if (FOREIGN_STATUTE.test(plain) && !ENGLISH_CLAUSE_WORD.test(plain) && !LEADING_PREDICATE.test(plain) && !SCHEDULED_IN_PLACE.test(plain)) return false;
+  if (NUMBERED_STATUTE.test(plain) && !ENGLISH_CLAUSE_WORD.test(plain) && !LEADING_PREDICATE.test(plain) && !SCHEDULED_IN_PLACE.test(plain) && proseWords(text).length < UNTRANSLATED_MIN_PROSE_WORDS + 2) return false;
+  if (!looksTranslatable(text)) return proseWords(text).length >= UNTRANSLATED_MIN_PROSE_WORDS;
   if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain) || SCHEDULED_IN_PLACE.test(plain)) return true;
   if (CITATION_CONTEXT.test(text)) return false;
   return (plain.match(PROSE_TOKEN) ?? []).some((token) => /^\p{L}{4,}$/u.test(token) && !/\p{Lu}.*\p{Lu}/u.test(token) && !ENGLISH_FUNCTION_WORDS.has(token.toLowerCase()));
@@ -492,14 +509,64 @@ function hiddenSourceDigits(source) {
   return hidden;
 }
 
-const LEGAL_NUMERAL = /\b(?:schedule|annexe?|class|part|article|section|table|list|category|group)\s+(III|II|IV|I|V)\b/gi;
-const ROMAN_VALUES = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
-const ENGLISH_NUMBERS = new Map(
-  [
+const LEGAL_NUMERAL = /\b(?:schedule|annexe?|class|part|article|section|table|tabela|tableau|tabla|cuadro|list|lista|category|group|verzeichnis|anhang)\s+(VIII|VII|III|II|IV|IX|VI|I|V|X)\b/gi;
+const ROMAN_VALUES = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+const ENGLISH_NUMBER_VALUES = new Map([
+  ...[
     "one first", "two second", "three third", "four fourth", "five fifth", "six sixth",
     "seven seventh", "eight eighth", "nine ninth", "ten tenth", "eleven eleventh", "twelve twelfth",
+    "thirteen thirteenth", "fourteen fourteenth", "fifteen fifteenth", "sixteen sixteenth",
+    "seventeen seventeenth", "eighteen eighteenth", "nineteen nineteenth", "twenty twentieth",
   ].flatMap((pair, index) => pair.split(" ").map((word) => [word, index + 1])),
-);
+  ["thirty", 30], ["thirtieth", 30], ["forty", 40], ["fortieth", 40], ["fifty", 50], ["fiftieth", 50],
+  ["sixty", 60], ["sixtieth", 60], ["seventy", 70], ["seventieth", 70], ["eighty", 80], ["eightieth", 80],
+  ["ninety", 90], ["ninetieth", 90],
+]);
+const ENGLISH_MULTIPLIERS = new Map([["hundred", 100], ["thousand", 1000], ["million", 1000000]]);
+const ENGLISH_SOLO_NUMBERS = new Map([["once", 1], ["twice", 2], ["decade", 10], ["decades", 10], ["century", 100], ["centuries", 100], ["millennium", 1000], ["millennia", 1000]]);
+
+function englishSpokenNumbers(source) {
+  const results = [];
+  const words = source.toLowerCase().match(/[a-z]+/g) ?? [];
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
+    if (ENGLISH_SOLO_NUMBERS.has(word)) {
+      results.push(String(ENGLISH_SOLO_NUMBERS.get(word)));
+      continue;
+    }
+    if (!ENGLISH_NUMBER_VALUES.has(word) && !ENGLISH_MULTIPLIERS.has(word)) continue;
+    let total = 0;
+    let current = 0;
+    while (i < words.length) {
+      const token = words[i];
+      if (ENGLISH_NUMBER_VALUES.has(token)) {
+        const val = ENGLISH_NUMBER_VALUES.get(token);
+        const canCombine = current === 0
+          || (current >= 20 && current < 100 && current % 10 === 0 && val >= 1 && val <= 9)
+          || (current >= 100 && current % 100 === 0 && val < 100);
+        if (!canCombine) {
+          i -= 1;
+          break;
+        }
+        current += val;
+      } else if (ENGLISH_MULTIPLIERS.has(token)) {
+        const mult = ENGLISH_MULTIPLIERS.get(token);
+        current = (current || 1) * mult;
+        if (mult >= 1000) {
+          total += current;
+          current = 0;
+        }
+      } else {
+        i -= 1;
+        break;
+      }
+      i += 1;
+    }
+    const combined = total + current;
+    if (combined > 0) results.push(String(combined));
+  }
+  return results;
+}
 
 const CJK_UNITS = { 十: 10, 百: 100, 千: 1000, 万: 10000 };
 
@@ -535,9 +602,8 @@ function unexplainedAdditions(source, added) {
     for (const part of parts) excuse(part);
   }
   for (const match of source.matchAll(LEGAL_NUMERAL)) excuse(String(ROMAN_VALUES[match[1].toUpperCase()]));
-  for (const word of source.toLowerCase().match(/\b[a-z]+\b/g) ?? []) {
-    if (ENGLISH_NUMBERS.has(word)) excuse(String(ENGLISH_NUMBERS.get(word)));
-  }
+  for (const match of source.matchAll(/\b(?:18|19|20)(\d0)s\b/g)) excuse(match[1]);
+  for (const value of englishSpokenNumbers(source)) excuse(value);
   for (const run of source.match(/[〇零一二三四五六七八九十百千万]+/gu) ?? []) excuse(String(cjkNumber(run)));
   for (const run of hiddenSourceDigits(source)) excuse(run.replace(/^0+(?=\d)/, ""));
   return remaining;
@@ -777,12 +843,16 @@ function scriptLeak(source, target, code) {
       if (!source.includes(char)) return char;
     }
   }
-  const lowerSource = source.toLowerCase();
+  const sourceLatinTokens = new Set((source.match(/[A-Za-z]+/g) ?? []).map((token) => token.toLowerCase()));
   for (const [word] of target.replace(CHEMICAL, " ").matchAll(/[\p{L}\p{M}]+/gu)) {
     if (!/[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(word)) continue;
     if (code === "ko") {
       const particle = /^([A-Za-z]+)([\p{Script=Hangul}]+)$/u.exec(word);
-      if (particle && lowerSource.includes(particle[1].toLowerCase())) continue;
+      if (particle && sourceLatinTokens.has(particle[1].toLowerCase())) continue;
+    }
+    if (code === "ar") {
+      const proclitic = /^(?:[وف]?(?:[بكل]?ال|لل|[بكل]?))([A-Za-z]+)$/u.exec(word);
+      if (proclitic && sourceLatinTokens.has(proclitic[1].toLowerCase())) continue;
     }
     if (/[a-z]|(?<![A-Z])[A-Z](?![A-Z])/.test(word) && !source.includes(word)) return word;
   }

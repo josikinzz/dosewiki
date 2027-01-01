@@ -521,3 +521,93 @@ test("SCRIPT_LEAK retry note mentions Traditional/Simplified only for zh-Hans", 
   assert.match(retryNoteFor([DEFECT_CODES.SCRIPT_LEAK], { locale: "zh-Hans" }), /Simplified/);
   assert.doesNotMatch(retryNoteFor([DEFECT_CODES.SCRIPT_LEAK], { locale: "ko" }), /Simplified|Traditional/);
 });
+
+test("Arabic proclitics on source Latin names do not trigger script leaks", () => {
+  const ar = resolveLocale("ar");
+  assert.deepEqual(
+    validateSegment({ source: "Products such as Darvon and Darvocet were withdrawn.", target: "تم سحب منتجات مثل Darvon وDarvocet من السوق.", locale: ar }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Mephedrone effects.", target: "تأثيرات مفedron القوية.", locale: ar }).defects.includes(DEFECT_CODES.SCRIPT_LEAK),
+  );
+});
+
+test("European decimal commas, dot thousands, and multiplier suffixes preserve numeric parity", () => {
+  const de = resolveLocale("de");
+  const nl = resolveLocale("nl");
+  const pl = resolveLocale("pl");
+  assert.deepEqual(
+    validateSegment({ source: "Up to a $2,000 fine and 1.5 mg dose with 10-fold selectivity.", target: "Bis zu 2.000 $ Geldstrafe und 1,5 mg Dosis mit 10-facher Selektivität.", locale: de }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Roughly 10-fold selective over dopamine.", target: "Ongeveer 10-voudig selectief ten opzichte van dopamine.", locale: nl }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Throughout the 1970s and 1980s, use expanded.", target: "W latach 70. i 80. używanie się rozszerzyło.", locale: pl }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Up to a $2,000 fine.", target: "Bis zu 3.000 $ Geldstrafe.", locale: de }).defects.includes(DEFECT_CODES.NUMBER_MISMATCH),
+  );
+});
+
+test("pure foreign legal citations are not rejected as untranslated while English clauses still are", () => {
+  const fr = resolveLocale("fr");
+  const pt = resolveLocale("pt");
+  assert.deepEqual(
+    validateSegment({
+      source: "Arrêté du 4 novembre 2016 modifiant l’arrêté du 22 février 1990 fixant la liste des substances psychotropes [cite:ansm-2016]",
+      target: "Arrêté du 4 novembre 2016 modifiant l’arrêté du 22 février 1990 fixant la liste des substances psychotropes [cite:ansm-2016]",
+      locale: fr,
+    }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({
+      source: "Decreto-Lei n.º 15/93, de 22 de janeiro, Tabela II-C; Lei n.º 30/2000, de 29 de novembro, artigo 2.º [cite:dr-pt]",
+      target: "Decreto-Lei n.º 15/93, de 22 de janeiro, Tabela II-C; Lei n.º 30/2000, de 29 de novembro, artigo 2.º [cite:dr-pt]",
+      locale: pt,
+    }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({
+      source: "Listed as a controlled substance under Decree 6-99 and banned for possession.",
+      target: "Listed as a controlled substance under Decree 6-99 and banned for possession.",
+      locale: fr,
+    }).defects.includes(DEFECT_CODES.UNTRANSLATED),
+  );
+  assert.ok(
+    validateSegment({
+      source: "Users report strong visual effects following law changes.",
+      target: "Users report strong visual effects following law changes.",
+      locale: fr,
+    }).defects.includes(DEFECT_CODES.UNTRANSLATED),
+  );
+});
+
+test("review hardening: CJK attached units, swapped localized doses, compound numbers, and whole-token Arabic/Korean names", () => {
+  const zh = resolveLocale("zh-Hans");
+  const de = resolveLocale("de");
+  const ar = resolveLocale("ar");
+  assert.deepEqual(
+    validateSegment({ source: "A dose is 10 mg taken orally.", target: "剂量为10mg口服。", locale: zh }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Light 1.5 mg, strong 3.5 mg.", target: "Leicht 3,5 mg, stark 1,5 mg.", locale: de }).defects.includes(DEFECT_CODES.NUMBER_ORDER),
+  );
+  assert.ok(
+    validateSegment({ source: "A dose of two hundred mg.", target: "Eine Dosis von 100 mg.", locale: de }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+  assert.deepEqual(
+    validateSegment({ source: "A dose of two hundred mg.", target: "Eine Dosis von 200 mg.", locale: de }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Products such as Darvon and Darvocet were withdrawn.", target: "تم سحب منتجات مثل Darvon وdarv من السوق.", locale: ar }).defects.includes(DEFECT_CODES.SCRIPT_LEAK),
+  );
+});
