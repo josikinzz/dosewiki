@@ -271,7 +271,7 @@ export function PublicFeedbackLogView({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("Filter by substance or topic…")}
               aria-label={t("Filter feedback entries")}
-              className="theme-focus-ring theme-text-primary placeholder:theme-text-faint h-9 w-full rounded-[var(--radius-control)] border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-elevated)] pl-9 pr-8 text-sm"
+              className="theme-focus-ring theme-text-primary placeholder:theme-text-faint h-9 w-full rounded-[var(--radius-control)] border border-[var(--theme-border-subtle)] [background:var(--theme-field-surface)] pl-9 pr-8 text-sm"
             />
             {query && (
               <button

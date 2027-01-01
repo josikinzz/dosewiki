@@ -21,11 +21,11 @@ export function SEIRoadmapNotice({
   return (
     <p
       className={cn(
-        "theme-text-faint inline-flex items-start gap-1.5 text-xs leading-5 text-pretty",
+        "theme-text-faint text-xs leading-5 text-pretty",
         className,
       )}
     >
-      <Icon icon="lucide:route" size="0.875rem" className="mt-[0.2rem] shrink-0" aria-hidden />
+      <Icon icon="lucide:route" size="0.875rem" className="me-1.5 inline-block align-[-0.15em]" aria-hidden />
       <span className={shimmer ? "theme-sei-notice-shimmer" : undefined}>
         {beforeLab}
         <a

@@ -610,8 +610,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-home-nav-label {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 
@@ -3230,6 +3229,13 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   --tw-ring-color: var(--theme-selected-control-border);
 }
 
+.theme-toggle-control[data-state="on"],
+.theme-toggle-control[data-state="on"]:hover {
+  border-color: var(--theme-selected-control-border);
+  background: var(--theme-selected-control-bg);
+  color: var(--theme-selected-control-text);
+}
+
 .theme-selected-control-icon {
   border-color: transparent;
   background: transparent;
@@ -3479,6 +3485,17 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 .theme-toc-strip-bar {
   background: var(--theme-toc-strip-bar-background);
   border-bottom: 1px solid var(--theme-toc-strip-bar-border-color);
+}
+
+/* Mobile browsers can place the header and strip a fraction of a pixel apart
+   while scrolling. This tucks the bar's background under the header. */
+.theme-toc-strip-bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 4px;
+  background: inherit;
+  pointer-events: none;
 }
 
 .theme-article-toc-item:focus-visible {

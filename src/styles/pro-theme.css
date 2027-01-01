@@ -908,13 +908,6 @@ html[data-visual-style="pro"] h2.text-\[var\(--theme-section-heading\)\] svg {
   width: 1.2rem;
 }
 
-html[data-visual-style="pro"] h3.theme-accent-heading {
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 html[data-visual-style="pro"] .theme-article-subsection-heading {
   font-size: 1rem;
   font-weight: 600;
@@ -1009,10 +1002,9 @@ html[data-visual-style="pro"] h2.theme-accent-heading {
 
 html[data-visual-style="pro"] h3.theme-accent-heading,
 html[data-visual-style="pro"] h4.theme-accent-heading {
-  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Titles follow the reader text size so they stay at least as large as the
@@ -1061,4 +1053,10 @@ html[data-visual-style="pro"] .theme-home-nav-link {
   letter-spacing: 0.08em;
   line-height: 1.25;
   text-transform: uppercase;
+}
+
+/* Uppercase runs wider than the shared label size allows for. */
+html[data-visual-style="pro"] .theme-home-shell .theme-home-nav-label {
+  font-size: clamp(0.6875rem, 3.1vw, 0.875rem);
+  letter-spacing: 0.06em;
 }

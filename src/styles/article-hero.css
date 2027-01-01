@@ -38,15 +38,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.theme-structure-zoom-icon {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  color: var(--theme-text-muted);
-}
-.theme-hero-molecule-zoom:is(:hover, :focus-visible) .theme-structure-zoom-icon {
-  color: var(--theme-accent-strong);
-}
 .theme-article-structure [data-hero-molecule-layout] { padding-block: 0.5rem; }
 .theme-hero-molecule-zoom img { height: 9.5rem; width: calc(100% - 2.5rem); }
 .theme-article-structure [data-molecule-enlarged] img {
