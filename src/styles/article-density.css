@@ -30,17 +30,17 @@
     --article-end-gap: 4rem;
   }
 
-  html:not([data-visual-style="wiki"]) .theme-article-density {
+  .theme-article-density {
     padding-inline: 1.25rem 2rem;
     gap: 2.25rem;
   }
 
-  html:not([data-visual-style="wiki"]) .theme-article-content {
+  .theme-article-content {
     max-width: 87.5rem;
     flex: 1 1 auto;
   }
 
-  html:not([data-visual-style="wiki"]) .theme-article-density > aside {
+  .theme-article-density > aside {
     width: 14rem;
   }
 }

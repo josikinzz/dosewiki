@@ -93,10 +93,6 @@ html[data-visual-style="pro"] .index-card .theme-index-card-title {
   letter-spacing: normal;
 }
 
-html[data-visual-style="wiki"] .app-content main .index-card .theme-index-card-title {
-  font-size: var(--type-size-sm) !important;
-}
-
 @media (max-width: 639px) {
   .index-card { padding-inline: 0.875rem; }
   .index-card .index-card-heading { gap: 0.375rem; }
