@@ -98,7 +98,7 @@ function ShowcasePoster({
           sizes="(max-width: 768px) 100vw, 680px"
           priority={priority}
           className={cn(
-            "absolute inset-0 h-full w-full object-contain text-transparent transition-opacity duration-[180ms] motion-reduce:transition-none",
+            "absolute inset-0 h-full w-full object-contain text-transparent transition-opacity duration-fast motion-reduce:transition-none",
             poster === "pending" ? "opacity-0" : "opacity-100",
           )}
         />
@@ -126,7 +126,7 @@ function useStageInView() {
 }
 
 const slideFadeClassName =
-  "absolute inset-0 transition-opacity duration-[240ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:duration-100 motion-reduce:ease-linear";
+  "absolute inset-0 transition-opacity duration-base ease-out motion-reduce:duration-fast motion-reduce:ease-linear";
 
 const mediaControlClassName = cn(
   "theme-media-tile-title grid flex-none place-items-center rounded-full bg-black/60",
@@ -357,7 +357,7 @@ export function ReplicationShowcase({
           >
             <Icon
               icon={inlineMuted ? "lucide:volume-x" : "lucide:volume-2"}
-              size={15}
+              size={16}
             />
           </button>
         ) : null}
@@ -370,7 +370,7 @@ export function ReplicationShowcase({
           }}
           className={cn(mediaControlClassName, "size-11 sm:size-8")}
         >
-          <Icon icon="lucide:pause" size={15} className="fill-current" />
+          <Icon icon="lucide:pause" size={16} className="fill-current" />
         </button>
       </div>
     ) : null;
@@ -413,7 +413,7 @@ export function ReplicationShowcase({
           </Alert>
         ) : null}
 
-        <div className="border-dose-border relative overflow-hidden rounded-2xl border bg-[oklch(0.14_0.024_318)]">
+        <div className="border-dose-border relative overflow-hidden rounded-card border bg-[oklch(0.14_0.024_318)]">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-2.5 py-1.5 sm:gap-y-1 sm:px-3 sm:pb-7 sm:pt-2 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0 sm:z-10 sm:bg-gradient-to-b sm:from-black/75 sm:via-black/35 sm:to-transparent">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <Link
@@ -424,7 +424,7 @@ export function ReplicationShowcase({
                 prefetch={false}
                 onClick={handleViewerLinkClick(active.slug)}
                 className={cn(
-                  "theme-media-tile-title pointer-events-auto inline-flex min-w-0 items-center gap-1 text-[13px] font-semibold leading-tight sm:text-sm",
+                  "theme-media-tile-title pointer-events-auto inline-flex min-w-0 items-center gap-1 text-sm font-semibold leading-tight sm:text-sm",
                   "transition-opacity hover:opacity-80",
                   focusRingClassName,
                 )}
@@ -432,7 +432,7 @@ export function ReplicationShowcase({
                 <span className="truncate">{active.title}</span>
               </Link>
               {!showCreator ? null : hasKnownCreator(active.artistName) ? (
-                <span className="theme-media-tile-creator min-w-0 truncate text-[11px] sm:text-xs">
+                <span className="theme-media-tile-creator min-w-0 truncate text-2xs sm:text-xs">
                   {t("by")}{" "}
                   {active.artistHref ? (
                     active.artistHrefExternal ? (
@@ -466,7 +466,7 @@ export function ReplicationShowcase({
                   )}
                 </span>
               ) : (
-                <span className="theme-media-tile-creator text-[11px] sm:text-xs">
+                <span className="theme-media-tile-creator text-2xs sm:text-xs">
                   {t("Creator unknown")}
                 </span>
               )}
@@ -479,7 +479,7 @@ export function ReplicationShowcase({
                 interactive
                 icon={effectIconName(active.effectSlug) ?? icons.subjectiveEffectIndex}
                 aria-label={t("Demonstrates: {{effect}}", { effect: active.effectName })}
-                className="pointer-events-auto max-sm:px-2 max-sm:py-0.5 max-sm:text-[11px] sm:px-2.5 sm:py-1"
+                className="pointer-events-auto max-sm:px-2 max-sm:py-0.5 max-sm:text-2xs sm:px-2.5 sm:py-1"
               >
                 {active.effectName}
               </PublicNameChip>
@@ -591,8 +591,8 @@ export function ReplicationShowcase({
                 count > 1 ? "sm:bottom-14" : undefined,
               )}
             >
-              <Icon icon="lucide:maximize-2" size={15} aria-hidden />
-              <span className="hidden text-[11px] font-semibold sm:inline">
+              <Icon icon="lucide:maximize-2" size={16} aria-hidden />
+              <span className="hidden text-2xs font-semibold sm:inline">
                 {t("Open viewer")}
               </span>
             </Link>
@@ -643,8 +643,8 @@ export function ReplicationShowcase({
                         onClick={() => activate(index)}
                         onKeyDown={(event) => handleTabKeyDown(event, index)}
                         className={cn(
-                          "relative size-9 flex-none snap-start overflow-hidden rounded-md border pointer-coarse:size-11",
-                          "transition-opacity duration-150 motion-reduce:transition-none",
+                          "relative size-9 flex-none snap-start overflow-hidden rounded-control border pointer-coarse:size-11",
+                          "transition-opacity duration-fast motion-reduce:transition-none",
                           focusRingClassName,
                           selected
                             ? "border-dose-accent-strong ring-dose-accent-strong opacity-100 ring-1"
@@ -705,8 +705,8 @@ export function ReplicationShowcase({
                             : t("{{count}} more replications in the gallery", { count: total - count })
                     }
                     className={cn(
-                      "grid size-9 flex-none snap-start place-items-center rounded-md pointer-coarse:size-11",
-                      "theme-media-tile-title bg-black/60 text-[11px] font-semibold tabular-nums",
+                      "grid size-9 flex-none snap-start place-items-center rounded-control pointer-coarse:size-11",
+                      "theme-media-tile-title bg-black/60 text-2xs font-semibold tabular-nums",
                       "opacity-70 backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:opacity-100",
                       focusRingClassName,
                     )}

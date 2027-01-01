@@ -152,7 +152,7 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
                 aria-label={`Move ${item.name} up`}
                 onClick={() => onBump(slot, item.slug, "up")}
               >
-                <Icon icon="lucide:chevron-up" size={15} />
+                <Icon icon="lucide:chevron-up" size={16} />
               </Button>
               <Button
                 type="button"
@@ -163,7 +163,7 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
                 aria-label={`Move ${item.name} down`}
                 onClick={() => onBump(slot, item.slug, "down")}
               >
-                <Icon icon="lucide:chevron-down" size={15} />
+                <Icon icon="lucide:chevron-down" size={16} />
               </Button>
             </span>
             <DropdownMenu>
@@ -176,7 +176,7 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
                   className={ROW_CONTROL_CLASS}
                   aria-label={`More actions for ${item.name}`}
                 >
-                  <Icon icon="lucide:ellipsis" size={15} />
+                  <Icon icon="lucide:ellipsis" size={16} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">

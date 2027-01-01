@@ -624,7 +624,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       {(["past", "future"] as const).map((direction) => {
         const undo = direction === "past";
         const label = undo ? "Undo" : "Redo";
-        return <Button key={direction} type="button" variant="iconGhost" size="icon" title={label} aria-label={label}
+        return <Button key={direction} type="button" variant="ghost" size="icon" title={label} aria-label={label}
           disabled={controlsLocked || formDirty || inlineDirty || !(undo ? lifecycle.canUndo : lifecycle.canRedo)}
           onClick={() => { lifecycle.travel(direction); setFormEpoch((epoch) => epoch + 1); markEdited(); }}>
           <Icon icon={undo ? "lucide:undo-2" : "lucide:redo-2"} size={16} />
@@ -668,7 +668,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
           {ARTICLE_EDITOR_SECTIONS.map((id) => <DropdownMenuItem key={id} className="min-h-11 justify-between gap-3" onSelect={() => openSection(id)}>
             <span>{ARTICLE_SECTION_LABELS[id]}</span>
             <span className="flex items-center gap-1.5 text-xs">
-              {problemSections.has(id) ? <span className="theme-danger-text flex items-center gap-1"><Icon icon="lucide:circle-alert" size={12} aria-hidden />Needs a fix</span>
+              {problemSections.has(id) ? <span className="theme-danger-text flex items-center gap-1"><Icon icon="lucide:circle-alert" size={14} aria-hidden />Needs a fix</span>
                 : changedSectionIds.has(id) ? <span className="theme-text-muted flex items-center gap-1"><span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 rounded-full" />Changed</span> : null}
             </span>
           </DropdownMenuItem>)}
@@ -789,7 +789,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       {saveDock}
     </StickyArticleEditorLayout> : <StickyArticleEditorLayout changed={changedSectionIds} compact={compact} actions={<>
       {backup.offer ? <div role="status" data-local-edit-backup className="theme-text-primary flex flex-wrap items-center gap-2 px-1 pb-2 text-sm">
-        <Icon icon="lucide:history" size={15} aria-hidden className="theme-icon-accent" />
+        <Icon icon="lucide:history" size={16} aria-hidden className="theme-icon-accent" />
         <span className="min-w-0 flex-1">Unsaved edits from this browser session were found.</span>
         {backupActions}
       </div> : null}

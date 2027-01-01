@@ -183,7 +183,7 @@ function CategoryIdentityDialog({
             >
               <div className="flex items-center gap-2">
                 <span className="theme-index-card-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-control ring-1 ring-dose-ring">
-                  <Icon icon={preview ?? DEFAULT_CATEGORY_ICON} size={22} className="theme-index-card-icon-glyph" />
+                  <Icon icon={preview ?? DEFAULT_CATEGORY_ICON} size={24} className="theme-index-card-icon-glyph" />
                   <span className="sr-only">Preview of the icon</span>
                 </span>
                 <Input
@@ -230,7 +230,7 @@ export function CategoryMenu({ category, actions }: { category: BoardCategory; a
             className={HANDLE_CLASS}
             aria-label={`Edit the ${category.label} category`}
           >
-            <Icon icon="lucide:pencil-line" size={15} />
+            <Icon icon="lucide:pencil-line" size={16} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">
@@ -335,7 +335,7 @@ export function SectionMenu({
             className={HANDLE_CLASS}
             aria-label={`Edit the ${name} section`}
           >
-            <Icon icon="lucide:pencil-line" size={15} />
+            <Icon icon="lucide:pencil-line" size={16} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">

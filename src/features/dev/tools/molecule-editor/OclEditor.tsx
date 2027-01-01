@@ -460,7 +460,7 @@ export function OclEditor({
         <div className="max-w-xs">
           <Icon
             icon="lucide:circle-alert"
-            size={22}
+            size={24}
             className="theme-danger-text-strong mx-auto mb-2"
           />
           <p className="theme-text-primary text-sm font-medium">Structure editor unavailable</p>
@@ -508,7 +508,7 @@ export function OclEditor({
             title="Undo the last drawing step (Cmd or Ctrl+Z on the canvas)"
             onClick={() => pressToolbarButton(OCL_UNDO_BUTTON)}
           >
-            <Icon icon="lucide:undo-2" size={15} />
+            <Icon icon="lucide:undo-2" size={16} />
             Undo
           </Button>
         </EditorActionGroup>
@@ -529,7 +529,7 @@ export function OclEditor({
           keydown is only observed here to mirror OpenChemLib's own shortcuts; the
           focusable target is its drawing canvas inside the shadow root. */}
       <div
-        className="relative isolate min-h-0 flex-1 overflow-hidden rounded-lg bg-dose-body"
+        className="relative isolate min-h-0 flex-1 overflow-hidden rounded-control bg-dose-body"
         onKeyDown={handleHostKeyDown}
       >
         <div ref={hostRef} className={cn("absolute inset-0", styles.host)} />
@@ -578,8 +578,8 @@ export function OclEditor({
 const GROUP_LABEL_CLASS = "type-meta-label theme-text-faint";
 
 function ToolGlyph({ tool }: { tool: OclToolId }) {
-  if (tool === "select") return <Icon icon="lucide:lasso-select" size={15} />;
-  if (tool === "atom") return <Icon icon="lucide:atom" size={15} />;
+  if (tool === "select") return <Icon icon="lucide:lasso-select" size={16} />;
+  if (tool === "atom") return <Icon icon="lucide:atom" size={16} />;
   return (
     <svg
       width={15}

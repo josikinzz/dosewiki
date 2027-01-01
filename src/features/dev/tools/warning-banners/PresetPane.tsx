@@ -86,14 +86,14 @@ export function PresetPane({
       <header className="theme-portal-rule relative space-y-2.5 border-b px-4 py-3.5 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label="Close editor"
           title="Close editor"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="pr-12 lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -157,7 +157,7 @@ export function PresetPane({
               disabled={saving}
               onClick={() => onRequestDelete(saved)}
             >
-              <Icon icon="lucide:trash-2" size={15} />
+              <Icon icon="lucide:trash-2" size={16} />
               Delete preset
             </Button>
           </div>

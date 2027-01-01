@@ -1084,13 +1084,13 @@ function GalleryExplorer({
               <div className="sticky top-[calc(var(--site-header-height)+var(--site-header-sticky-gap))] z-20 mt-2 md:mt-0">
                 <div
                   data-testid="gallery-control-bar"
-                  className="theme-frosted-control-bar flex w-full min-w-0 items-center gap-1.5 rounded-3xl p-1.5 backdrop-blur-md md:gap-2 md:p-2"
+                  className="theme-frosted-control-bar flex w-full min-w-0 items-center gap-1.5 rounded-panel p-1.5 backdrop-blur-md md:gap-2 md:p-2"
                 >
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant="pill"
+                        variant="secondary" shape="pill"
                         size="auto"
                         className={CONTROL_TRIGGER_CLASS}
                         aria-label={t("Browse by: {{mode}}", { mode: t(MODE_LABEL[mode]) })}
@@ -1228,7 +1228,7 @@ function GalleryExplorer({
                       <DropdownMenuTrigger asChild>
                         <Button
                           type="button"
-                          variant="pill"
+                          variant="secondary" shape="pill"
                           size="auto"
                           className={cn(CONTROL_TRIGGER_CLASS, "max-md:hidden")}
                           aria-label={t("Order: {{order}}", { order: t(ORDER_LABEL[order]) })}
@@ -1345,7 +1345,7 @@ function GalleryExplorer({
                   </span>
                   <Button
                     type="button"
-                    variant="pill"
+                    variant="secondary" shape="pill"
                     size="pill"
                     onClick={() => void retry()}
                   >
@@ -1360,7 +1360,7 @@ function GalleryExplorer({
                   <span>{t("The linked replication could not be loaded.")}</span>
                   <Button
                     type="button"
-                    variant="pill"
+                    variant="secondary" shape="pill"
                     size="pill"
                     onClick={() => void retryViewerResolution()}
                   >
@@ -1506,7 +1506,7 @@ function GalleryExplorer({
                 />
                 <Button
                   type="button"
-                  variant="pill"
+                  variant="secondary" shape="pill"
                   size="pill"
                   onClick={clearAllFilters}
                 >
@@ -1543,7 +1543,7 @@ function GalleryExplorer({
                   <div ref={showMoreRef} className="flex flex-col items-center gap-1.5">
                     <Button
                       type="button"
-                      variant="pill"
+                      variant="secondary" shape="pill"
                       size="pill"
                       disabled={corpusLoading}
                       onClick={showMoreRails}
@@ -1599,7 +1599,7 @@ function GalleryExplorer({
               <div className="mt-5 flex justify-center">
                 <Button
                   type="button"
-                  variant="pill"
+                  variant="secondary" shape="pill"
                   size="pill"
                   disabled={corpusLoading}
                   onClick={() => void loadNextPage()}

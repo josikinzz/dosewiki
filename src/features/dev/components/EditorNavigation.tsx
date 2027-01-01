@@ -130,7 +130,7 @@ export function EditorNavTabs({
             )}
             onClick={() => onChange(option.value)}
           >
-            {option.icon ? <Icon icon={option.icon} size={15} /> : null}
+            {option.icon ? <Icon icon={option.icon} size={16} /> : null}
             <span>{option.label}</span>
             {option.badge ? <Badge variant="secondary">{option.badge}</Badge> : null}
           </Button>
@@ -175,7 +175,7 @@ export function EditorSegmentedControl({
           <Button
             key={option.value}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             data-selected={selected || undefined}
@@ -187,7 +187,7 @@ export function EditorSegmentedControl({
               TOUCH_HALO_Y,
             )}
           >
-            {option.icon ? <Icon icon={option.icon} size={15} /> : null}
+            {option.icon ? <Icon icon={option.icon} size={16} /> : null}
             <span>{option.label}</span>
             {option.badge ? <Badge variant="secondary">{option.badge}</Badge> : null}
           </Button>

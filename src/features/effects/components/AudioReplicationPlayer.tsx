@@ -188,7 +188,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
         <span key={transportIcon} aria-hidden="true" className="theme-feedback-enter inline-flex">
           <Icon
             icon={transportIcon}
-            size={18}
+            size={20}
             className={cn(
               isFailed ? "theme-icon-danger" : "theme-icon-accent",
               isBuffering && !isFailed && "animate-spin motion-reduce:animate-none",
@@ -235,7 +235,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
               >
                 <div
                   className={cn(
-                    "theme-audio-scrubber-track absolute inset-0 scale-y-[0.6] rounded-full transition-transform duration-100 motion-reduce:transition-none",
+                    "theme-audio-scrubber-track absolute inset-0 scale-y-[0.6] rounded-full transition-transform duration-fast motion-reduce:transition-none",
                     hasDuration && "[@media(hover:hover)]:group-hover/audio-scrubber:scale-y-100 group-focus-within/audio-scrubber:scale-y-100",
                   )}
                 >
@@ -243,14 +243,14 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
                 </div>
                 <span
                   className={cn(
-                    "theme-audio-scrubber-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full left-[var(--audio-progress)] opacity-0 transition-opacity duration-100 motion-reduce:transition-none",
+                    "theme-audio-scrubber-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full left-[var(--audio-progress)] opacity-0 transition-opacity duration-fast motion-reduce:transition-none",
                     hasDuration && "[@media(hover:hover)]:group-hover/audio-scrubber:opacity-100 group-focus-within/audio-scrubber:opacity-100 [@media(pointer:coarse)]:opacity-100",
                   )}
                 />
               </div>
             </div>
 
-            <div className="theme-text-faint mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+            <div className="theme-text-faint mt-1.5 flex items-center justify-between gap-2 text-2xs tabular-nums">
               <span>{formatPlaybackTime(currentTime)}</span>
               <span>{formatPlaybackTime(duration)}</span>
             </div>

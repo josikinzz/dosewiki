@@ -322,7 +322,7 @@ export function MediaTile({
             width={width ?? 800}
             height={height ?? 800}
             sizes="(max-width: 639px) 50vw, (max-width: 1024px) 33vw, 320px"
-            className="h-full w-full object-cover transition duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover:scale-[1.03] group-hover:opacity-80 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            className="h-full w-full object-cover transition duration-base ease-out group-hover:scale-[1.03] group-hover:opacity-80 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pb-2 pt-8">

@@ -192,7 +192,7 @@ function ContributionRow({
                 <span className="line-clamp-2">{summary.text}</span>
                 <Icon
                   icon="lucide:external-link"
-                  size={13}
+                  size={14}
                   className="theme-text-faint mt-0.5 shrink-0 transition-opacity group-hover/commit:opacity-80"
                 />
               </a>
@@ -341,7 +341,7 @@ export function UserContributionsSection({
           <div className={cn("space-y-4", startIndex > 0 && "theme-reveal-enter")}>
             {groupContributionsByDay(items, dayFormat).map((group) => (
               <div key={group.label} className="space-y-2">
-                <div className="theme-text-faint text-[10.5px] font-semibold uppercase tracking-[0.12em]">
+                <div className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.12em]">
                   {group.label}
                 </div>
                 <NestedContentCard radius="xl" padding="none" className="overflow-hidden">

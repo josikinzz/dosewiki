@@ -31,6 +31,12 @@ Use `NestedContentCard` for a group inside a reading card. Each surface owns its
 
 The editor kit provides `ConfirmDialog` and a shared unsaved-work guard. ESLint catches local `beforeunload` handlers and native `confirm()` calls in editors.
 
+## Buttons and selection
+
+`Button` takes tone from `variant`, corners from `shape` and the chosen state from `selected`. Use `variant="secondary" shape="pill"` for filters, back links and toolbar triggers, and `variant="ghost" size="icon"` for icon-only actions. Add a feature-specific look in the owning component, not as a variant.
+
+Buttons, toggles and tabs share one selected look from the `--theme-selected-control-*` tokens: a tinted fill in Vivid, an accent outline in Clinical, and a pale fill with a link-blue border in Wiki. Set `aria-pressed` or `aria-current` with `selected`. The States block in the Button story shows every variant at rest, selected and disabled.
+
 ## Editor status and requests
 
 Every dev tool reports loading, success, warning, and error through `Notice` (`tone`, `placement="page" | "inline"`, `dismiss`). Only `danger` is announced as an alert. Loading and every other tone are a polite status. With `dismiss`, an error stays until the editor dismisses it, and a success clears itself. Dev tool requests go through `devFetch()` in `src/features/dev/tools/devFetch.ts`, and each caller validates the fields it reads.
@@ -91,7 +97,7 @@ Source-attribution pills such as TripSit and PROtestkit use `theme-external-sour
 
 ## Menus and focus
 
-`DropdownMenu`, `Select`, and `Command` rows use `.theme-menu-row`, and group headings use `.theme-menu-label`. `focusRingClassName` and `theme-focus-ring` draw a 1px neutral keyboard-focus cue in Vivid and Clinical. Wiki uses a 2px accent outline. Fields emphasize their existing border, with a flush outline in Wiki.
+`DropdownMenu`, `Select`, and `Command` rows use `.theme-menu-row`, and group headings use `.theme-menu-label`. `focusRingClassName` and `theme-focus-ring` draw a 2px neutral keyboard-focus outline in Vivid and Clinical. Wiki uses a 2px accent outline. Fields emphasize their existing border, with a flush outline in Wiki.
 
 The sticky header underlines the label of the `aria-current="page"` link once across all three styles. Keep the link and its submenu button free of bottom borders. The Wiki mobile menu marks the current row with a leading rule.
 

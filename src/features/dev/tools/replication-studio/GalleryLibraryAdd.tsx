@@ -138,7 +138,7 @@ export function GalleryLibraryAdd({
     >
       {railNarrowed ? null : (
         <EmptyStateSurface padding="md" radius="lg" className="flex flex-wrap items-center gap-3">
-          <Icon icon="lucide:library-big" size={18} className="theme-text-faint shrink-0" />
+          <Icon icon="lucide:library-big" size={20} className="theme-text-faint shrink-0" />
           <p className="theme-text-muted min-w-0 flex-1 text-xs">
             This is the whole corpus in default order. Search and filter it in the Library, then come
             back. The list below follows the rail.

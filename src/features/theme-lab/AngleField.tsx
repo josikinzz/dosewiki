@@ -53,7 +53,7 @@ export function AngleField({ initial, spec, onChange }: AngleFieldProps) {
         {PREVIEW.map((stop) => (
           <span
             key={stop.lightness}
-            className="h-9 flex-1 rounded-md border border-dose-border-strong"
+            className="h-9 flex-1 rounded-control border border-dose-border-strong"
             style={{ background: hueSwatchColor(degrees, stop.lightness, stop.chroma) }}
           />
         ))}

@@ -192,14 +192,14 @@ export function ReviewNotesPanel({ slug, name, flags, onFlagsChange, onClose, st
         </h2>
         <p className="theme-text-faint hidden text-xs md:block">Each flag saves when you add it. Flags never block a review.</p>
         <Button
-          variant="iconClose"
-          size="auto"
+          variant="ghost"
+          size="iconInline"
           className={TOUCH_ICON}
           onClick={onClose}
           title="Close notes and flags (F or Esc)"
           aria-label="Close notes and flags"
         >
-          <Icon icon="lucide:x" size={15} />
+          <Icon icon="lucide:x" size={16} />
         </Button>
       </div>
 

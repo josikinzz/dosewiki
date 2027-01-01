@@ -140,7 +140,7 @@ function RolePills({
           key={option || "unchanged"}
           type="button"
           size="pill"
-          variant={option === value ? "pillActive" : "ghostPill"}
+          variant="secondary" shape="pill" selected={option === value}
           aria-pressed={option === value}
           onClick={() => onChange(option)}
         >
@@ -378,7 +378,7 @@ function BulkFields({
           <ReplicationThumb key={row.id} row={row} showGlyph={false} className="size-12" />
         ))}
         {rows.length > 11 ? (
-          <span className="theme-text-faint flex size-12 items-center justify-center rounded-lg border border-[color:var(--editor-panel-border)] font-mono text-xs">
+          <span className="theme-text-faint flex size-12 items-center justify-center rounded-control border border-[color:var(--editor-panel-border)] font-mono text-xs">
             +{rows.length - 11}
           </span>
         ) : null}
@@ -656,7 +656,7 @@ export function ReplicationEditorDrawer({
             aria-expanded={previewOpen}
             aria-label={previewOpen ? "Hide the large preview" : "Show a large preview"}
             onClick={() => setPreviewOpen((open) => !open)}
-            className="shrink-0 rounded-lg"
+            className="shrink-0 rounded-control"
           >
             <ReplicationThumb row={single} showGlyph={false} className="h-12 w-16" />
           </button>
@@ -687,7 +687,7 @@ export function ReplicationEditorDrawer({
         {selected.length > 0 ? (
           <Button
             type="button"
-            variant="iconClose"
+            variant="ghost"
             size="icon"
             className="-mr-1 size-8"
             data-inspector-close=""
@@ -716,7 +716,7 @@ export function ReplicationEditorDrawer({
               aria-controls="studio-inspector-hints"
               onClick={() => setHintsOpen((open) => !open)}
             >
-              <Icon icon="lucide:keyboard" size={15} />
+              <Icon icon="lucide:keyboard" size={16} />
               Keyboard shortcuts
               <ExpandIndicator isExpanded={hintsOpen} />
             </Button>
@@ -769,7 +769,7 @@ export function ReplicationEditorDrawer({
                   Which drug articles show this work, and in what order, is curated in Showcases.
                 </p>
                 <Button type="button" variant="secondary" size="sm" onClick={() => onOpenPlacement(single)}>
-                  <Icon icon="lucide:images" size={15} />
+                  <Icon icon="lucide:images" size={16} />
                   Manage in Showcases
                 </Button>
               </section>

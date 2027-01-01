@@ -29,7 +29,7 @@ const CANDIDATE_VIEW_KEY = "dosewiki.replicationStudio.candidateView";
 
 const CANDIDATE_ATTR = "data-candidate-slug";
 const CANDIDATE_SELECTOR = `[${CANDIDATE_ATTR}]`;
-export const MOTION = "transition-[background-color,opacity,box-shadow] duration-[240ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none";
+export const MOTION = "transition-[background-color,opacity,box-shadow] duration-base ease-out motion-reduce:transition-none";
 export function PositionNumber({ position, onStage }: { position: number; onStage: boolean }) {
   return (
     <span
@@ -175,7 +175,7 @@ function TriageTile({
 
   return (
     <li className="list-none" {...{ [CANDIDATE_ATTR]: slug }}>
-      <div className="group relative overflow-hidden rounded-lg border border-[color:var(--editor-chip-border)]">
+      <div className="group relative overflow-hidden rounded-control border border-[color:var(--editor-chip-border)]">
         <ReplicationThumb row={match.replication} className="aspect-square w-full" />
         {readOnly ? null : (
           <div
@@ -240,7 +240,7 @@ export function BandHeading({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <h4 id={id} className="type-meta-label theme-text-muted flex items-center gap-1.5">
-        <Icon icon={icon} size={12} className="shrink-0" />
+        <Icon icon={icon} size={14} className="shrink-0" />
         {children}
       </h4>
       {aside}

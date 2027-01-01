@@ -42,7 +42,7 @@ function ProvenanceChip({ match }: { match: GalleryMatch }) {
           variant="ghost"
           size="auto"
           aria-label={`${label}: ${provenance.matchedVia}`}
-          className="inline-flex max-w-full items-center gap-1 rounded-md border border-[color:var(--editor-chip-border)] bg-[var(--editor-chip-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--editor-chip-text)]"
+          className="inline-flex max-w-full items-center gap-1 rounded-control border border-[color:var(--editor-chip-border)] bg-[var(--editor-chip-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--editor-chip-text)]"
         >
           <Icon
             icon={

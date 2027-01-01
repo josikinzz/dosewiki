@@ -29,7 +29,7 @@ export function SectionChoices({
           <Button
             key={section.value}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             onClick={() => onChange(section.value)}
@@ -180,7 +180,7 @@ export function IdlePane({ canApprove }: { canApprove: boolean }) {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon="lucide:type" size={18} className="theme-icon-accent shrink-0" />
+        <Icon icon="lucide:type" size={20} className="theme-icon-accent shrink-0" />
         Pick a block to edit
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">

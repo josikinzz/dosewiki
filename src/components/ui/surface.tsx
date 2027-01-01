@@ -50,7 +50,7 @@ const surfaceVariants = cva("relative border", {
 
 const interactiveSurfaceVariants = cva(
   cn(
-    "transition-[transform,border-color,background-color,box-shadow,color] duration-[var(--motion-base)] ease-[var(--ease-out)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+    "transition-[transform,border-color,background-color,box-shadow,color] duration-base ease-out motion-reduce:transition-none motion-reduce:hover:translate-y-0",
     focusRingClassName,
   ),
   {

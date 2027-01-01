@@ -89,7 +89,7 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
           close();
         }
       }}>
-      <span className={frame.heading}><Icon icon="lucide:pencil-line" size={15} />{t(label)}</span>
+      <span className={frame.heading}><Icon icon="lucide:pencil-line" size={16} />{t(label)}</span>
       {range ? <RangeInputs value={draft?.range ?? rangeInput(range)} invalid={draft?.invalid}
         onChange={(parts) => store.change(field, {
           text: rangeText(parts) === rangeText(rangeInput(range)) ? field.text : rangeText(parts),
@@ -111,7 +111,7 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
         }}>{removal ? t("Restore range") : t("Suggest removal")}</Button>}
         <Button type="button" variant="ghost" size="sm" onClick={() => close(true)}>{t("Cancel")}</Button>
         <Button type="button" variant="accent" size="sm" disabled={draft?.invalid} onClick={() => close()}>
-          <Icon icon="lucide:check" size={15} />{t("Done")}
+          <Icon icon="lucide:check" size={16} />{t("Done")}
         </Button>
       </span>
     </Wrapper>;
@@ -137,7 +137,7 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
         }
       }}>
       {changed ? <span dir="auto" className={styles.revised}>{text || (range ? t("Removal suggested") : t("Remove this text"))}</span> : children}
-      {(!addition || changed) && <Icon icon="lucide:pencil-line" size={13} className={frame.pen} />}
+      {(!addition || changed) && <Icon icon="lucide:pencil-line" size={14} className={frame.pen} />}
     </Wrapper>
     {changed && <button type="button" className={frame.reset} onClick={() => store.reset(path)}
       aria-label={t("Undo") + " · " + t(label)}>

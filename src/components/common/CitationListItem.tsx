@@ -65,7 +65,7 @@ export function CitationListItem({
       {href && showHref ? (
         <Icon
           icon="lucide:external-link"
-          size={13}
+          size={14}
           className={cn("theme-external-link-badge-icon shrink-0", !truncateLabel && "mt-1")}
         />
       ) : null}

@@ -46,7 +46,7 @@ export const ReportDossier = memo(function ReportDossier({
   }
 
   return (
-    <section className="theme-report-dossier rounded-2xl px-4 py-3.5 sm:px-5">
+    <section className="theme-report-dossier rounded-card px-4 py-3.5 sm:px-5">
       <div className="flex flex-col gap-3">
         {hasSubstances ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -56,7 +56,7 @@ export const ReportDossier = memo(function ReportDossier({
                 (href ? substanceIconName(href) : undefined) ?? substanceIconName(substance.name) ?? "lucide:beaker";
               const inner: ReactNode = (
                 <>
-                  <Icon icon={substanceIcon} size={15} className="theme-icon-accent mt-[0.15em] shrink-0" aria-hidden />
+                  <Icon icon={substanceIcon} size={16} className="theme-icon-accent mt-[0.15em] shrink-0" aria-hidden />
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <span className="theme-text-primary min-w-0 font-semibold [overflow-wrap:anywhere]">{substance.name}</span>
                     {substance.dose ? (
@@ -70,7 +70,7 @@ export const ReportDossier = memo(function ReportDossier({
               );
 
               const baseClass =
-                "theme-report-dossier-substance inline-flex min-w-0 max-w-full items-start gap-2 rounded-[1.25rem] px-3 py-1 text-sm";
+                "theme-report-dossier-substance inline-flex min-w-0 max-w-full items-start gap-2 rounded-panel px-3 py-1 text-sm";
 
               return href ? (
                 <SmartLink
@@ -82,7 +82,7 @@ export const ReportDossier = memo(function ReportDossier({
                   {inner}
                   <Icon
                     icon="lucide:arrow-up-right"
-                    size={13}
+                    size={14}
                     className="theme-icon-accent mt-[0.2em] shrink-0 opacity-70"
                   />
                 </SmartLink>
@@ -99,8 +99,8 @@ export const ReportDossier = memo(function ReportDossier({
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
             {visibleFields.map(({ key, label, icon }) => (
               <div key={key} className="flex min-w-0 items-baseline gap-1.5">
-                <dt className="theme-text-muted flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider">
-                  <Icon icon={icon} size={12} className="shrink-0 self-center" />
+                <dt className="theme-text-muted flex items-center gap-1 text-2xs font-semibold uppercase tracking-wider">
+                  <Icon icon={icon} size={14} className="shrink-0 self-center" />
                   {t(label)}
                 </dt>
                 <dd className="theme-text-secondary min-w-0 break-words">{subject[key]}</dd>

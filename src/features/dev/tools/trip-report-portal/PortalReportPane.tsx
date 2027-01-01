@@ -136,14 +136,14 @@ export function PortalReportPane({
       <header className="theme-portal-rule relative space-y-3 border-b px-4 py-3.5 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label="Close editor"
           title="Close editor (Esc)"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="flex items-center justify-between gap-2 pr-10 lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -369,7 +369,7 @@ function DeleteReport({
           )}
         >
           <span className="flex items-center gap-2">
-            <Icon icon="lucide:trash-2" size={15} className="shrink-0" />
+            <Icon icon="lucide:trash-2" size={16} className="shrink-0" />
             Delete this report
           </span>
           <ExpandIndicator isExpanded={open} variant="inline" />

@@ -88,7 +88,7 @@ function createHeading(
         key={key}
         id={id}
         className={cn(
-          "theme-accent-heading mt-6 mb-2 text-[1.125rem] font-semibold leading-[1.24] text-balance",
+          "theme-accent-heading mt-6 mb-2 text-lg font-semibold leading-[1.24] text-balance",
           anchorClassName,
         )}
       >
@@ -350,7 +350,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
           <h3
             id={id}
             className={cn(
-              "theme-accent-heading mb-3 text-[1.125rem] font-semibold leading-[1.24] text-balance",
+              "theme-accent-heading mb-3 text-lg font-semibold leading-[1.24] text-balance",
               id ? "scroll-mt-24" : undefined,
             )}
           >
@@ -499,7 +499,7 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
   "youtube-embed": (node, index) => (
     <div
       key={index}
-      className="theme-public-card-subtle my-7 overflow-hidden rounded-2xl border"
+      className="theme-public-card-subtle my-7 overflow-hidden rounded-card border"
     >
       <iframe
         className="aspect-video w-full"

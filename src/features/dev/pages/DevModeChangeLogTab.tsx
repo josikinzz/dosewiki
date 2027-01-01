@@ -310,7 +310,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
           {newCount > 0 ? (
             <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="theme-text-secondary flex items-center gap-2">
-                <Icon icon="lucide:sparkles" size={15} className="theme-icon-accent shrink-0" />
+                <Icon icon="lucide:sparkles" size={16} className="theme-icon-accent shrink-0" />
                 {`${countNoun(newCount, "new save")} landed since you opened this.`}
               </span>
               <Button type="button" variant="outline" size="sm" onClick={() => setSeenUpTo(newestTime)}>
@@ -427,7 +427,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
                   >
                     <Icon
                       icon={feedWindow.loading ? "lucide:loader-2" : "lucide:history"}
-                      size={15}
+                      size={16}
                       className={feedWindow.loading ? "animate-spin motion-reduce:animate-none" : undefined}
                     />
                     {feedWindow.loading ? "Loading older saves" : "Load older saves"}

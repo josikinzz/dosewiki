@@ -383,7 +383,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
             );
           }}
         >
-          <Icon icon="lucide:undo-2" size={15} />
+          <Icon icon="lucide:undo-2" size={16} />
           Undo
         </Button>
       ),

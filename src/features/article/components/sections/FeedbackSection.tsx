@@ -83,7 +83,7 @@ export function FeedbackSection({
         <Button
           ref={triggerRef}
           type="button"
-          variant="glass"
+          variant="secondary" shape="pill"
           size="pill"
           className={open ? "hidden" : "h-auto min-h-8 max-w-full py-1.5 text-center whitespace-normal wrap-anywhere"}
           aria-expanded={open}
@@ -120,7 +120,7 @@ export function FeedbackSection({
                   substance: substanceTitle,
                 })
             : t("Browse public feedback log")}
-          <Icon icon="lucide:arrow-right" size={13} />
+          <Icon icon="lucide:arrow-right" size={14} />
         </SmartLink>
       </div>
 

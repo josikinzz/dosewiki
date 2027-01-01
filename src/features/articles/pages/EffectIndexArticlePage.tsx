@@ -48,7 +48,7 @@ interface EffectIndexArticlePageProps {
 const SECTION_PROSE_CLASS_NAME =
   "article-narrative-body theme-text-secondary prose prose-fuchsia mt-6 max-w-none";
 const OVERVIEW_PROSE_CLASS_NAME =
-  "article-narrative-body theme-text-secondary prose prose-fuchsia max-w-none overflow-hidden text-[1.0625rem] leading-7";
+  "article-narrative-body theme-text-secondary prose prose-fuchsia max-w-none overflow-hidden text-lead leading-7";
 
 interface ArticleBodyProps {
   body: ArticleBodyContent;
@@ -124,7 +124,7 @@ export function EffectIndexArticlePage({
           </div>
 
           {article.shortDescription ? (
-            <p className="theme-text-secondary type-reading-measure text-[1.0625rem] leading-7">
+            <p className="theme-text-secondary type-reading-measure text-lead leading-7">
               {article.shortDescription}
             </p>
           ) : null}
@@ -217,7 +217,7 @@ export function EffectIndexArticlePage({
                       <div
                         className={cn(
                           "effect-vcode-card-body prose prose-fuchsia max-w-none",
-                          "theme-text-secondary text-[0.9375rem] leading-[1.75]",
+                          "theme-text-secondary text-base leading-[1.75]",
                         )}
                       >
                         <ArticleBody

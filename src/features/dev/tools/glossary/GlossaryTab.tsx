@@ -1056,7 +1056,7 @@ function EmptyTerms({ canAdmin, actions, notice, onDismissNotice, activity }: { 
     <div className="rounded-card border border-dashed border-[color:var(--editor-panel-border)] px-5 py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-prose space-y-1">
-          <h3 className="theme-text-primary flex items-center gap-2 text-base font-semibold"><Icon icon="lucide:book-a" size={18} className="theme-icon-accent" />No terms yet</h3>
+          <h3 className="theme-text-primary flex items-center gap-2 text-base font-semibold"><Icon icon="lucide:book-a" size={20} className="theme-icon-accent" />No terms yet</h3>
           <p className="theme-text-secondary text-sm">{canAdmin ? "Draft the missing terms or import a CSV from More to begin the review." : "Import a CSV from More, or ask an admin to draft the missing terms, to begin the review."}</p>
         </div>
         {actions}

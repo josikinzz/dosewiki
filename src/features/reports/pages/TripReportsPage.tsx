@@ -62,15 +62,15 @@ export function TripReportsPage({
           className="mt-5 flex flex-wrap items-center justify-center gap-3"
           data-nosnippet
         >
-          <Button variant="pill" size="pill" asChild>
+          <Button variant="secondary" shape="pill" size="pill" asChild>
             <SmartLink href={publicHref.reportSubmission()}>
               <Icon icon="lucide:file-pen-line" size={16} />
               {t("Submit a report")}
             </SmartLink>
           </Button>
-          <Button variant="quiet" size="quiet" asChild>
+          <Button variant="ghost" shape="pill" size="quiet" asChild>
             <a href="#main-content">
-              <Icon icon="lucide:arrow-up" size={15} />
+              <Icon icon="lucide:arrow-up" size={16} />
               {t("Back to top")}
             </a>
           </Button>

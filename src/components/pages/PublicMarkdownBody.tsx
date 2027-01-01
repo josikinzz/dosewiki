@@ -31,7 +31,7 @@ function flattenHeadingChildren(children: ReactNode): string {
 
 export const publicMarkdownComponents = {
   p: ({ node: _node, ...props }: { node?: unknown }) => (
-    <p className="theme-text-secondary mt-4 text-[1.0625rem] leading-7 first:mt-0" {...props} />
+    <p className="theme-text-secondary mt-4 text-lead leading-7 first:mt-0" {...props} />
   ),
   strong: ({ node: _node, ...props }: { node?: unknown }) => <strong className="theme-accent-emphasis font-semibold" {...props} />,
   a: ({ node: _node, ...props }: { node?: unknown; children?: ReactNode; href?: string }) => {
@@ -47,7 +47,7 @@ export const publicMarkdownComponents = {
           {...rest}
         >
           {children}
-          <Icon icon="lucide:external-link" size={12} className="opacity-60" />
+          <Icon icon="lucide:external-link" size={14} className="opacity-60" />
         </a>
       );
     }
@@ -58,10 +58,10 @@ export const publicMarkdownComponents = {
     );
   },
   ul: ({ node: _node, ...props }: { node?: unknown }) => (
-    <ul className="theme-text-secondary mt-4 list-disc space-y-2 pl-6 text-[1.0625rem] marker:text-dose-accent-muted" {...props} />
+    <ul className="theme-text-secondary mt-4 list-disc space-y-2 pl-6 text-lead marker:text-dose-accent-muted" {...props} />
   ),
   ol: ({ node: _node, ...props }: { node?: unknown }) => (
-    <ol className="theme-text-secondary mt-4 list-decimal space-y-2 pl-6 text-[1.0625rem] marker:text-dose-accent-muted" {...props} />
+    <ol className="theme-text-secondary mt-4 list-decimal space-y-2 pl-6 text-lead marker:text-dose-accent-muted" {...props} />
   ),
   li: ({ node: _node, ...props }: { node?: unknown }) => <li className="pl-1" {...props} />,
   h1: ({ node: _node, children, ...props }: { node?: unknown; children?: ReactNode }) => (
@@ -74,7 +74,7 @@ export const publicMarkdownComponents = {
     <h3 className="theme-accent-heading mt-6 mb-3 text-lg font-bold" {...props}>{children}</h3>
   ),
   blockquote: ({ node: _node, ...props }: { node?: unknown }) => (
-    <blockquote className="theme-public-card-subtle mt-6 rounded-2xl border p-4 italic theme-text-secondary" {...props} />
+    <blockquote className="theme-public-card-subtle mt-6 rounded-card border p-4 italic theme-text-secondary" {...props} />
   ),
 };
 

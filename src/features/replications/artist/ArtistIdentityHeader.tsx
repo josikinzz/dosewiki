@@ -156,7 +156,7 @@ function ArtistLinkPill({ label, url }: { label: string; url: string }) {
           alt=""
           width={16}
           height={16}
-          className="size-4 shrink-0 rounded-[3px]"
+          className="size-4 shrink-0 rounded-chip"
         />
       ) : (
         <Icon icon={icon ?? "lucide:globe"} size={14} className="shrink-0 text-current" />
@@ -164,7 +164,7 @@ function ArtistLinkPill({ label, url }: { label: string; url: string }) {
       <span className="min-w-0 truncate">{label}</span>
       <Icon
         icon="lucide:arrow-up-right"
-        size={13}
+        size={14}
         className="theme-text-faint shrink-0 transition-opacity group-hover:opacity-80"
       />
     </PublicPill>

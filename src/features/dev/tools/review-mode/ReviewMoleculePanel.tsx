@@ -53,7 +53,7 @@ export function ReviewMoleculePanel({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <Icon
               icon="lucide:hexagon"
-              size={15}
+              size={16}
               className="theme-text-secondary shrink-0"
             />
             <h2
@@ -67,14 +67,14 @@ export function ReviewMoleculePanel({
             </p>
           </div>
           <Button
-            variant="iconClose"
-            size="auto"
+            variant="ghost"
+            size="iconInline"
             className={cn("shrink-0", TOUCH_ICON)}
             onClick={onClose}
             title="Close the molecule panel (M)"
             aria-label="Close the molecule panel"
           >
-            <Icon icon="lucide:x" size={15} />
+            <Icon icon="lucide:x" size={16} />
           </Button>
         </div>
         <MoleculeQuickEditor slug={slug} className="p-4" />

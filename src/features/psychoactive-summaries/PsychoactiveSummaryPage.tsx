@@ -62,7 +62,7 @@ export function PsychoactiveSummaryPage({
             />
           ) : null}
 
-          <div className="theme-accent-emphasis-scope theme-text-secondary space-y-4 text-[1.0625rem] leading-7">
+          <div className="theme-accent-emphasis-scope theme-text-secondary space-y-4 text-lead leading-7">
             {definition.intro.map((paragraph, index) => (
               <p
                 key={`${definition.key}-intro-${index}`}
@@ -86,7 +86,7 @@ export function PsychoactiveSummaryPage({
             spacing="effect"
           >
             <p
-              className="theme-accent-emphasis-scope theme-text-muted max-w-[72ch] text-[0.9375rem] leading-relaxed"
+              className="theme-accent-emphasis-scope theme-text-muted max-w-[72ch] text-base leading-relaxed"
               dangerouslySetInnerHTML={{ __html: t(section.definitionHtml) }}
             />
 

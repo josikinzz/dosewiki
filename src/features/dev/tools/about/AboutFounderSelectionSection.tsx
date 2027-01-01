@@ -84,7 +84,7 @@ export function AboutFounderSelectionSection({
                   </div>
                   <Button
                     type="button"
-                    variant="iconGhost"
+                    variant="ghost"
                     size="icon"
                     className={cn("shrink-0", TOUCH_ICON)}
                     aria-label={`Remove ${profile.displayName}`}

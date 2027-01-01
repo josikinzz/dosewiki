@@ -74,8 +74,8 @@ export interface EditorPanelHeaderProps
 function EditorHeaderIcon({ icon }: { icon: IconName | ReactNode }) {
   if (typeof icon === "string") {
     return (
-      <span className="theme-icon-accent flex size-9 shrink-0 items-center justify-center rounded-lg border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)]">
-        <Icon icon={icon} size={18} />
+      <span className="theme-icon-accent flex size-9 shrink-0 items-center justify-center rounded-control border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)]">
+        <Icon icon={icon} size={20} />
       </span>
     );
   }

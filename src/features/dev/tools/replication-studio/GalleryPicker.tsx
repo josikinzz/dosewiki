@@ -72,7 +72,7 @@ export function GalleryPicker({ candidates, currentSlug, onSelect, status }: Gal
     >
       <PopoverTrigger asChild>
         <Button
-          variant="glass"
+          variant="secondary" shape="pill"
           size="auto"
           // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls at runtime
           role="combobox"
@@ -90,9 +90,9 @@ export function GalleryPicker({ candidates, currentSlug, onSelect, status }: Gal
           className="min-w-[10rem] max-w-[18rem] gap-2 px-2.5 py-1.5"
         >
           {status === "loading" ? (
-            <Icon icon="lucide:loader-circle" size={13} className="theme-text-faint shrink-0 animate-spin" />
+            <Icon icon="lucide:loader-circle" size={14} className="theme-text-faint shrink-0 animate-spin" />
           ) : status === "error" ? (
-            <Icon icon="lucide:circle-alert" size={13} className="theme-text-faint shrink-0" />
+            <Icon icon="lucide:circle-alert" size={14} className="theme-text-faint shrink-0" />
           ) : current ? (
             <span
               aria-hidden
@@ -115,16 +115,16 @@ export function GalleryPicker({ candidates, currentSlug, onSelect, status }: Gal
           <div className="flex items-center gap-2 border-b border-[color:var(--editor-panel-border)] px-2 py-1.5">
             <Button
               type="button"
-              variant={worklistOnly ? "pillActive" : "pill"}
+              variant="secondary" shape="pill" selected={worklistOnly}
               size="chip"
               aria-pressed={worklistOnly}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setWorklistOnly((active) => !active)}
             >
-              <Icon icon={worklistOnly ? "lucide:list-checks" : "lucide:list"} size={12} />
+              <Icon icon={worklistOnly ? "lucide:list-checks" : "lucide:list"} size={14} />
               Needs curation ({pendingCount})
             </Button>
-            <span className="theme-text-faint ml-auto shrink-0 text-[11px]">
+            <span className="theme-text-faint ml-auto shrink-0 text-2xs">
               {worklistOnly ? "most matches first" : "all substances"}
             </span>
           </div>
@@ -148,7 +148,7 @@ export function GalleryPicker({ candidates, currentSlug, onSelect, status }: Gal
                     className={cn(candidate.slug === currentSlug && "theme-text-primary font-semibold")}
                   >
                     {worklistOnly ? (
-                      <span className="theme-text-faint w-5 shrink-0 text-right text-[11px] tabular-nums">
+                      <span className="theme-text-faint w-5 shrink-0 text-right text-2xs tabular-nums">
                         {index + 1}
                       </span>
                     ) : (

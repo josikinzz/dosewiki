@@ -83,7 +83,7 @@ export function TranslationSampleCompare({
         <ExpandIndicator />
       </summary>
 
-      <div className="theme-card-surface theme-about-json-preview mt-4 flex min-w-0 flex-col overflow-hidden rounded-2xl border">
+      <div className="theme-card-surface theme-about-json-preview mt-4 flex min-w-0 flex-col overflow-hidden rounded-card border">
         <div className="theme-about-json-preview-header flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
           <span className="theme-json-preview-muted min-w-0 truncate text-xs font-medium leading-4">
             <span lang="zh-Hans">{pair.labelZh}</span>
@@ -93,9 +93,9 @@ export function TranslationSampleCompare({
             variant="ghost"
             size="sm"
             onClick={shuffle}
-            className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-lg px-2.5 text-xs hover:bg-transparent"
+            className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-control px-2.5 text-xs hover:bg-transparent"
           >
-            <Icon icon="lucide:dices" size={12} />
+            <Icon icon="lucide:dices" size={14} />
             Shuffle
           </Button>
         </div>

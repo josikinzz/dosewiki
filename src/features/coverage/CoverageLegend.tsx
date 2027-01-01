@@ -42,7 +42,7 @@ export function CoverageLegend() {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <div>
-        <h3 className="theme-text-faint mb-3 text-[11px] font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
           Content coverage
         </h3>
         <ul className="space-y-2">
@@ -52,7 +52,7 @@ export function CoverageLegend() {
         </ul>
       </div>
       <div>
-        <h3 className="theme-text-faint mb-3 text-[11px] font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
           Citation coverage
         </h3>
         <ul className="space-y-2">
@@ -62,7 +62,7 @@ export function CoverageLegend() {
         </ul>
       </div>
       <div>
-        <h3 className="theme-text-faint mb-3 text-[11px] font-semibold uppercase tracking-[0.16em]">
+        <h3 className="theme-text-faint mb-3 text-2xs font-semibold uppercase tracking-[0.16em]">
           Article columns
         </h3>
         <ul className="space-y-2">

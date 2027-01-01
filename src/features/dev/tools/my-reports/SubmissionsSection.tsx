@@ -159,7 +159,7 @@ function SubmissionDetails({ outcome }: { outcome: ReturnType<typeof submissionO
             className="theme-focus-ring theme-accent-underline inline-flex items-center gap-1 rounded-control break-all font-mono text-xs text-dose-accent-strong underline-offset-4 hover:underline"
           >
             /reports/{outcome.slug}
-            <Icon icon="lucide:arrow-up-right" size={12} aria-hidden />
+            <Icon icon="lucide:arrow-up-right" size={14} aria-hidden />
           </a>
         </p>
       );

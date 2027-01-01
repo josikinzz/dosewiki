@@ -65,7 +65,7 @@ export const statusBadgeStory: StoryDef = {
       label: "Compact override",
       note: "Override padding or text size via className (keep text at 11px or above); the 20px height still applies.",
       render: () => (
-        <StatusBadge tone="gray" className="px-1.5 text-[11px]">
+        <StatusBadge tone="gray" className="px-1.5 text-2xs">
           Unknown
         </StatusBadge>
       ),

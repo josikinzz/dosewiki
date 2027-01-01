@@ -134,7 +134,7 @@ export function Notice({
             onClick={dismiss}
             className={cn("theme-focus-ring-tight -mr-0.5 ml-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100", TOUCH_HALO)}
           >
-            <Icon icon="lucide:x" size={12} />
+            <Icon icon="lucide:x" size={14} />
             <span className="sr-only">Dismiss notice</span>
           </button>
         ) : null}

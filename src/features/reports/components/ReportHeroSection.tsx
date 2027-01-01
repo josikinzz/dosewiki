@@ -88,7 +88,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
           )
         ) : null}
         <span className="flex items-center gap-1.5">
-          <Icon icon="lucide:user" size={15} className="theme-icon-muted" />
+          <Icon icon="lucide:user" size={16} className="theme-icon-muted" />
           {t("by")}{" "}
           <AuthorLink
             authorName={report.subject.name}
@@ -98,7 +98,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
         </span>
         {hasTripDate ? (
           <span className="flex items-center gap-1.5">
-            <Icon icon="lucide:calendar" size={15} className="theme-icon-muted" />
+            <Icon icon="lucide:calendar" size={16} className="theme-icon-muted" />
             {report.subject.trip_date}
           </span>
         ) : null}
@@ -107,11 +107,11 @@ export const ReportHeroSection = memo(function ReportHeroSection(
           scroll={false}
           title={licenseTitle}
           className={cn(
-            "theme-link-muted theme-focus-ring inline-flex min-h-6 items-center gap-1.5 rounded-sm underline decoration-1 underline-offset-4",
+            "theme-link-muted theme-focus-ring inline-flex min-h-6 items-center gap-1.5 rounded-chip underline decoration-1 underline-offset-4",
             TOUCH_HALO_Y,
           )}
         >
-          <Icon icon={licenseIcon} size={15} className="shrink-0" aria-hidden />
+          <Icon icon={licenseIcon} size={16} className="shrink-0" aria-hidden />
           {licenseLabel}
         </SmartLink>
       </div>

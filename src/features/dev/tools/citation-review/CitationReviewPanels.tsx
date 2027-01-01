@@ -37,7 +37,7 @@ export function CitationUndoBar({ offer }: { offer: CitationUndoOffer }) {
       role="status"
       className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-card border border-[color:var(--theme-success-border)] bg-[var(--theme-success-bg)] px-3 py-2"
     >
-      <Icon icon="lucide:circle-check" size={15} className="theme-success-text-strong shrink-0" />
+      <Icon icon="lucide:circle-check" size={16} className="theme-success-text-strong shrink-0" />
       <p className="min-w-0 flex-1 text-sm theme-text-secondary">
         <span className="font-medium theme-text-primary">
           {verb} {formatCitationCount(decision.prior.length, "row")}

@@ -91,7 +91,7 @@ export function DevWorkingChangesPanel({
             aria-keyshortcuts="Meta+S Control+S"
             aria-describedby={commit.blockedReason && pending ? `${diffId}-blocked` : undefined}
           >
-            <Icon icon={production ? "lucide:upload" : "lucide:send"} size={15} />
+            <Icon icon={production ? "lucide:upload" : "lucide:send"} size={16} />
             {buttonLabel}
             {commit.canCommit ? (
               <span aria-hidden className="[@media(pointer:coarse)]:hidden">
@@ -112,7 +112,7 @@ export function DevWorkingChangesPanel({
 
       {commit.blockedReason && pending ? (
         <p id={`${diffId}-blocked`} className="theme-warning-text flex items-start gap-2 text-xs">
-          <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
           <span>{`${production ? "Commit" : "Submit"} waits: ${commit.blockedReason}`}</span>
         </p>
       ) : null}
@@ -182,11 +182,11 @@ export function DevWorkingChangesPanel({
             <DiffPreview diffText={diff.markdown} maxHeight={320} />
             <div role="group" aria-label="Diff actions" className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="xs" onClick={diff.onCopy} disabled={!diff.hasChanges || diff.disabled}>
-                <Icon icon="lucide:copy" size={13} />
+                <Icon icon="lucide:copy" size={14} />
                 Copy diff
               </Button>
               <Button type="button" variant="outline" size="xs" onClick={diff.onDownload} disabled={!diff.hasChanges || diff.disabled}>
-                <Icon icon="lucide:download" size={13} />
+                <Icon icon="lucide:download" size={14} />
                 Download .diff
               </Button>
             </div>

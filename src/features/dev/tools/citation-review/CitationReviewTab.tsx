@@ -632,7 +632,7 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
       }}
       busy={refreshing}
       secondary={(
-        <Button asChild variant="quiet" size="quiet">
+        <Button asChild variant="ghost" shape="pill" size="quiet">
           <SmartLink href="/review">
             Open Review portal
             <Icon icon="lucide:arrow-up-right" size={14} />
@@ -644,7 +644,7 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
 
   const missingNotice = missingSlug ? (
     <div className="flex items-start gap-2 text-sm" role="status">
-      <Icon icon="lucide:triangle-alert" size={15} className="theme-warning-text-strong mt-0.5 shrink-0" />
+      <Icon icon="lucide:triangle-alert" size={16} className="theme-warning-text-strong mt-0.5 shrink-0" />
       <p className="theme-text-secondary min-w-0 flex-1">
         The link named “{missingSlug}”, which has no {CITATION_QUEUE_FILTER_LABEL[queueFilter].toLowerCase()} evidence.{" "}
         {queueFilter !== "all" ? (

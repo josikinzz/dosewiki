@@ -49,7 +49,7 @@ export function WritingBlogPostPage({ post, embedded = false }: WritingBlogPostP
         <img
           src={post.coverImageUrl}
           alt=""
-          className="mt-6 w-full rounded-2xl object-cover"
+          className="mt-6 w-full rounded-card object-cover"
         />
       ) : null}
 

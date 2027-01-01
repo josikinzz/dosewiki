@@ -54,7 +54,7 @@ const FLAG_SIZE = {
   state: {
     width: 24,
     height: 16,
-    className: "h-4 w-6 shrink-0 overflow-hidden rounded-sm object-cover object-center",
+    className: "h-4 w-6 shrink-0 overflow-hidden rounded-chip object-cover object-center",
   },
 } as const;
 

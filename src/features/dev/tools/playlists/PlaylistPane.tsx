@@ -102,14 +102,14 @@ export function PlaylistPane({
       <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label={readOnly ? "Close playlist" : "Close editor"}
           title={readOnly ? "Close playlist" : "Close editor"}
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="pr-12 lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -265,7 +265,7 @@ export function PlaylistPane({
           {notice ? <Notice {...notice} dismiss={onDismissNotice} className="text-sm" /> : null}
           {blocker && dirty ? (
             <p className="theme-text-muted flex items-center gap-2 text-xs">
-              <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
+              <Icon icon="lucide:info" size={14} className="theme-text-faint shrink-0" />
               {blocker}
             </p>
           ) : null}

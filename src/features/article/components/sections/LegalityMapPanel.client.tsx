@@ -165,10 +165,10 @@ export function LegalityMapPanel({
             <Button
               type="button"
               size="icon"
-              variant="iconClose"
+              variant="ghost"
               aria-label={t("Close")}
             >
-              <Icon icon="lucide:x" size={18} />
+              <Icon icon="lucide:x" size={20} />
             </Button>
           </DialogClose>
         </div>

@@ -161,14 +161,14 @@ function ChangeLogEntryRowComponent({
                   >
                     <Button
                       type="button"
-                      variant="ghostPill"
+                      variant="secondary" shape="pill"
                       size="xs"
                       aria-pressed={filterSlug === article.slug}
                       title={`Show only saves to ${article.title}`}
                       className={cn("rounded-r-none", TOUCH_HALO_Y)}
                       onClick={() => onFilterArticle(article.slug)}
                     >
-                      <Icon icon="lucide:filter" size={13} />
+                      <Icon icon="lucide:filter" size={14} />
                       {article.title}
                       <span className="sr-only">, show only its saves</span>
                     </Button>
@@ -183,7 +183,7 @@ function ChangeLogEntryRowComponent({
                         TOUCH_ICON,
                       )}
                     >
-                      <Icon icon="lucide:external-link" size={13} />
+                      <Icon icon="lucide:external-link" size={14} />
                     </a>
                   </li>
                 ))}
@@ -264,7 +264,7 @@ function EntryDiff({ entry, filteredArticle, search, feedback, onClearFeedback, 
               className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
               onClick={() => onCopy(diff)}
             >
-              <Icon icon="lucide:copy" size={15} />
+              <Icon icon="lucide:copy" size={16} />
               {`Copy ${diff.label}`}
             </Button>
             <Button
@@ -274,7 +274,7 @@ function EntryDiff({ entry, filteredArticle, search, feedback, onClearFeedback, 
               className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
               onClick={() => onDownload(diff)}
             >
-              <Icon icon="lucide:download" size={15} />
+              <Icon icon="lucide:download" size={16} />
               {`Download ${diff.label}`}
             </Button>
           </>
@@ -298,7 +298,7 @@ function EntryDiff({ entry, filteredArticle, search, feedback, onClearFeedback, 
           >
             Commit
             <span className="sr-only">{`: ${entry.commit.message}, opens in a new tab`}</span>
-            <Icon icon="lucide:external-link" size={13} />
+            <Icon icon="lucide:external-link" size={14} />
           </a>
         ) : null}
       </EditorActionGroup>

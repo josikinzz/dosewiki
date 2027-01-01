@@ -26,7 +26,7 @@ export function NotFoundBody({
 
   return (
     <div className="relative">
-      <p className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.24em]">
+      <p className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.24em]">
         404
       </p>
 
@@ -45,7 +45,7 @@ export function NotFoundBody({
         <div className="flex items-center gap-x-3 text-sm">
           <SmartLink
             href={effectsHref}
-            className="theme-text-muted rounded-sm py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
+            className="theme-text-muted rounded-chip py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
           >
             {t(effectsLabel)}
           </SmartLink>
@@ -54,7 +54,7 @@ export function NotFoundBody({
           </span>
           <SmartLink
             href={reportsHref}
-            className="theme-text-muted rounded-sm py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
+            className="theme-text-muted rounded-chip py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
           >
             {t(reportsLabel)}
           </SmartLink>

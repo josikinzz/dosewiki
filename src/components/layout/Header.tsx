@@ -36,7 +36,7 @@ function NavChildLink({
       {child.external && (
         <Icon
           icon={icons.externalLink}
-          size={13}
+          size={14}
           className="theme-header-nav-icon ms-auto shrink-0 opacity-70"
         />
       )}
@@ -82,7 +82,7 @@ const NAV_PANEL_CLASS =
 const CHROME_ICON_SIZE = 20;
 
 const CHEVRON_TRANSITION_CLASS =
-  "transition-transform duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-reduce:transition-none";
+  "transition-transform duration-fast ease-out motion-reduce:transition-none";
 
 const DESKTOP_DISCLOSURE_CLASS =
   "theme-header-nav-link theme-focus-ring -ms-1.5 flex h-11 w-9 shrink-0 items-center justify-center rounded-full border border-transparent";
@@ -412,7 +412,7 @@ function MobileNavItem({
 }
 
 const BRAND_LIFT_CLASS =
-  "transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover/brand:scale-[1.03] group-focus-visible/brand:scale-[1.03] motion-reduce:transition-none";
+  "transition-transform duration-base ease-out group-hover/brand:scale-[1.03] group-focus-visible/brand:scale-[1.03] motion-reduce:transition-none";
 
 // The search row wraps on narrow screens and at larger text sizes, so sticky
 // strips below the header follow its rendered height, not a fixed estimate.
@@ -446,7 +446,7 @@ function useRenderedHeaderHeight(headerRef: { current: HTMLElement | null }) {
 }
 
 const MENU_GLYPH_TRANSITION_CLASS =
-  "transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-reduce:transition-none";
+  "transition-opacity duration-fast ease-out motion-reduce:transition-none";
 
 interface HeaderProps {
   model: RouteChromeModel;
@@ -652,12 +652,12 @@ export function Header({
           <div className="relative">
             <Button
               ref={menuButtonRef}
-              variant="quiet"
+              variant="ghost" shape="pill"
               size="icon"
               onClick={() => setIsMenuOpen((prev) => !prev)}
               onBlur={isMenuOpen ? handleMobileMenuBlur : undefined}
               data-open={isMenuOpen}
-              className="theme-header-icon-button h-11 w-11 rounded-xl [&_svg]:size-5"
+              className="theme-header-icon-button h-11 w-11 rounded-card [&_svg]:size-5"
               aria-expanded={isMenuOpen}
               aria-controls={isMenuOpen ? "mobile-nav" : undefined}
             >

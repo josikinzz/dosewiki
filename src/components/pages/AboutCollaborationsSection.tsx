@@ -60,7 +60,7 @@ function PiruScreenshots() {
             width={720}
             height={1564}
             unoptimized
-            className="h-auto w-full rounded-[1rem] border border-dose-border"
+            className="h-auto w-full rounded-panel border border-dose-border"
           />
         </li>
       ))}
@@ -94,11 +94,11 @@ export function AboutCollaborationsSection({
               <ExpandIndicator variant="card" className="theme-text-muted" />
             </summary>
             <div className="flex flex-col gap-4 pb-5 pt-1 sm:pl-[3.75rem]">
-              <div className="max-w-[65ch] [&_p]:text-[0.95rem] [&_p]:leading-7">{bodies[partner.key]}</div>
+              <div className="max-w-[65ch] [&_p]:text-base [&_p]:leading-7">{bodies[partner.key]}</div>
               {partner.key === "piru" ? <PiruScreenshots /> : null}
               <div className="flex flex-wrap gap-2">
                 {partner.links.map((link) => (
-                  <Button key={link.href} asChild variant="glass" size="pill">
+                  <Button key={link.href} asChild variant="secondary" shape="pill" size="pill">
                     <a href={link.href} target="_blank" rel="noopener noreferrer">
                       <Icon icon={link.icon} size={16} />
                       {t(link.label)}

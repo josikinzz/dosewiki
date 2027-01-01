@@ -69,7 +69,7 @@ export function ArticleGapNoticeViewMarkup({
       icon={SUBSTANCE_SECTION_ICONS[policy.id]}
       heading={t(policy.label)}
     >
-      <div className="theme-article-subsection-card rounded-2xl border px-4 py-3">
+      <div className="theme-article-subsection-card rounded-card border px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <span className="flex min-w-0 items-center gap-3">
             <Icon
@@ -131,7 +131,7 @@ export function ArticleSubsectionGapNoticeViewMarkup({
           >
             <Icon
               icon={GAP_ICON}
-              size={15}
+              size={16}
               aria-hidden
               className="theme-icon-muted shrink-0"
             />
@@ -170,7 +170,7 @@ export function ArticleStubBannerViewMarkup({
       )}
       title={buildArticleStubCopy(t, verdict, ARTICLE_GAP_ORDER.length)}
     >
-      <Icon icon={STUB_ICON} size={22} className="theme-icon-accent shrink-0" />
+      <Icon icon={STUB_ICON} size={24} className="theme-icon-accent shrink-0" />
       <span className="theme-text-primary text-sm font-semibold">
         {t("This article is a stub")}
       </span>
@@ -180,7 +180,7 @@ export function ArticleStubBannerViewMarkup({
           <Badge
             key={key}
             variant="outline"
-            className="text-[11px] normal-case tracking-normal"
+            className="text-2xs normal-case tracking-normal"
           >
             {t(ARTICLE_GAP_POLICIES[key].label)}
           </Badge>

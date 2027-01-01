@@ -967,19 +967,6 @@ html[data-visual-style="pro"] {
   --radius-panel: 0.375rem;
 }
 
-html[data-visual-style="pro"] .rounded-lg {
-  border-radius: 0.1875rem;
-}
-html[data-visual-style="pro"] .rounded-xl,
-html[data-visual-style="pro"] .rounded-2xl,
-html[data-visual-style="pro"] .rounded-3xl {
-  border-radius: 0.25rem;
-}
-html[data-visual-style="pro"] .rounded-\[2rem\],
-html[data-visual-style="pro"] .rounded-\[1\.75rem\] {
-  border-radius: 0.375rem;
-}
-
 html[data-visual-style="pro"] .prose :where(a),
 html[data-visual-style="pro"] a.theme-accent-emphasis {
   text-decoration-line: none;

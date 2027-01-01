@@ -14,7 +14,8 @@ export function SignOutButton({
   children = "Sign out",
   className = "min-h-11",
   disabled,
-  variant = "pill",
+  variant = "secondary",
+  shape = "pill",
   ...props
 }: SignOutButtonProps) {
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -23,6 +24,7 @@ export function SignOutButton({
     <Button
       type="button"
       variant={variant}
+      shape={shape}
       onClick={() => {
         setIsSigningOut(true);
         void signOut({ callbackUrl });

@@ -86,7 +86,7 @@ export function CredentialsSignInForm({ callbackUrl }: CredentialsSignInFormProp
           />
           <Button
             type="button"
-            variant="iconGhost"
+            variant="ghost"
             size="quiet"
             onClick={() => setShowPassword((shown) => !shown)}
             aria-pressed={showPassword}

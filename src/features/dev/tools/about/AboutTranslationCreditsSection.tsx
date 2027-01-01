@@ -123,7 +123,7 @@ export function AboutTranslationCreditsSection({
                   </div>
                   <Button
                     type="button"
-                    variant="iconGhost"
+                    variant="ghost"
                     size="icon"
                     title={`Remove ${displayName}`}
                     className={cn("shrink-0", TOUCH_ICON)}

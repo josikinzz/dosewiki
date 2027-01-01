@@ -129,7 +129,7 @@ export const dialogStory: StoryDef = {
               <DialogTitle>Preview</DialogTitle>
               <DialogDescription>A wider surface for tables or previews.</DialogDescription>
             </DialogHeader>
-            <div className="max-h-64 overflow-auto rounded-md border border-[var(--theme-border-subtle)] p-3 text-sm text-[var(--theme-text-secondary)]">
+            <div className="max-h-64 overflow-auto rounded-control border border-[var(--theme-border-subtle)] p-3 text-sm text-[var(--theme-text-secondary)]">
               {Array.from({ length: 12 }).map((_, i) => (
                 <p key={i} className="py-1">
                   Scrollable row {i + 1}

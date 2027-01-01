@@ -147,7 +147,7 @@ function ReportIndexRow({
       labelSuffix={report.featured ? (
         <>
           {"\u2060"}
-          <Icon icon="lucide:star" size={13} className="theme-icon-accent ms-1 inline-block fill-current align-[-0.1em]" />
+          <Icon icon="lucide:star" size={14} className="theme-icon-accent ms-1 inline-block fill-current align-[-0.1em]" />
           <span className="sr-only"> {t("Featured report")}</span>
         </>
       ) : null}

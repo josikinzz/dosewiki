@@ -142,7 +142,7 @@ export default function PublicApiPage() {
         <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
           DoseWiki Public API
         </h1>
-        <p className="theme-text-secondary max-w-[68ch] text-[1.0625rem] leading-7">
+        <p className="theme-text-secondary max-w-[68ch] text-lead leading-7">
           Use the live DoseWiki substance database in websites, research tools,
           and harm-reduction resources. The API returns stable, public-safe JSON
           projections and never exposes editor-only metadata.
@@ -176,7 +176,7 @@ export default function PublicApiPage() {
             GET request from a server or browser. Cross-origin requests are
             supported with wildcard CORS.
           </p>
-          <pre className="theme-text-secondary mt-5 overflow-x-auto rounded-xl border border-dose-divider bg-dose-surface-muted p-4 font-mono text-[13px] leading-6">
+          <pre className="theme-text-secondary mt-5 overflow-x-auto rounded-card border border-dose-divider bg-dose-surface-muted p-4 font-mono text-sm leading-6">
             <code>{fetchExample}</code>
           </pre>
         </ContentCard>
@@ -193,7 +193,7 @@ export default function PublicApiPage() {
           {endpoints.map((endpoint) => (
             <NestedContentCard key={endpoint.path} className="sm:grid sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-6">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="theme-badge-surface shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-dose-accent-strong">
+                <span className="theme-badge-surface shrink-0 rounded-full px-2.5 py-1 text-2xs font-bold tracking-[0.14em] text-dose-accent-strong">
                   {endpoint.method}
                 </span>
                 <code className="theme-text-primary min-w-0 break-all font-mono text-sm font-semibold leading-6">

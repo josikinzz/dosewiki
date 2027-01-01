@@ -65,7 +65,7 @@ export function ProgressStrip({
     >
       <div
         className={cn(
-          "theme-review-progress-fill relative h-full overflow-hidden transition-[width] duration-500 motion-reduce:transition-none",
+          "theme-review-progress-fill relative h-full overflow-hidden transition-[width] duration-slow motion-reduce:transition-none",
           variant === "full" && "rounded-full",
         )}
         style={{ width: `${percent}%` }}
@@ -112,21 +112,21 @@ export function OpenElsewhereItems({ slug, label = false }: { slug: string | und
       {label ? <DropdownMenuLabel className="theme-menu-label">Open {slug ? "this article" : ""} in a new tab</DropdownMenuLabel> : null}
       <DropdownMenuItem asChild>
         <a href={`/${slug}`} target="_blank" rel="noreferrer">
-          <Icon icon="lucide:globe" size={15} />
+          <Icon icon="lucide:globe" size={16} />
           Live article
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </DropdownMenuItem>
       <DropdownMenuItem asChild>
         <a href={`/dev/articles/${slug}`} target="_blank" rel="noreferrer">
-          <Icon icon="lucide:pencil" size={15} />
+          <Icon icon="lucide:pencil" size={16} />
           Substances editor
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </DropdownMenuItem>
       <DropdownMenuItem asChild>
         <a href={`/dev/molecule-editor/substances/${slug}`} target="_blank" rel="noreferrer">
-          <Icon icon="lucide:hexagon" size={15} />
+          <Icon icon="lucide:hexagon" size={16} />
           Molecules editor
           <span className="sr-only"> (opens in a new tab)</span>
         </a>

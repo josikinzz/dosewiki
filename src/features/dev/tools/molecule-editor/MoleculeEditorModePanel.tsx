@@ -67,7 +67,7 @@ export function MoleculeStartingPoints({
               disabled={!canRevertToAuto}
               title="Regenerate the layout from SMILES on the canvas; the public page changes only after Save"
             >
-              <Icon icon="lucide:rotate-ccw" size={15} />
+              <Icon icon="lucide:rotate-ccw" size={16} />
               Revert to auto
             </Button>
           </div>
@@ -101,7 +101,7 @@ export function MoleculeStartingPoints({
               disabled={!importSlug || importing || saving}
               title="Replace the canvas with that saved drawing as a starting point"
             >
-              <Icon icon={importing ? "lucide:loader-circle" : "lucide:import"} size={15} className={importing ? "motion-safe:animate-spin" : undefined} />
+              <Icon icon={importing ? "lucide:loader-circle" : "lucide:import"} size={16} className={importing ? "motion-safe:animate-spin" : undefined} />
               Load structure
             </Button>
           </div>
@@ -141,7 +141,7 @@ export function MoleculeStartingPoints({
             disabled={!pasteSmilesInput.trim() || importing || saving}
             title="Replace the canvas with an automatic layout of this SMILES"
           >
-            <Icon icon={importing ? "lucide:loader-circle" : "lucide:sparkles"} size={15} className={importing ? "motion-safe:animate-spin" : undefined} />
+            <Icon icon={importing ? "lucide:loader-circle" : "lucide:sparkles"} size={16} className={importing ? "motion-safe:animate-spin" : undefined} />
             Load SMILES
           </Button>
         </div>

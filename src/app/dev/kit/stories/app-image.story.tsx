@@ -31,7 +31,7 @@ export const appImageStory: StoryDef = {
           alt="Local placeholder"
           width={120}
           height={120}
-          className="rounded-lg"
+          className="rounded-control"
         />
       ),
     },
@@ -45,7 +45,7 @@ export const appImageStory: StoryDef = {
           alt="Remote placeholder"
           width={120}
           height={120}
-          className="rounded-lg"
+          className="rounded-control"
         />
       ),
     },
@@ -71,14 +71,14 @@ export const appImageStory: StoryDef = {
       full: true,
       render: () => (
         <div className="flex flex-wrap items-end gap-4">
-          <AppImage src={localSrc} alt="Small" width={48} height={48} className="rounded-md" />
-          <AppImage src={localSrc} alt="Medium" width={80} height={80} className="rounded-md" />
+          <AppImage src={localSrc} alt="Small" width={48} height={48} className="rounded-control" />
+          <AppImage src={localSrc} alt="Medium" width={80} height={80} className="rounded-control" />
           <AppImage
             src={localSrc}
             alt="Large with border"
             width={120}
             height={120}
-            className="rounded-md ring-1 ring-[var(--theme-border-strong)]"
+            className="rounded-control ring-1 ring-[var(--theme-border-strong)]"
             style={{ opacity: 0.85 }}
           />
         </div>
@@ -95,7 +95,7 @@ export const appImageStory: StoryDef = {
           width={96}
           height={96}
           draggable={false}
-          className="rounded-lg"
+          className="rounded-control"
         />
       ),
     },

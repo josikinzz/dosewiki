@@ -529,7 +529,7 @@ export const ReviewExperience = memo(function ReviewExperience({
     <>
       <Button
         type="button"
-        variant={isHeld ? "iconWarning" : "outline"}
+        variant={isHeld ? "warning" : "outline"}
         className={cn("gap-2 max-sm:px-3", TOUCH_PILL)}
         onClick={requestHold}
         disabled={!canHold}
@@ -539,21 +539,21 @@ export const ReviewExperience = memo(function ReviewExperience({
         aria-haspopup={signed ? "dialog" : undefined}
         title={canHold ? `${holdLabel} (H)` : undefined}
       >
-        <Icon icon="lucide:hand" size={15} />
+        <Icon icon="lucide:hand" size={16} />
         {signed ? "Hold…" : "Hold"}
         {canHold ? <Kbd className="max-sm:hidden">H</Kbd> : null}
       </Button>
       <Button
         ref={notesButtonRef}
         type="button"
-        variant={notesPanelOpen ? "pillActive" : "outline"}
+        variant="outline" selected={notesPanelOpen}
         className={cn("gap-2 max-sm:px-3", TOUCH_PILL)}
         onClick={toggleNotesPanel}
         aria-expanded={notesPanelOpen}
         aria-controls={NOTES_PANEL_ID}
         aria-keyshortcuts="f"
       >
-        <Icon icon="lucide:notebook-pen" size={15} />
+        <Icon icon="lucide:notebook-pen" size={16} />
         <span className="max-sm:sr-only">Notes and flags</span>
         {flagCount > 0 ? (
           <span className="theme-review-count rounded-chip px-1.5 text-xs tabular-nums">
@@ -576,7 +576,7 @@ export const ReviewExperience = memo(function ReviewExperience({
           onClick={viewChanges}
           aria-controls="review-changes-since-review"
         >
-          <Icon icon="lucide:git-compare" size={15} />
+          <Icon icon="lucide:git-compare" size={16} />
           <span className="max-sm:sr-only">View changes</span>
         </Button>
       ) : null}

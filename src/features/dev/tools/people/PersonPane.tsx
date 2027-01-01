@@ -87,14 +87,14 @@ export function PersonPane({
       <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label={`Close ${name}`}
           title="Close"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="flex items-center justify-between gap-2 pr-12 lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -293,7 +293,7 @@ function Pager({ position, onMove }: { position: { index: number; total: number 
       </span>
       <Button
         type="button"
-        variant="iconGhost"
+        variant="ghost"
         size="icon"
         className={cn("h-8 w-8", TOUCH_ICON)}
         disabled={position.index === 0}
@@ -306,7 +306,7 @@ function Pager({ position, onMove }: { position: { index: number; total: number 
       </Button>
       <Button
         type="button"
-        variant="iconGhost"
+        variant="ghost"
         size="icon"
         className={cn("h-8 w-8", TOUCH_ICON)}
         disabled={position.index >= position.total - 1}
@@ -421,7 +421,7 @@ function LinkPicker({
   return (
     <div className="space-y-3">
       <p className="theme-text-secondary flex items-start gap-2 text-sm">
-        <Icon icon="lucide:unlink" size={15} className="theme-warning-text-strong mt-0.5 shrink-0" />
+        <Icon icon="lucide:unlink" size={16} className="theme-warning-text-strong mt-0.5 shrink-0" />
         <span>{intro}</span>
       </p>
       <div className="space-y-1.5">

@@ -67,7 +67,7 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
           </SectionCard>
         ) : (
           <SectionCard>
-            <p className="theme-text-secondary text-[1.0625rem] leading-7">
+            <p className="theme-text-secondary text-lead leading-7">
               {t("Audio recreations of what a subjective effect sounds like, made by the artists credited on each clip.")}
             </p>
 

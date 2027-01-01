@@ -123,7 +123,7 @@ function AddButton({ children, onClick, label }: { children: React.ReactNode; on
       aria-label={label}
       className="theme-portal-ghost-pill theme-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-dashed px-3 py-1 text-xs font-medium transition-colors [@media(pointer:coarse)]:min-h-11"
     >
-      <Icon icon="lucide:plus" size={13} className="shrink-0" />
+      <Icon icon="lucide:plus" size={14} className="shrink-0" />
       {children}
     </button>
   );
@@ -228,7 +228,7 @@ function TimelineBlock({
               <span className="flex-1" />
               <Button
                 type="button"
-                variant="iconGhost"
+                variant="ghost"
                 size="icon"
                 className={cn("size-8", TOUCH_ICON)}
                 disabled={index === 0}
@@ -240,7 +240,7 @@ function TimelineBlock({
               </Button>
               <Button
                 type="button"
-                variant="iconGhost"
+                variant="ghost"
                 size="icon"
                 className={cn("size-8", TOUCH_ICON)}
                 disabled={index === entries.length - 1}
@@ -252,14 +252,14 @@ function TimelineBlock({
               </Button>
               <Button
                 type="button"
-                variant="iconGhost"
+                variant="ghost"
                 size="icon"
                 className={cn("size-8", TOUCH_ICON)}
                 aria-label={`Remove ${label} entry ${index + 1}`}
                 title="Remove entry"
                 onClick={() => onChange(entries.filter((_, at) => at !== index))}
               >
-                <Icon icon="lucide:trash-2" size={15} />
+                <Icon icon="lucide:trash-2" size={16} />
               </Button>
             </div>
             <Textarea

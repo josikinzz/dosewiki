@@ -546,7 +546,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
               {listNotice ? <Notice {...listNotice} dismiss={() => setListNotice(null)} /> : null}
               {showFilter ? (
                 <div className="relative">
-                  <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     ref={filterRef}
                     type="search"
@@ -678,7 +678,7 @@ function IdlePane({ opening }: { opening: boolean }) {
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
         <Icon
           icon={opening ? "lucide:loader-circle" : "lucide:list-music"}
-          size={18}
+          size={20}
           className={cn("theme-icon-accent shrink-0", opening && "motion-safe:animate-spin")}
         />
         {opening ? "Opening the playlist" : "Pick a playlist, or start a new one"}

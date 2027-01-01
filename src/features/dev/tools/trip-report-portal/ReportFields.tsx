@@ -138,7 +138,7 @@ export function SubstancesField({
                   </EditorField>
                   <Button
                     type="button"
-                    variant="iconGhost"
+                    variant="ghost"
                     size="icon"
                     className={cn("justify-self-end", TOUCH_ICON)}
                     aria-label={`Remove substance ${index + 1}`}

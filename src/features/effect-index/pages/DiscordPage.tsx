@@ -62,7 +62,7 @@ export function DiscordPage({
         <PublicSectionHeading icon={icons.listOrdered} title="Rules" />
 
         <ContentCard variant="public" padding="lg" radius="xl">
-          <ol className="theme-text-secondary list-decimal space-y-3 pl-6 text-[1.0625rem] leading-7 marker:text-dose-accent-muted">
+          <ol className="theme-text-secondary list-decimal space-y-3 pl-6 text-lead leading-7 marker:text-dose-accent-muted">
             {(rules?.length ? rules : RULES).map((rule) => (
               <li key={rule} className="pl-1">
                 {rule}

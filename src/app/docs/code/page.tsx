@@ -65,14 +65,14 @@ const LIST_CLASS = "theme-text-secondary space-y-2 break-words leading-7";
 const NODE_LIST_CLASS = "theme-text-secondary space-y-2 leading-7 text-sm";
 const CONTENT_CARD_CLASS = "min-w-0 shadow-[var(--theme-elevation-sm)]";
 const STAT_NUMBER_CLASS = "theme-accent-heading font-semibold tabular-nums";
-const TABLE_WRAP_CLASS = "overflow-hidden rounded-2xl";
+const TABLE_WRAP_CLASS = "overflow-hidden rounded-card";
 const TABLE_SCROLL_CLASS = "overflow-x-auto";
 const TH_CLASS =
   "theme-text-faint bg-dose-surface-muted/55 p-3 text-xs font-semibold uppercase tracking-[0.14em]";
 const TABLE_ROW_CLASS =
   "border-b border-dose-border align-top odd:bg-dose-surface-muted/35";
 const PRE_CLASS =
-  "theme-public-card-subtle theme-text-secondary max-w-full overflow-x-auto rounded-2xl border border-dose-divider p-4 font-mono text-[13px] leading-6 whitespace-pre-wrap shadow-[var(--theme-elevation-inner)] [scrollbar-gutter:stable]";
+  "theme-public-card-subtle theme-text-secondary max-w-full overflow-x-auto rounded-card border border-dose-divider p-4 font-mono text-sm leading-6 whitespace-pre-wrap shadow-[var(--theme-elevation-inner)] [scrollbar-gutter:stable]";
 
 export default async function DocsCodePage() {
   const [copy, overview] = await Promise.all([
@@ -105,7 +105,7 @@ export default async function DocsCodePage() {
           <p className="theme-text-muted max-w-[68ch] text-base">
             {t(copy.text("docs-code-header-tagline"))}
           </p>
-          <p className="theme-text-secondary max-w-[68ch] text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary max-w-[68ch] text-lead leading-7">
             <DocsInline>{t(copy.text("docs-code-header-intro"))}</DocsInline>
           </p>
         </header>

@@ -66,7 +66,7 @@ export function BannerIconField({ value, onChange, showError = true, onBlur }: B
               <Button
                 key={suggestion.icon}
                 type="button"
-                variant={trimmed === suggestion.icon ? "pillActive" : "ghostPill"}
+                variant="secondary" shape="pill" selected={trimmed === suggestion.icon}
                 size="quiet"
                 className="[@media(pointer:coarse)]:min-w-11"
                 title={`${suggestion.hint}: ${suggestion.icon}`}
@@ -74,7 +74,7 @@ export function BannerIconField({ value, onChange, showError = true, onBlur }: B
                 aria-pressed={trimmed === suggestion.icon}
                 onClick={() => onChange(suggestion.icon)}
               >
-                <Icon icon={suggestion.icon} size={18} />
+                <Icon icon={suggestion.icon} size={20} />
               </Button>
             ))}
           </div>

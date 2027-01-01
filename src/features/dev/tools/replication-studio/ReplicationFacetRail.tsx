@@ -102,7 +102,7 @@ function FacetSection({
                   <label
                     data-state={checked ? "active" : undefined}
                     data-empty={count === 0 && !checked ? "" : undefined}
-                    className="theme-replication-facet-option flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm transition"
+                    className="theme-replication-facet-option flex min-h-8 cursor-pointer items-center gap-2.5 rounded-control px-2 text-sm transition"
                   >
                     <input
                       type="checkbox"
@@ -162,7 +162,7 @@ export function ReplicationFacetRail({
         <div className="relative">
           <Icon
             icon="lucide:search"
-            size={15}
+            size={16}
             className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
           />
           <Input

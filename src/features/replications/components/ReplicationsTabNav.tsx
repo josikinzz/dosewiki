@@ -55,18 +55,18 @@ export function ReplicationsTabNav({
                 aria-current={isActive ? "page" : undefined}
                 data-state={isActive ? "active" : "inactive"}
                 className={cn(
-                  "theme-selected-control group relative isolate flex min-h-8 shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-transparent px-3 py-1.5 text-sm font-medium transition-[transform,background-color,color,box-shadow,border-color] duration-[260ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                  "theme-selected-control group relative isolate flex min-h-8 shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-transparent px-3 py-1.5 text-sm font-medium transition-[transform,background-color,color,box-shadow,border-color] duration-base ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                   "active:scale-[0.99] motion-reduce:active:scale-100",
                 )}
               >
                 <span
                   className={cn(
-                    "theme-selected-control-icon relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 transition-[background-color,color,box-shadow,transform] duration-300",
+                    "theme-selected-control-icon relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 transition-[background-color,color,box-shadow,transform] duration-base",
                     !isActive &&
                       "bg-transparent ring-transparent shadow-[var(--theme-elevation-none)]",
                   )}
                 >
-                  <Icon icon={tab.icon} size={17} />
+                  <Icon icon={tab.icon} size={16} />
                 </span>
                 {t(tab.label)}
               </SmartLink>
@@ -83,7 +83,7 @@ export function ReplicationsTabNav({
             r/replications
             <Icon
               icon="lucide:external-link"
-              size={13}
+              size={14}
               aria-hidden="true"
               className="opacity-70"
             />

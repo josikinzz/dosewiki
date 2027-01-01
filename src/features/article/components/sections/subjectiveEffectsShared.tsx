@@ -177,7 +177,7 @@ export function CollapsibleStage({
       {stageIcon && (
         <Icon
           icon={stageIcon}
-          size={18}
+          size={20}
           className="theme-icon-accent shrink-0"
         />
       )}
@@ -189,7 +189,7 @@ export function CollapsibleStage({
 
   return (
     <div
-      className="theme-progressive-stage rounded-xl"
+      className="theme-progressive-stage rounded-card"
       data-expanded={isExpanded || undefined}
     >
       {hasNote ? (
@@ -204,7 +204,7 @@ export function CollapsibleStage({
           aria-expanded={isExpanded}
           aria-controls={panelId}
           className={cn(
-            "theme-progressive-stage-trigger flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start",
+            "theme-progressive-stage-trigger flex w-full items-center gap-3 rounded-card px-3 py-3 text-start",
             "theme-focus-ring",
           )}
         >
@@ -225,7 +225,7 @@ export function CollapsibleStage({
           inert={!isExpanded || undefined}
           aria-hidden={!isExpanded || undefined}
           className={cn(
-            "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300 motion-safe:ease-out",
+            "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-base motion-safe:ease-out",
             isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
           )}
         >

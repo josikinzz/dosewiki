@@ -163,7 +163,7 @@ export function ReplicationDetailPage({
             href={viewerHref}
             aria-hidden
             tabIndex={-1}
-            className="theme-media-thumbnail-border group relative block overflow-hidden rounded-2xl border bg-black"
+            className="theme-media-thumbnail-border group relative block overflow-hidden rounded-card border bg-black"
           >
             <AppImage
               src={previewSource}

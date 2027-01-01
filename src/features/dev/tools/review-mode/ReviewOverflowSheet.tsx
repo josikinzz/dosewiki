@@ -85,12 +85,12 @@ export function ReviewOverflowSheet({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="iconGhost"
-          size="auto"
+          variant="ghost"
+          size="iconInline"
           className={cn("relative shrink-0 lg:hidden", TOUCH_ICON)}
           aria-label="More review controls"
         >
-          <Icon icon="lucide:ellipsis" size={18} />
+          <Icon icon="lucide:ellipsis" size={20} />
           {settingsChanged ? (
             <>
               <span aria-hidden className="theme-review-settings-dot absolute right-1 top-1 h-1.5 w-1.5 rounded-full" />
@@ -113,7 +113,7 @@ export function ReviewOverflowSheet({
         <SheetSection title="Tools">
           <div className="grid gap-2">
             <Button
-              variant={moleculePanelOpen ? "pillActive" : "outline"}
+              variant="outline" selected={moleculePanelOpen}
               className={row}
               onClick={() => {
                 setOpen(false);
@@ -123,11 +123,11 @@ export function ReviewOverflowSheet({
               aria-expanded={moleculePanelOpen}
               aria-controls={MOLECULE_PANEL_ID}
             >
-              <Icon icon="lucide:hexagon" size={15} />
+              <Icon icon="lucide:hexagon" size={16} />
               {moleculePanelOpen ? "Hide the molecule editor" : "Edit the molecule depiction"}
             </Button>
             <Button
-              variant={citationPanelOpen ? "pillActive" : "outline"}
+              variant="outline" selected={citationPanelOpen}
               className={row}
               onClick={() => {
                 setOpen(false);
@@ -137,11 +137,11 @@ export function ReviewOverflowSheet({
               aria-expanded={citationPanelOpen}
               aria-controls={CITATION_PANEL_ID}
             >
-              <Icon icon="lucide:book-marked" size={15} />
+              <Icon icon="lucide:book-marked" size={16} />
               {citationPanelOpen ? "Hide the citation palette" : "Sources and citation markers"}
             </Button>
             <Button
-              variant={inlineEditActive ? "iconWarning" : "outline"}
+              variant={inlineEditActive ? "warning" : "outline"}
               className={row}
               onClick={() => {
                 setOpen(false);
@@ -150,14 +150,14 @@ export function ReviewOverflowSheet({
               disabled={!hasCurrent || inlineEditReason !== null}
               aria-pressed={inlineEditActive}
             >
-              <Icon icon="lucide:pencil-line" size={15} />
+              <Icon icon="lucide:pencil-line" size={16} />
               {inlineEditActive ? "Inline editing is on" : "Edit text in place"}
             </Button>
             {inlineEditReason ? <p className="theme-text-faint text-xs">{inlineEditReason}.</p> : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className={row} aria-label="Open this article in another tool">
-                  <Icon icon="lucide:external-link" size={15} />
+                  <Icon icon="lucide:external-link" size={16} />
                   Open this article in
                 </Button>
               </DropdownMenuTrigger>
@@ -179,7 +179,7 @@ export function ReviewOverflowSheet({
         <section className="border-t border-dose-divider pt-4 sm:hidden">
           <Button asChild variant="outline" className={row}>
             <Link href="/dev" onClick={onLeave}>
-              <Icon icon="lucide:arrow-left-to-line" size={15} />
+              <Icon icon="lucide:arrow-left-to-line" size={16} />
               Leave review
             </Link>
           </Button>

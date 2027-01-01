@@ -465,10 +465,10 @@ export function GlobalSearch({
   const wrapperClassName = containerClassName ?? "mx-auto w-full max-w-3xl px-4 sm:px-6";
   const isCompactHeaderVariant = !isHomeVariant && compact;
   const inputClassName = isHomeVariant
-    ? "theme-home-search-input min-h-16 min-w-0 w-full rounded-full ps-8 pe-32 text-base transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] md:min-h-[4.5rem] md:ps-10 md:text-xl"
+    ? "theme-home-search-input min-h-16 min-w-0 w-full rounded-full ps-8 pe-32 text-base transition-[border-color,background-color,box-shadow,transform] duration-base md:min-h-[4.5rem] md:ps-10 md:text-xl"
     : isCompactHeaderVariant
-      ? "theme-global-search-input min-w-0 w-full rounded-full py-2 ps-4 pe-24 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] placeholder:opacity-60"
-      : "theme-global-search-input min-w-0 w-full rounded-2xl ps-10 pe-16 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] py-3";
+      ? "theme-global-search-input min-w-0 w-full rounded-full py-2 ps-4 pe-24 transition-[border-color,background-color,box-shadow,transform] duration-base placeholder:opacity-60"
+      : "theme-global-search-input min-w-0 w-full rounded-card ps-10 pe-16 transition-[border-color,background-color,box-shadow,transform] duration-base py-3";
 
   return (
     <div className={wrapperClassName}>
@@ -531,10 +531,10 @@ export function GlobalSearch({
               onClick={handleClear}
               className={`${TOUCH_ICON} theme-focus-ring ${
                 isHomeVariant
-                  ? "theme-home-search-clear inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent transition-transform duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+                  ? "theme-home-search-clear inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent transition-transform duration-base hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
                   : isCompactHeaderVariant
-                    ? "theme-home-search-clear inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent transition-transform duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
-                    : "theme-control-pill-quiet inline-flex h-9 w-9 items-center justify-center rounded-full transition-[background-color,border-color,box-shadow,color,transform] duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+                    ? "theme-home-search-clear inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent transition-transform duration-base hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+                    : "theme-control-pill-quiet inline-flex h-9 w-9 items-center justify-center rounded-full transition-[background-color,border-color,box-shadow,color,transform] duration-base hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
               }`}
               aria-label={t("Clear search")}
             >
@@ -553,7 +553,7 @@ export function GlobalSearch({
               type="submit"
               onPointerEnter={requestSearchManifest}
               onMouseDown={preventDefaultMouseDown}
-              className={`theme-home-search-button theme-focus-ring inline-flex items-center justify-center rounded-full border border-transparent transition-transform duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${
+              className={`theme-home-search-button theme-focus-ring inline-flex items-center justify-center rounded-full border border-transparent transition-transform duration-base hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${
                 isHomeVariant ? "h-11 w-11 md:h-12 md:w-12" : "h-11 w-11"
               }`}
               aria-label={t("Search {{name}}", { name: SITE_FLAVOR_CONFIG.name })}

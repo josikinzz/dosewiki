@@ -81,7 +81,7 @@ export function PlaylistOwnership({
       </div>
       {rosterError ? (
         <p role="status" className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-dose-warning">
-          <Icon icon="lucide:triangle-alert" size={15} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={16} className="mt-0.5 shrink-0" />
           <span className="min-w-0 flex-1">Could not load the member list: {rosterError}</span>
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onRetryRoster}>
             Try again

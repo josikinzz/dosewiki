@@ -52,7 +52,7 @@ export function FontSwatch({ value }: { value: string }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-[1.125rem] w-[1.375rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-dose-border-strong text-[0.625rem] font-semibold leading-none"
+      className="inline-flex h-[1.125rem] w-[1.375rem] shrink-0 items-center justify-center rounded-control border border-dose-border-strong text-2xs font-semibold leading-none"
       style={{ fontFamily: value || "inherit" }}
     >
       Aa
@@ -279,7 +279,7 @@ export function SectionsView({
               size="auto"
               className={cn(
                 styles.groupHeader,
-                "w-full min-h-8 justify-start gap-2 rounded-none px-1.5 py-2 text-left text-[0.8125rem] font-semibold [@media(pointer:coarse)]:min-h-11",
+                "w-full min-h-8 justify-start gap-2 rounded-none px-1.5 py-2 text-left text-sm font-semibold [@media(pointer:coarse)]:min-h-11",
               )}
               aria-expanded={isOpen}
               onClick={() => onToggleGroup(group.id)}

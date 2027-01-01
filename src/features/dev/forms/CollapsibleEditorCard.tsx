@@ -72,7 +72,7 @@ export function CollapsibleEditorCard({
           data-invalid={hasError || undefined}
           className={cn(
             "theme-editor-disclosure-trigger",
-            "flex items-center gap-3 rounded-lg px-2 text-left",
+            "flex items-center gap-3 rounded-control px-2 text-left",
             pairedIndicator ? "w-full" : "-mx-2 w-[calc(100%+1rem)]",
             isCompact ? "py-2" : "py-2.5",
             pairedIndicator && "min-h-11",

@@ -24,7 +24,7 @@ export function CommitScopeSheet({
           <li
             key={dataset.id}
             aria-label={dataset.label}
-            className="rounded-lg border border-[var(--editor-panel-border)] px-3 py-2"
+            className="rounded-control border border-[var(--editor-panel-border)] px-3 py-2"
           >
             <details>
               <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm">

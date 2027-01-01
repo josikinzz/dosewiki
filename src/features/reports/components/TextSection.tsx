@@ -22,7 +22,7 @@ export const TextSection = memo(function TextSection({
   return (
     <section>
       <h2 className="theme-accent-heading flex items-center gap-2.5 text-xl font-bold tracking-tight">
-        <Icon icon={resolvedIcon} size={22} />
+        <Icon icon={resolvedIcon} size={24} />
         {title}
       </h2>
       <ReportProse content={content} className="mt-4" />

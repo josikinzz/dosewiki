@@ -312,7 +312,7 @@ export function PresetDrawer({
                   aria-describedby={contentInvalid ? validationId : undefined}
                   onClick={onSave}
                 >
-                  <Icon icon="lucide:save" size={15} />
+                  <Icon icon="lucide:save" size={16} />
                   Review
                 </Button>
                 <Button
@@ -322,7 +322,7 @@ export function PresetDrawer({
                   disabled={!isDirty || saveState === "saving"}
                   onClick={onDiscard}
                 >
-                  <Icon icon="lucide:rotate-ccw" size={15} />
+                  <Icon icon="lucide:rotate-ccw" size={16} />
                   Discard changes
                 </Button>
               </div>
@@ -433,7 +433,7 @@ export function PresetDrawer({
             {draft.enabledSlugs.length > 0 ? (
               <Button
                 type="button"
-                variant="textLink"
+                variant="link"
                 size="auto"
                 className="theme-accent-underline underline-offset-4 [@media(pointer:coarse)]:min-h-11"
                 onClick={() => onInspectCoverage?.(readerSlug)}
@@ -562,7 +562,7 @@ export function PresetDrawer({
                     }
                     onClick={() => request({ action: "enable", slugs: stagedSlugs })}
                   >
-                    <Icon icon="lucide:plus" size={15} />
+                    <Icon icon="lucide:plus" size={16} />
                     {`Add ${countNoun(stagedSlugs.length, "substance")}`}
                   </Button>
                   <Button

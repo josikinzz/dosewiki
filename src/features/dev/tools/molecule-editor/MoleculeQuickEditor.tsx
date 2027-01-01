@@ -112,7 +112,7 @@ export function MoleculeQuickEditor({ slug, className }: MoleculeQuickEditorProp
       ) : null}
 
       <div className="space-y-4 lg:flex lg:items-start lg:gap-5 lg:space-y-0">
-        <div className="relative h-[24rem] min-h-[20rem] w-full overflow-hidden rounded-xl border border-dose-border bg-dose-body lg:min-w-0 lg:flex-1">
+        <div className="relative h-[24rem] min-h-[20rem] w-full overflow-hidden rounded-card border border-dose-border bg-dose-body lg:min-w-0 lg:flex-1">
           {overrideFailed ? (
             <UnreadableDepiction />
           ) : noStructure ? (
@@ -131,7 +131,7 @@ export function MoleculeQuickEditor({ slug, className }: MoleculeQuickEditorProp
                   fineRotation
                   boldBonds={boldBonds}
                   onBoldBondsChange={setBoldBonds}
-                  className="absolute inset-3 overflow-hidden rounded-lg"
+                  className="absolute inset-3 overflow-hidden rounded-control"
                 />
               </ErrorBoundary>
               {computing ? (
@@ -143,7 +143,7 @@ export function MoleculeQuickEditor({ slug, className }: MoleculeQuickEditorProp
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      <Icon icon="lucide:loader-2" size={15} className="animate-spin" />
+                      <Icon icon="lucide:loader-2" size={16} className="animate-spin" />
                       Loading molecule
                     </span>
                   )}
@@ -170,7 +170,7 @@ export function MoleculeQuickEditor({ slug, className }: MoleculeQuickEditorProp
                 disabled={noStructure || saving || overrideFailed}
                 title="Regenerate from SMILES in the canvas; the public page changes only after Save"
               >
-                <Icon icon="lucide:rotate-ccw" size={15} />
+                <Icon icon="lucide:rotate-ccw" size={16} />
                 Revert to auto
               </Button>
               <Button
@@ -291,18 +291,18 @@ function PreviewBox({
       <span className="type-meta-label theme-text-faint">
         Brand preview
       </span>
-      <div className="grid h-24 w-24 place-items-center rounded-xl border border-dose-border bg-dose-surface-muted p-2">
+      <div className="grid h-24 w-24 place-items-center rounded-card border border-dose-border bg-dose-surface-muted p-2">
         {svg ? (
           <div
             className="h-full w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         ) : error ? (
-          <span className="theme-danger-text text-center text-[11px] leading-tight">
+          <span className="theme-danger-text text-center text-2xs leading-tight">
             Renderer unavailable
           </span>
         ) : (
-          <span className="theme-text-faint text-center text-[11px] leading-tight">
+          <span className="theme-text-faint text-center text-2xs leading-tight">
             {!ready ? "Loading" : "Rendering"}
           </span>
         )}
@@ -316,7 +316,7 @@ function UnreadableDepiction() {
     <div className="absolute inset-0 grid place-items-center bg-dose-surface-muted p-6">
       <div className="max-w-xs text-center">
         <div className="theme-danger-text mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-dose-body">
-          <Icon icon="lucide:circle-alert" size={22} />
+          <Icon icon="lucide:circle-alert" size={24} />
         </div>
         <p className="theme-text-primary font-medium">Saved depiction unreadable</p>
         <p className="theme-text-muted mt-1 text-sm">
@@ -332,7 +332,7 @@ function NoStructure() {
     <div className="absolute inset-0 grid place-items-center bg-dose-surface-muted p-6">
       <div className="max-w-xs text-center">
         <div className="theme-text-faint mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-dose-body">
-          <Icon icon="lucide:flask-conical-off" size={22} />
+          <Icon icon="lucide:flask-conical-off" size={24} />
         </div>
         <p className="theme-text-primary font-medium">No structure to edit</p>
         <p className="theme-text-muted mt-1 text-sm">

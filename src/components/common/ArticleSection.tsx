@@ -492,7 +492,7 @@ export function ArticleSectionState({
     >
       <Icon
         icon={icon ?? defaults.icon}
-        size={18}
+        size={20}
         className={cn(
           "mt-0.5 shrink-0",
           kind === "loading" && "theme-icon-accent animate-spin",

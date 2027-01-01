@@ -296,14 +296,14 @@ function SubstanceRowView({ row, active, open, dirty, query }: { row: SubstanceR
           {work ? (
             <span className={cn("flex shrink-0 items-center gap-1", work.tone === "warning" ? "theme-warning-text" : "theme-text-muted")}>
               <span className="sr-only">, </span>
-              <Icon icon={work.icon} size={12} aria-hidden />
+              <Icon icon={work.icon} size={14} aria-hidden />
               {work.label}
             </span>
           ) : null}
           {row.directUrlOnly ? (
             <span className="flex shrink-0 items-center gap-1">
               <span className="sr-only">, </span>
-              <Icon icon="lucide:eye-off" size={12} aria-hidden />
+              <Icon icon="lucide:eye-off" size={14} aria-hidden />
               Address only
             </span>
           ) : null}

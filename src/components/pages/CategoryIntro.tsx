@@ -14,7 +14,7 @@ import { getRequestLocale, t } from "@/i18n/server";
 import { CategoryIntroFrame } from "./CategoryIntroFrame";
 
 const INTRO_PARAGRAPH_CLASS =
-  "theme-text-secondary text-pretty text-[0.96875rem] leading-[1.62] sm:text-base sm:leading-[1.66] first:mt-0";
+  "theme-text-secondary text-pretty text-base leading-[1.62] sm:text-base sm:leading-[1.66] first:mt-0";
 
 const introComponents = {
   p: ({ node: _node, ...props }: { node?: unknown }) => (

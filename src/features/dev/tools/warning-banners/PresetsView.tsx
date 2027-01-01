@@ -136,7 +136,7 @@ export function PresetsView({
               <span className="sr-only">{`, ${presets.length}`}</span>
             </h3>
             <Button type="button" variant="outline" size="sm" onClick={onCreate}>
-              <Icon icon="lucide:plus" size={15} />
+              <Icon icon="lucide:plus" size={16} />
               New preset
             </Button>
           </div>
@@ -236,7 +236,7 @@ function IdlePane({ empty }: { empty: boolean }) {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon="lucide:pencil-line" size={18} className="theme-icon-accent shrink-0" />
+        <Icon icon="lucide:pencil-line" size={20} className="theme-icon-accent shrink-0" />
         {empty ? "Start with New preset" : "Pick a preset to edit"}
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">

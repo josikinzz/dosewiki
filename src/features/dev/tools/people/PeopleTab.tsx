@@ -361,7 +361,7 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
               </div>
               <ViewChoices value={view} onChange={setView} counts={known ? counts : null} />
               <div className="relative">
-                <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+                <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   ref={searchRef}
                   type="search"
@@ -563,7 +563,7 @@ function PersonRow({ person, active, self, dirty }: { person: Person; active: bo
           ) : null}
           {person.flag ? (
             <span className="theme-text-muted inline-flex items-center gap-1">
-              <Icon icon={PERSON_FLAG_ICON[person.flag]} size={12} className="theme-warning-text-strong shrink-0" />
+              <Icon icon={PERSON_FLAG_ICON[person.flag]} size={14} className="theme-warning-text-strong shrink-0" />
               {PERSON_FLAG_LABEL[person.flag]}
             </span>
           ) : (
@@ -596,7 +596,7 @@ function ViewChoices({
           <Button
             key={option}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             onClick={() => onChange(option)}
@@ -620,7 +620,7 @@ function IdlePane({ loading }: { loading: boolean }) {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6" aria-busy={loading || undefined}>
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon={loading ? "lucide:loader-circle" : "lucide:user-cog"} size={18} className={cn("theme-icon-accent shrink-0", loading && "motion-safe:animate-spin")} />
+        <Icon icon={loading ? "lucide:loader-circle" : "lucide:user-cog"} size={20} className={cn("theme-icon-accent shrink-0", loading && "motion-safe:animate-spin")} />
         {loading ? "Loading people" : "Pick a person"}
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">

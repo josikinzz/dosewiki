@@ -73,7 +73,7 @@ export function ArticleProposalReview({ proposals, slug, canApprove, blocked, on
   return <section className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
     <div className="flex min-w-0 items-center gap-2">
       <h3 className="theme-text-primary min-w-0 font-semibold">Submitted proposals</h3>
-      {selected && <Button type="button" variant="iconGhost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label="Refresh proposal status" title="Refresh proposal status" disabled={!!pending || loading} onClick={() => setRefreshEpoch((value) => value + 1)}>
+      {selected && <Button type="button" variant="ghost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label="Refresh proposal status" title="Refresh proposal status" disabled={!!pending || loading} onClick={() => setRefreshEpoch((value) => value + 1)}>
         <Icon icon="lucide:refresh-cw" size={16} aria-hidden />
       </Button>}
     </div>

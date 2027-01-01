@@ -61,7 +61,7 @@ export function TermsOverview({ counts, next, canAdmin, pendingCount, nothingTra
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-0.5">
           <h3 className="flex items-center gap-2 text-base font-semibold">
-            {left === 0 ? <Icon icon="lucide:check-check" size={18} className="text-[color:var(--theme-success-text)]" /> : null}
+            {left === 0 ? <Icon icon="lucide:check-check" size={20} className="text-[color:var(--theme-success-text)]" /> : null}
             {left === 0 ? "Every term is reviewed" : `${counts.approved} of ${count(total, "term")} approved`}
           </h3>
           <p className="theme-text-secondary flex flex-wrap items-center gap-x-3 text-sm tabular-nums">

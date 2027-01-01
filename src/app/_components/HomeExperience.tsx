@@ -41,17 +41,17 @@ export function HomeExperience({
       >
         <div aria-hidden="true" className="theme-home-ambient absolute inset-0 -z-20" />
 
-        <section className="theme-home-stage mx-auto flex w-full max-w-5xl flex-col items-center transition-[max-width,padding,transform] duration-300 ease-out">
-          <div className="theme-home-brand-lockup flex flex-col items-center justify-center gap-3 transition-[gap,opacity,transform] duration-300 ease-out sm:gap-4">
+        <section className="theme-home-stage mx-auto flex w-full max-w-5xl flex-col items-center transition-[max-width,padding,transform] duration-base ease-out">
+          <div className="theme-home-brand-lockup flex flex-col items-center justify-center gap-3 transition-[gap,opacity,transform] duration-base ease-out sm:gap-4">
             <span className="theme-home-logo-frame inline-flex items-center justify-center">
               <DoseWikiLogo
                 alt={SITE_FLAVOR_CONFIG.logo.heroAlt}
                 width={204}
                 height={195}
-                className="theme-home-logo theme-home-logo-main h-32 w-32 transition-[height,width,filter,transform] duration-300 ease-out sm:h-36 sm:w-36 md:h-44 md:w-44"
+                className="theme-home-logo theme-home-logo-main h-32 w-32 transition-[height,width,filter,transform] duration-base ease-out sm:h-36 sm:w-36 md:h-44 md:w-44"
               />
             </span>
-            <h1 className="theme-home-wordmark theme-text-primary relative font-display text-[clamp(3.15rem,7vw,5.75rem)] font-semibold leading-none tracking-normal transition-[opacity,transform] duration-200">
+            <h1 className="theme-home-wordmark theme-text-primary relative font-display text-[clamp(3.15rem,7vw,5.75rem)] font-semibold leading-none tracking-normal transition-[opacity,transform] duration-fast">
               <SiteWordmark />
               <span aria-hidden="true" className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
                 <SiteVersionBadge variant="hero" />
@@ -59,7 +59,7 @@ export function HomeExperience({
             </h1>
           </div>
 
-          <p className="theme-home-intro theme-text-secondary mt-4 max-w-2xl text-balance text-base leading-snug transition-[opacity,transform,max-height,margin] duration-300 sm:text-lg md:text-xl">
+          <p className="theme-home-intro theme-text-secondary mt-4 max-w-2xl text-balance text-base leading-snug transition-[opacity,transform,max-height,margin] duration-base sm:text-lg md:text-xl">
             {copy?.tagline || SITE_FLAVOR_CONFIG.description}
           </p>
 
@@ -68,7 +68,7 @@ export function HomeExperience({
           ) : (
             <nav
               aria-label={t("Sections")}
-              className="theme-home-nav mt-9 flex flex-col items-center gap-6 transition-[bottom,gap,margin,opacity,transform] duration-300 lg:flex-row lg:justify-center lg:gap-10"
+              className="theme-home-nav mt-9 flex flex-col items-center gap-6 transition-[bottom,gap,margin,opacity,transform] duration-base lg:flex-row lg:justify-center lg:gap-10"
             >
               {partitionQuickLinkRows(quickLinks).map((row) => (
                 <div
@@ -79,15 +79,15 @@ export function HomeExperience({
                     <SmartLink
                       key={item.href}
                       href={item.href}
-                      className="theme-home-nav-link group flex w-24 flex-col items-center gap-2.5 transition-[color,width,gap,transform] duration-300 theme-focus-ring sm:w-28"
+                      className="theme-home-nav-link group flex w-24 flex-col items-center gap-2.5 transition-[color,width,gap,transform] duration-base theme-focus-ring sm:w-28"
                     >
                       <span
-                        className="theme-home-nav-icon relative flex h-20 w-20 items-center justify-center rounded-2xl border transition-[height,width,border-color,background-color,box-shadow,transform] duration-300 sm:h-[5.75rem] sm:w-[5.75rem]"
+                        className="theme-home-nav-icon relative flex h-20 w-20 items-center justify-center rounded-card border transition-[height,width,border-color,background-color,box-shadow,transform] duration-base sm:h-[5.75rem] sm:w-[5.75rem]"
                         style={homeTileGlyphStyle(item.icon)}
                       >
-                        <Icon icon={item.icon} size={44} className="theme-home-nav-svg transition-[height,width,transform] duration-300" />
+                        <Icon icon={item.icon} size={44} className="theme-home-nav-svg transition-[height,width,transform] duration-base" />
                       </span>
-                      <span className="theme-home-nav-label font-display text-lg font-semibold leading-none tracking-normal transition-[opacity,max-width] duration-200">
+                      <span className="theme-home-nav-label font-display text-lg font-semibold leading-none tracking-normal transition-[opacity,max-width] duration-fast">
                         {item.label}
                       </span>
                     </SmartLink>

@@ -89,7 +89,7 @@ export function ReagentPreviewFieldsRHF({ idPrefix }: ReagentPreviewFieldsRHFPro
             rel="noopener noreferrer"
             className={`theme-link-muted ml-auto inline-flex items-center gap-1 ${TOUCH_PILL}`}
           >
-            Visit ProtestKit <Icon icon="lucide:external-link" className="h-3 w-3" size={12} />
+            Visit ProtestKit <Icon icon="lucide:external-link" className="h-3 w-3" size={14} />
           </a>
         </div>
 

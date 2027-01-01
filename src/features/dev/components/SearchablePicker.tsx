@@ -115,7 +115,7 @@ function PickerMenu({
             aria-label={ariaLabel}
             disabled={disabled}
             className={cn(
-              "theme-text-faint h-8 w-full justify-start gap-2 rounded-xl px-3 text-sm font-normal hover:bg-transparent",
+              "theme-text-faint h-8 w-full justify-start gap-2 rounded-card px-3 text-sm font-normal hover:bg-transparent",
               TOUCH_PILL,
             )}
           >

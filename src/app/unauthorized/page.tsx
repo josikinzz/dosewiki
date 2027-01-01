@@ -42,7 +42,7 @@ export default async function UnauthorizedPage({ searchParams }: UnauthorizedPag
   const degradedViewer = await isDegradedViewerSession();
   const publicSiteLink = getStatusRecoveryLink("substances");
   const inlineCodeClassName =
-    "rounded-md border border-[color:var(--theme-border-subtle)] bg-[color:color-mix(in_srgb,var(--theme-surface-strong)_78%,var(--theme-body-bg))] px-1.5 py-0.5 text-[0.92em] text-[color:var(--theme-text-primary)]";
+    "rounded-control border border-[color:var(--theme-border-subtle)] bg-[color:color-mix(in_srgb,var(--theme-surface-strong)_78%,var(--theme-body-bg))] px-1.5 py-0.5 text-[0.92em] text-[color:var(--theme-text-primary)]";
 
   return (
     <StatusPageShell
@@ -68,7 +68,7 @@ export default async function UnauthorizedPage({ searchParams }: UnauthorizedPag
           <Button asChild variant="secondary">
             <Link href={publicSiteLink.href}>Return to public site</Link>
           </Button>
-          <SignOutButton callbackUrl={STATUS_PAGE_PATHS.signIn} variant="outline">
+          <SignOutButton callbackUrl={STATUS_PAGE_PATHS.signIn} variant="outline" shape="control">
             Use a different account
           </SignOutButton>
           <Button asChild variant="ghost">

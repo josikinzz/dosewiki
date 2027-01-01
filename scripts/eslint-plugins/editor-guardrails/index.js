@@ -76,6 +76,37 @@ const useSharedGuardAndConfirm = {
   },
 };
 
+const OFF_SCALE = [
+  [/(?<![\w-])rounded(?:-(?:[trbse]|tl|tr|bl|br|ss|se|es|ee))?-(?:sm|md|lg|xl|2xl|3xl)(?![\w-])/, 'corner', 'rounded-chip, control, card, panel or pill'],
+  [/(?<![\w-])text-\[(?!16px\])(?:1\d|[2-9]\d)(?:\.\d+)?px\]/, 'text size', 'text-2xs, xs, sm, base, lead, lg or a type-* recipe'],
+  [/(?<![\w-])duration-\d+(?![\w-])/, 'duration', 'duration-fast, base or slow'],
+];
+
+const designScale = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Use the shared corner, text and motion scales', category: 'Best Practices' },
+    messages: { offScale: '"{{value}}" is outside the shared {{kind}} scale. Use {{use}}. See docs/design/visual-style-guide.md.' },
+    schema: [],
+  },
+  create(context) {
+    const check = (node, text) => {
+      for (const [pattern, kind, use] of OFF_SCALE) {
+        const match = pattern.exec(text);
+        if (match) context.report({ node, messageId: 'offScale', data: { value: match[0], kind, use } });
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node, node.value);
+      },
+      TemplateElement(node) {
+        check(node, node.value.raw);
+      },
+    };
+  },
+};
+
 module.exports = {
   meta: {
     name: 'eslint-plugin-editor-guardrails',
@@ -83,5 +114,6 @@ module.exports = {
   },
   rules: {
     'use-shared-guard-and-confirm': useSharedGuardAndConfirm,
+    'design-scale': designScale,
   },
 };

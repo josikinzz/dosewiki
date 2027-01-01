@@ -107,7 +107,7 @@ function ToggleIcon({
     <Button
       type="button"
       size="icon"
-      variant={pressed ? "pillActive" : "quiet"}
+      variant="ghost" shape="pill" selected={pressed}
       aria-label={label}
       aria-pressed={pressed}
       title={label}
@@ -197,8 +197,8 @@ export function ReplicationStudioTab({
   const filtersPopover = (
     <Popover open={library.filtersOpen} onOpenChange={library.setFiltersOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="glass" size="sm" className="shrink-0">
-          <Icon icon="lucide:sliders-horizontal" size={15} />
+        <Button type="button" variant="secondary" shape="pill" size="sm" className="shrink-0">
+          <Icon icon="lucide:sliders-horizontal" size={16} />
           Search &amp; filters
           {filterCount > 0 ? <Badge variant="secondary">{filterCount}</Badge> : null}
         </Button>
@@ -320,7 +320,7 @@ export function ReplicationStudioTab({
         <Popover open={groupMenuOpen} onOpenChange={setGroupMenuOpen}>
           <PopoverTrigger asChild>
             <Button type="button" variant="ghost" size="sm" aria-label={`Group by ${group === "none" ? "nothing" : group}`}>
-              <Icon icon="lucide:rows-3" size={15} />
+              <Icon icon="lucide:rows-3" size={16} />
               <span className="theme-text-faint">Group</span>
               {GROUP_OPTIONS.find((option) => option.value === group)?.label}
             </Button>
@@ -333,7 +333,7 @@ export function ReplicationStudioTab({
                   type="button"
                   role="menuitemradio"
                   aria-checked={group === option.value}
-                  variant="listItem"
+                  variant="row"
                   size="sm"
                   onClick={() => {
                     library.setGroup(option.value);
@@ -509,12 +509,12 @@ export function ReplicationStudioTab({
                         key={mode.value}
                         type="button"
                         size="sm"
-                        variant={active ? "pillActive" : "quiet"}
+                        variant="ghost" shape="pill" selected={active}
                         aria-pressed={active}
                         className={cn("rounded-full", !active && "theme-text-muted")}
                         onClick={() => showcase.requestMode(mode.value)}
                       >
-                        <Icon icon={mode.icon} size={15} />
+                        <Icon icon={mode.icon} size={16} />
                         {mode.label}
                       </Button>
                     );
@@ -566,7 +566,7 @@ export function ReplicationStudioTab({
           incoming.dragging ? "opacity-100" : "opacity-0",
         )}
       >
-        <div className="rounded-2xl theme-replication-overlay-card border px-8 py-6 text-center">
+        <div className="rounded-card theme-replication-overlay-card border px-8 py-6 text-center">
           <p className="theme-text-primary font-display text-lg font-semibold">
             Drop images, videos, or MP3s
           </p>

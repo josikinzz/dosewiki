@@ -40,7 +40,7 @@ function Placeholder({ type, compact }: { type: StudioMediaType; compact: boolea
   return (
     <div className="theme-text-faint flex h-full w-full flex-col items-center justify-center theme-replication-media-well gap-1">
       <Icon icon={TYPE_ICON[type]} size={compact ? 16 : 20} />
-      {compact ? <span className="sr-only">{type}</span> : <span className="text-[11px] uppercase tracking-[0.24em]">{type}</span>}
+      {compact ? <span className="sr-only">{type}</span> : <span className="text-2xs uppercase tracking-[0.24em]">{type}</span>}
     </div>
   );
 }
@@ -172,7 +172,7 @@ export function ReplicationThumb({
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       className={cn(
-        "relative w-full overflow-hidden theme-replication-media-well rounded-lg",
+        "relative w-full overflow-hidden theme-replication-media-well rounded-control",
         className,
       )}
     >
@@ -216,7 +216,7 @@ export function ReplicationThumb({
           onPause={() => setPlaying(false)}
           onError={() => setPlaying(false)}
           className={cn(
-            "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+            "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-fast motion-reduce:transition-none",
             playing ? "opacity-100" : "opacity-0",
           )}
         />
@@ -225,7 +225,7 @@ export function ReplicationThumb({
       {showGlyph && row.type !== "image" ? (
         <span
           className={cn(
-            "absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 theme-replication-media-badge rounded-full px-2 py-0.5 text-[11px] transition-opacity motion-reduce:transition-none",
+            "absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 theme-replication-media-badge rounded-full px-2 py-0.5 text-2xs transition-opacity motion-reduce:transition-none",
             playing ? "opacity-0" : "opacity-100",
           )}
         >

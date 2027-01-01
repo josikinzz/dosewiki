@@ -70,7 +70,7 @@ function resultStatus(result: TemplateApplyServerResult | undefined) {
 
 function MoleculePreviewFrame({ svg, empty }: { svg?: string | null; empty: string }) {
   return (
-    <div className="grid min-h-36 place-items-center rounded-xl border border-dose-border bg-dose-body p-3">
+    <div className="grid min-h-36 place-items-center rounded-card border border-dose-border bg-dose-body p-3">
       {svg ? (
         <MoleculeImage svg={svg} className="h-32" />
       ) : (

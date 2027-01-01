@@ -45,9 +45,9 @@ export function SiteVersionBadge({
 
   return (
     <span
-      aria-label={accessibleName}
       className="theme-accent-heading type-meta-label inline-flex items-center font-display"
     >
+      <span className="sr-only">{accessibleName}</span>
       <span aria-hidden="true">
         {badge.version}
         <span className="max-md:hidden">

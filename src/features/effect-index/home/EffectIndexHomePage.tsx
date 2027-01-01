@@ -125,7 +125,7 @@ export function EffectIndexHomePage({
             icon={resolveRouteChromeIcon("substances")}
             stub={<ArticlesSectionStub />}
           >
-            <ul className="theme-text-secondary ml-5 list-disc space-y-2 text-[1.0625rem] marker:text-dose-text-ghost">
+            <ul className="theme-text-secondary ml-5 list-disc space-y-2 text-lead marker:text-dose-text-ghost">
               {SUMMARY_ROWS.map((row) => (
                 <li key={row.id}>
                   {row.prefix ? <span className="theme-text-primary">{row.prefix} </span> : null}
@@ -163,7 +163,7 @@ export function EffectIndexHomePage({
                   className="border-b border-dose-border px-3 py-3 last:border-b-0"
                 >
                   <HomePanelGroupLabel>{group.label}</HomePanelGroupLabel>
-                  <p className="mt-2 text-[1.0625rem] leading-7">
+                  <p className="mt-2 text-lead leading-7">
                     {group.effects.map((effect, position) => (
                       <span key={effect.slug}>
                         {position > 0 ? (
@@ -197,7 +197,7 @@ export function EffectIndexHomePage({
               stub={<ArticlesSectionStub />}
             >
               <div className={homePanelRowClassName}>
-                <p className="text-[1.0625rem] leading-snug">
+                <p className="text-lead leading-snug">
                   <SmartLink
                     href={getPublicRoutePath({
                       family: "article",
@@ -209,19 +209,19 @@ export function EffectIndexHomePage({
                   </SmartLink>
                 </p>
                 {featuredArticle.authorLine ? (
-                  <p className="theme-text-secondary mt-0.5 text-[0.9375rem] italic">
+                  <p className="theme-text-secondary mt-0.5 text-base italic">
                     {t("by")} {featuredArticle.authorLine}
                   </p>
                 ) : null}
                 {featuredArticle.dateLabel || featuredArticle.readTimeLabel ? (
-                  <p className="text-dose-text-ghost mt-1 text-[0.9375rem]">
+                  <p className="text-dose-text-ghost mt-1 text-base">
                     {[featuredArticle.dateLabel, featuredArticle.readTimeLabel]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                 ) : null}
                 {featuredArticle.description ? (
-                  <p className="theme-text-muted mt-3 text-[1rem] italic leading-7">
+                  <p className="theme-text-muted mt-3 text-base italic leading-7">
                     {featuredArticle.description}
                   </p>
                 ) : null}
@@ -265,7 +265,7 @@ export function EffectIndexHomePage({
                   className={`${homePanelRowClassName} flex items-center gap-3`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[1.0625rem] leading-snug">
+                    <p className="text-lead leading-snug">
                       <SmartLink
                         href={getPublicRoutePath({
                           family: "report",
@@ -276,12 +276,12 @@ export function EffectIndexHomePage({
                         {report.title}
                       </SmartLink>
                     </p>
-                    <p className="theme-text-secondary mt-0.5 text-[0.9375rem] italic">
+                    <p className="theme-text-secondary mt-0.5 text-base italic">
                       by {report.author}
                     </p>
                   </div>
                   {report.substanceName ? (
-                    <div className="theme-text-muted min-w-0 flex-1 text-[0.9375rem] leading-snug">
+                    <div className="theme-text-muted min-w-0 flex-1 text-base leading-snug">
                       <p>{report.substanceName}</p>
                       {report.doseLine ? <p className="mt-0.5">{report.doseLine}</p> : null}
                     </div>

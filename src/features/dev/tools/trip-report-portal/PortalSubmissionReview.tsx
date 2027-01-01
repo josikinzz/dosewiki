@@ -311,14 +311,14 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
         </div>
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label="Close review"
           title="Close review (Esc)"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="flex items-start justify-between gap-3 lg:pr-10">
           <h3
@@ -540,7 +540,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
         ) : null}
         {frozen && !notice ? (
           <p className="theme-text-muted flex items-center gap-2 text-xs">
-            <Icon icon="lucide:circle-pause" size={13} className="theme-warning-text-strong shrink-0" />
+            <Icon icon="lucide:circle-pause" size={14} className="theme-warning-text-strong shrink-0" />
             Writes are paused right now; a decision will not save until they resume.
           </p>
         ) : null}
@@ -640,7 +640,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
             </div>
             {consentMissing ? (
               <p id={consentId} className="theme-warning-text-strong flex items-start gap-2 text-xs">
-                <Icon icon="lucide:shield-alert" size={13} className="mt-0.5 shrink-0" />
+                <Icon icon="lucide:shield-alert" size={14} className="mt-0.5 shrink-0" />
                 The author did not consent to publishing, so Publish is off. Reject it, or reopen it to decide again.
               </p>
             ) : null}

@@ -94,7 +94,7 @@ export const TripReportCard = memo(function TripReportCard({
     );
   const cardClassName = cn(
     getTripReportCardClassName(density, surfaceTone),
-    disableNestedLinks && "transition-[scale,border-color,background-color,box-shadow,color] duration-160 active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100",
+    disableNestedLinks && "transition-[scale,border-color,background-color,box-shadow,color] duration-fast active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100",
     className,
   );
 
@@ -262,7 +262,7 @@ function TripReportCardTitleBlock({
         {dateLabel ? (
           compact ? (
             <span className="flex items-center gap-1">
-              <Icon icon="lucide:calendar" size={12} />
+              <Icon icon="lucide:calendar" size={14} />
               {dateLabel}
             </span>
           ) : (
@@ -270,7 +270,7 @@ function TripReportCardTitleBlock({
           )
         ) : null}
         <span className={compact ? "flex items-center gap-1" : "flex items-center gap-1 italic"}>
-          {compact ? <Icon icon="lucide:user" size={12} /> : <span>{byLabel}</span>}
+          {compact ? <Icon icon="lucide:user" size={14} /> : <span>{byLabel}</span>}
           <AuthorLink
             authorName={report.authorName}
             profileKey={report.authorProfileKey}
@@ -307,13 +307,13 @@ function TripReportSubstanceList({
           className={
             isDense
               ? "px-0 py-0.5"
-              : "theme-name-chip rounded-xl p-3 ring-1"
+              : "theme-name-chip rounded-card p-3 ring-1"
           }
         >
           <span className="flex min-w-0 items-start gap-1.5">
             <Icon
               icon={substanceIconName(substance.name) ?? "lucide:beaker"}
-              size={15}
+              size={16}
               className="theme-icon-accent mt-[0.15em] shrink-0"
               aria-hidden
             />

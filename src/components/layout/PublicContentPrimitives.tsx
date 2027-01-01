@@ -325,7 +325,7 @@ export function PublicDetailHero({
               <PublicMetadataList items={metadata} layout="inline" />
 
               {summary ? (
-                <div className="theme-text-secondary max-w-3xl text-sm leading-7 sm:text-[1rem]">
+                <div className="theme-text-secondary max-w-3xl text-sm leading-7 sm:text-base">
                   {summary}
                 </div>
               ) : null}

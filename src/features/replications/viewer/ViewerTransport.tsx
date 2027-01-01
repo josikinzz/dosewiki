@@ -39,14 +39,14 @@ const glyphContourClassName =
   "[filter:drop-shadow(1px_0_0_#000)_drop-shadow(-1px_0_0_#000)_drop-shadow(0_1px_0_#000)_drop-shadow(0_-1px_0_#000)_drop-shadow(0_1px_2px_rgba(0,0,0,0.6))]";
 
 const controlClassName = cn(
-  "theme-media-tile-title grid size-11 flex-none place-items-center rounded-lg",
+  "theme-media-tile-title grid size-11 flex-none place-items-center rounded-control",
   glyphContourClassName,
   "transition-opacity hover:opacity-100 active:opacity-100 motion-reduce:transition-none",
   focusRingClassName,
 );
 
 const dockControlClassName = cn(
-  "theme-media-tile-title pointer-events-auto grid size-11 flex-none place-items-center rounded-lg",
+  "theme-media-tile-title pointer-events-auto grid size-11 flex-none place-items-center rounded-control",
   glyphContourClassName,
   focusRingClassName,
 );
@@ -506,7 +506,7 @@ export function ViewerTransport({
       {error ? (
         <div
           role="alert"
-          className="theme-media-tile-title pointer-events-auto absolute inset-x-6 top-1/2 z-20 -translate-y-1/2 rounded-lg bg-black/80 p-4 text-center text-sm"
+          className="theme-media-tile-title pointer-events-auto absolute inset-x-6 top-1/2 z-20 -translate-y-1/2 rounded-control bg-black/80 p-4 text-center text-sm"
         >
           <p>
             {t(
@@ -538,7 +538,7 @@ export function ViewerTransport({
         aria-hidden={!transportVisible || undefined}
         inert={!transportVisible}
         className={cn(
-          "pointer-events-none absolute inset-0 z-20 transition-opacity duration-200 motion-reduce:transition-none",
+          "pointer-events-none absolute inset-0 z-20 transition-opacity duration-fast motion-reduce:transition-none",
           transportVisible
             ? "opacity-100"
             : "invisible opacity-0 [&_*]:!pointer-events-none",
@@ -647,7 +647,7 @@ export function ViewerTransport({
                   showControls();
                 }}
                 className={cn(
-                  "group pointer-events-auto relative flex h-11 min-w-0 flex-1 cursor-pointer touch-none items-center rounded-md",
+                  "group pointer-events-auto relative flex h-11 min-w-0 flex-1 cursor-pointer touch-none items-center rounded-control",
                   focusRingClassName,
                 )}
               >
@@ -655,7 +655,7 @@ export function ViewerTransport({
                   <div
                     aria-hidden
                     className={cn(
-                      "theme-media-progress-track absolute inset-0 scale-y-[0.6] transition-transform duration-100 group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none",
+                      "theme-media-progress-track absolute inset-0 scale-y-[0.6] transition-transform duration-fast group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none",
                       scrubbing && "scale-y-100",
                     )}
                   >
@@ -676,7 +676,7 @@ export function ViewerTransport({
                     ref={progressThumbRef}
                     aria-hidden
                     className={cn(
-                      "theme-media-playback-thumb absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:opacity-100",
+                      "theme-media-playback-thumb absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:opacity-100",
                       scrubbing && "opacity-100",
                     )}
                     style={{ left: "0%" }}

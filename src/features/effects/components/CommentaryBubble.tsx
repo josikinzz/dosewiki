@@ -9,7 +9,7 @@ export function CommentaryBubble({ children }: { children: ReactNode }) {
   const contentId = useId();
 
   return (
-    <div className="theme-aside-panel relative rounded-2xl px-5 pb-3 pt-5 sm:px-6">
+    <div className="theme-aside-panel relative rounded-card px-5 pb-3 pt-5 sm:px-6">
       <div
         id={contentId}
         className={cn(

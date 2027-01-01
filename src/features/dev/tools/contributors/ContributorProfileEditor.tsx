@@ -328,7 +328,7 @@ export function ContributorProfileEditor({
                       className="text-dose-accent-strong theme-accent-underline inline-flex items-center gap-1 underline-offset-4 hover:underline"
                     >
                       {profile.membershipEmail ? "Change the link in People" : "Link an account in People"}
-                      <Icon icon="lucide:arrow-right" size={12} />
+                      <Icon icon="lucide:arrow-right" size={14} />
                     </a>
                   ) : (
                     <p className="theme-text-faint text-xs">{ADMIN_ONLY_REASON}</p>
@@ -469,7 +469,7 @@ export function ContributorProfileEditor({
                       setAliasDraft("");
                     }}
                   >
-                    <Icon icon="lucide:plus" size={15} />
+                    <Icon icon="lucide:plus" size={16} />
                     Add alias
                   </Button>
                 </div>
@@ -584,13 +584,13 @@ export function ContributorProfileEditor({
             {dockNotice ? <Notice {...dockNotice} dismiss={pendingSummary ? undefined : dismissProfileNotice} className="text-sm" /> : null}
             {curated && aliasDraft.trim() ? (
               <p className="theme-text-muted flex items-center gap-2 text-xs">
-                <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
+                <Icon icon="lucide:info" size={14} className="theme-text-faint shrink-0" />
                 {`"${aliasDraft.trim()}" is typed but not added. Press Enter in the alias field to keep it.`}
               </p>
             ) : null}
             {blocker && !pendingSummary && (isProfileDirty || nameMissing) ? (
               <p className="theme-text-muted flex items-center gap-2 text-xs">
-                <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
+                <Icon icon="lucide:info" size={14} className="theme-text-faint shrink-0" />
                 {nameMissing ? (
                   <Button type="button" variant="link" size="auto" onClick={() => document.getElementById("contributor-display-name")?.focus()}>
                     {blocker}
@@ -766,7 +766,7 @@ export function PublicProfileLink({ profileKey, className }: { profileKey: strin
       )}
     >
       View public profile
-      <Icon icon="lucide:external-link" size={13} />
+      <Icon icon="lucide:external-link" size={14} />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );

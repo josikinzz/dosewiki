@@ -91,7 +91,7 @@ function ReplicationCard({ row, selected, focusable, position, total, hideEffect
       onClick={(event) => onActivate(event, row.id)}
       data-state={selected ? "active" : undefined}
       className={cn(
-        "theme-replication-card group relative flex min-w-0 flex-col gap-2 rounded-xl border p-1.5 text-left transition",
+        "theme-replication-card group relative flex min-w-0 flex-col gap-2 rounded-card border p-1.5 text-left transition",
         selected ? undefined : "border-[color:var(--editor-panel-border)]",
       )}
     >
@@ -116,7 +116,7 @@ function ReplicationCard({ row, selected, focusable, position, total, hideEffect
         ) : null}
         {selected ? (
           <span className="absolute right-1.5 top-1.5 inline-flex size-5 items-center justify-center theme-replication-card-check rounded-full">
-            <Icon icon="lucide:check" size={13} />
+            <Icon icon="lucide:check" size={14} />
           </span>
         ) : null}
       </div>
@@ -157,7 +157,7 @@ function ReplicationListRow({ row, selected, focusable, position, total, hideEff
       data-id={row.id}
       onClick={(event) => onActivate(event, row.id)}
       data-state={selected ? "active" : undefined}
-      className="theme-replication-list-row grid w-full grid-cols-[4rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 rounded-lg px-2 text-left text-sm transition"
+      className="theme-replication-list-row grid w-full grid-cols-[4rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 rounded-control px-2 text-left text-sm transition"
       style={{ height: LIST_ROW_HEIGHT }}
     >
       <ReplicationThumb row={row} showGlyph={false} className="h-12 w-16" />
@@ -374,7 +374,7 @@ export const ReplicationGrid = forwardRef<ReplicationGridHandle, ReplicationGrid
         aria-label="Replications"
         onScroll={onScroll}
         data-studio-grid=""
-        className="relative h-full min-h-[18rem] overflow-y-auto rounded-xl"
+        className="relative h-full min-h-[18rem] overflow-y-auto rounded-card"
       >
         {pinned && scrollTop > 0 ? (
           <div className="sticky top-0 z-10 h-0" aria-hidden="true">

@@ -323,14 +323,14 @@ function PaneHeader({ row, mode, headingRef, onClose, onBackToList }: {
     <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
       <Button
         type="button"
-        variant="iconGhost"
+        variant="ghost"
         size="icon"
         className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
         onClick={onClose}
         aria-label="Close the article"
         title="Close the article"
       >
-        <Icon icon="lucide:x" size={18} />
+        <Icon icon="lucide:x" size={20} />
       </Button>
       <div className="pr-12 lg:hidden">
         <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -356,7 +356,7 @@ function PaneHeader({ row, mode, headingRef, onClose, onBackToList }: {
         <EditorStatusPill tone={status.tone} inline>{status.label}</EditorStatusPill>
         {row.directUrlOnly ? (
           <span className="theme-text-muted flex items-center gap-1 text-xs">
-            <Icon icon="lucide:eye-off" size={13} aria-hidden />
+            <Icon icon="lucide:eye-off" size={14} aria-hidden />
             Readers reach it only by its address
           </span>
         ) : null}
@@ -380,7 +380,7 @@ function IdlePane({ canPublish }: { canPublish: boolean }) {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon="lucide:file-pen-line" size={18} className="theme-icon-accent shrink-0" />
+        <Icon icon="lucide:file-pen-line" size={20} className="theme-icon-accent shrink-0" />
         Pick a substance to edit
       </p>
       <p className="theme-text-muted max-w-[62ch] text-sm">

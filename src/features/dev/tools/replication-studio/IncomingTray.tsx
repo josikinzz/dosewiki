@@ -150,7 +150,7 @@ export function IncomingTray({
             <div
               key={item.id}
               className={cn(
-                "grid min-w-0 gap-3 rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-muted-panel p-3",
+                "grid min-w-0 gap-3 rounded-card border border-[color:var(--editor-panel-border)] theme-replication-muted-panel p-3",
                 item.type === "image" ? "sm:grid-cols-[8rem_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]",
               )}
             >
@@ -291,7 +291,7 @@ export function IncomingTray({
         {waiting.length > 0 ? (
           <section
             aria-label="Waiting to publish"
-            className="space-y-2 rounded-xl border border-[color:var(--editor-panel-border)] p-3"
+            className="space-y-2 rounded-card border border-[color:var(--editor-panel-border)] p-3"
           >
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="theme-text-secondary flex-1 text-sm font-medium">

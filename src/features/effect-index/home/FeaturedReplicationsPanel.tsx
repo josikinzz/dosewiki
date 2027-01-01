@@ -154,9 +154,9 @@ export function FeaturedReplicationsPanel({
                 className="h-full w-full object-contain"
               />
             ) : null}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/60 to-transparent px-3 pb-3 pt-10 text-center text-[0.9375rem] leading-snug text-[color:var(--ei-on-dark,#f2f2f0)] [text-shadow:0_1px_2px_rgb(0_0_0/0.9)]">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/60 to-transparent px-3 pb-3 pt-10 text-center text-base leading-snug text-[color:var(--ei-on-dark,#f2f2f0)] [text-shadow:0_1px_2px_rgb(0_0_0/0.9)]">
               <p>{outgoing.introduction}<span className={CAPTION_LINK_CLASS}>{outgoing.effectName}</span></p>
-              <p className="mt-0.5 text-[0.8125rem] italic text-[color:var(--ei-on-dark-muted,#cccccc)]">{getCreatorByline(outgoing.replication)}</p>
+              <p className="mt-0.5 text-sm italic text-[color:var(--ei-on-dark-muted,#cccccc)]">{getCreatorByline(outgoing.replication)}</p>
             </div>
           </div>
         ) : null}
@@ -176,7 +176,7 @@ export function FeaturedReplicationsPanel({
               alt={replication.title}
               width={replication.width ?? 800}
               height={replication.height ?? 600}
-              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-[180ms] motion-reduce:transition-none ${isVideo && autoplayAllowed && inView && videoReady ? "opacity-0" : "opacity-100"}`}
+              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-fast motion-reduce:transition-none ${isVideo && autoplayAllowed && inView && videoReady ? "opacity-0" : "opacity-100"}`}
             />
           ) : null}
           {isVideo && autoplayAllowed && inView ? (
@@ -194,7 +194,7 @@ export function FeaturedReplicationsPanel({
                 if (event.currentTarget.readyState >= 2) setVideoReady(true);
               }}
               onError={() => setVideoReady(false)}
-              className={`pointer-events-none absolute inset-0 h-full w-full object-contain transition-opacity duration-[180ms] motion-reduce:transition-none ${videoReady ? "opacity-100" : "opacity-0"}`}
+              className={`pointer-events-none absolute inset-0 h-full w-full object-contain transition-opacity duration-fast motion-reduce:transition-none ${videoReady ? "opacity-100" : "opacity-0"}`}
             />
           ) : staticImageSource ? null : (
             <span
@@ -209,7 +209,7 @@ export function FeaturedReplicationsPanel({
 
         <div
           aria-live="polite"
-          className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/60 to-transparent px-3 pb-3 pt-10 text-center text-[0.9375rem] leading-snug text-[color:var(--ei-on-dark,#f2f2f0)] [text-shadow:0_1px_2px_rgb(0_0_0/0.9)]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/60 to-transparent px-3 pb-3 pt-10 text-center text-base leading-snug text-[color:var(--ei-on-dark,#f2f2f0)] [text-shadow:0_1px_2px_rgb(0_0_0/0.9)]"
         >
           <p>
             {item.introduction}
@@ -220,7 +220,7 @@ export function FeaturedReplicationsPanel({
               {item.effectName}
             </SmartLink>
           </p>
-          <p className="mt-0.5 text-[0.8125rem] italic text-[color:var(--ei-on-dark-muted,#cccccc)]">
+          <p className="mt-0.5 text-sm italic text-[color:var(--ei-on-dark-muted,#cccccc)]">
             {byline}
           </p>
         </div>

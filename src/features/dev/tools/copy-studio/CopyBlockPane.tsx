@@ -110,14 +110,14 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
       <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label="Close block"
           title="Close block"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="pr-12">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -242,7 +242,7 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
             aria-keyshortcuts="Meta+S Control+S"
             onClick={onPublish}
           >
-            <Icon icon={canApprove ? "lucide:upload" : "lucide:send"} size={15} />
+            <Icon icon={canApprove ? "lucide:upload" : "lucide:send"} size={16} />
             {publishLabel}
             <span aria-hidden className="[@media(pointer:coarse)]:hidden">
               <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
@@ -315,7 +315,7 @@ function Placeholders({ placeholders, delta }: { placeholders: readonly Placehol
       ) : null}
       {delta.removed.length > 0 ? (
         <p className="flex items-start gap-1.5 text-xs theme-warning-text">
-          <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
           <span>
             {`You removed ${delta.removed.map((name) => `{{${name}}}`).join(", ")}. The page will no longer fill ${delta.removed.length === 1 ? "it" : "them"} in.`}
           </span>
@@ -323,7 +323,7 @@ function Placeholders({ placeholders, delta }: { placeholders: readonly Placehol
       ) : null}
       {delta.added.length > 0 ? (
         <p className="flex items-start gap-1.5 text-xs theme-warning-text">
-          <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
           <span>
             {`${delta.added.map((name) => `{{${name}}}`).join(", ")} ${delta.added.length === 1 ? "is" : "are"} new here. Unless the page supplies ${delta.added.length === 1 ? "it" : "them"}, readers see the braces as typed.`}
           </span>
@@ -455,7 +455,7 @@ function DockBlocker({ uncertain, loading, failed, pending, canApprove }: { unce
   if (!content) return null;
   return (
     <p role={uncertain ? "alert" : undefined} className={cn("flex items-start gap-2 text-xs", uncertain ? "theme-warning-text" : "theme-text-muted")}>
-      <Icon icon={uncertain ? "lucide:triangle-alert" : "lucide:info"} size={13} className={cn("mt-0.5 shrink-0", !uncertain && "theme-text-faint")} />
+      <Icon icon={uncertain ? "lucide:triangle-alert" : "lucide:info"} size={14} className={cn("mt-0.5 shrink-0", !uncertain && "theme-text-faint")} />
       <span>{content}</span>
     </p>
   );

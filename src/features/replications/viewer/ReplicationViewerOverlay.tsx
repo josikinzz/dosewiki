@@ -74,7 +74,7 @@ const VIEWER_DIALOG_CLASS =
   "theme-media-tile-title fixed inset-0 z-[70] h-dvh w-full max-h-none max-w-none translate-x-0 translate-y-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden !border-0 !bg-black p-0 !shadow-[var(--theme-elevation-none)] !animate-none sm:rounded-none";
 
 const ENTRY_MOTION_CLASS: Record<EntryMotion, string> = {
-  fade: "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200",
+  fade: "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-fast",
 };
 
 const ENTRY_MOTION_ALL_CLASSES = Object.values(ENTRY_MOTION_CLASS).flatMap(
@@ -995,7 +995,7 @@ export function ReplicationViewerOverlay({
           inert={infoOpen || chromeHidden || undefined}
           aria-hidden={infoOpen || chromeHidden || undefined}
           className={cn(
-            "theme-media-thumbnail-border absolute inset-x-0 top-0 z-10 flex min-w-0 flex-wrap items-center gap-2 bg-black/75 py-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))] transition-opacity duration-200 motion-reduce:transition-none sm:min-h-16 sm:gap-3 sm:px-6 sm:py-2",
+            "theme-media-thumbnail-border absolute inset-x-0 top-0 z-10 flex min-w-0 flex-wrap items-center gap-2 bg-black/75 py-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))] transition-opacity duration-fast motion-reduce:transition-none sm:min-h-16 sm:gap-3 sm:px-6 sm:py-2",
             chromeHidden && "opacity-0",
           )}
         >
@@ -1034,7 +1034,7 @@ export function ReplicationViewerOverlay({
               <p
                 aria-hidden="true"
                 data-viewer-counters
-                className="theme-media-tile-creator flex h-[1lh] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden text-[11px] tabular-nums sm:text-xs"
+                className="theme-media-tile-creator flex h-[1lh] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden text-2xs tabular-nums sm:text-xs"
               >
                 <span className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap">
                   {collection.grouping === "effect" ? (
@@ -1078,7 +1078,7 @@ export function ReplicationViewerOverlay({
                   href={group.viewAllHref}
                   onClick={() => onOpenChange(false)}
                   className={cn(
-                    "theme-media-tile-title shrink-0 whitespace-nowrap rounded text-[11px] font-semibold underline decoration-current/40 underline-offset-2 sm:text-xs",
+                    "theme-media-tile-title shrink-0 whitespace-nowrap rounded text-2xs font-semibold underline decoration-current/40 underline-offset-2 sm:text-xs",
                     focusRingClassName,
                   )}
                 >
@@ -1105,7 +1105,7 @@ export function ReplicationViewerOverlay({
                 disabled={!previousGroup}
                 onClick={() => slideGroup(-1)}
                 className={cn(
-                  "theme-media-control-raised grid size-11 place-items-center rounded-lg disabled:cursor-not-allowed disabled:opacity-30 sm:size-10 sm:rounded-md",
+                  "theme-media-control-raised grid size-11 place-items-center rounded-control disabled:cursor-not-allowed disabled:opacity-30 sm:size-10 sm:rounded-control",
                   focusRingClassName,
                 )}
               >
@@ -1125,7 +1125,7 @@ export function ReplicationViewerOverlay({
                 disabled={!nextGroup}
                 onClick={() => slideGroup(1)}
                 className={cn(
-                  "theme-media-control-raised grid size-11 place-items-center rounded-lg disabled:cursor-not-allowed disabled:opacity-30 sm:size-10 sm:rounded-md",
+                  "theme-media-control-raised grid size-11 place-items-center rounded-control disabled:cursor-not-allowed disabled:opacity-30 sm:size-10 sm:rounded-control",
                   focusRingClassName,
                 )}
               >
@@ -1149,7 +1149,7 @@ export function ReplicationViewerOverlay({
                   setSettingsOpen(true);
                 }}
                 className={cn(
-                  "theme-media-tile-title theme-media-control-raised grid size-11 place-items-center rounded-lg",
+                  "theme-media-tile-title theme-media-control-raised grid size-11 place-items-center rounded-control",
                   focusRingClassName,
                 )}
               >
@@ -1171,7 +1171,7 @@ export function ReplicationViewerOverlay({
                   onKeyDown={onSettingsKeyDown}
                   className="absolute right-0 top-full z-[80] mt-2 w-max min-w-44 max-w-[calc(100vw-1rem)] origin-top-right overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)]"
                 >
-                  <div className="theme-reveal-enter theme-media-settings-menu theme-media-tile-title rounded-xl border p-1">
+                  <div className="theme-reveal-enter theme-media-settings-menu theme-media-tile-title rounded-card border p-1">
                   <p id={sortLabelId} className="px-2 py-1.5 text-xs font-semibold">{t("Sort by")}</p>
                   <div role="radiogroup" aria-labelledby={sortLabelId}>
                   {(["artist", "effect"] as const).map((grouping) => (
@@ -1190,7 +1190,7 @@ export function ReplicationViewerOverlay({
                         }
                       }}
                       className={cn(
-                        "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-sm focus:outline-none",
+                        "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center gap-2 rounded-control px-2 py-2 text-start text-sm focus:outline-none",
                         focusRingClassName,
                       )}
                     >
@@ -1225,12 +1225,12 @@ export function ReplicationViewerOverlay({
                         aria-expanded={shortcutsOpen}
                         onClick={() => setShortcutsOpen((current) => !current)}
                         className={cn(
-                          "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-xs font-semibold focus:outline-none",
+                          "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 py-2 text-start text-xs font-semibold focus:outline-none",
                           focusRingClassName,
                         )}
                       >
                         {t("Keyboard shortcuts")}
-                        <DisclosureGlyph isExpanded={shortcutsOpen} size={12} />
+                        <DisclosureGlyph isExpanded={shortcutsOpen} size={14} />
                       </button>
                     </>
                   ) : (
@@ -1283,7 +1283,7 @@ export function ReplicationViewerOverlay({
             onClick={close}
             aria-label={t("Close replication viewer")}
             className={cn(
-              "theme-media-tile-title theme-media-control-raised grid size-11 flex-none place-items-center rounded-lg",
+              "theme-media-tile-title theme-media-control-raised grid size-11 flex-none place-items-center rounded-control",
               focusRingClassName,
             )}
           >
@@ -1301,7 +1301,7 @@ export function ReplicationViewerOverlay({
 
         <div
           className={cn(
-            "relative grid min-h-0 min-w-0 overflow-hidden transition-[grid-template-columns] duration-200 motion-reduce:transition-none",
+            "relative grid min-h-0 min-w-0 overflow-hidden transition-[grid-template-columns] duration-fast motion-reduce:transition-none",
             editorOpen
               ? "grid-cols-[minmax(0,1fr)] grid-rows-[minmax(8rem,1fr)_minmax(0,1fr)] [&:has([data-publication-review])]:grid-rows-[8rem_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1 md:[&:has([data-publication-review])]:grid-rows-1"
               : "grid-cols-[minmax(0,1fr)]",
@@ -1424,7 +1424,7 @@ export function ReplicationViewerOverlay({
                 <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex justify-center">
                   <p
                     role="status"
-                    className="theme-media-tile-title flex min-h-8 items-center rounded-full bg-black/65 px-3.5 py-2 text-xs font-semibold backdrop-blur-sm animate-in fade-in-0 duration-200 motion-reduce:animate-none"
+                    className="theme-media-tile-title flex min-h-8 items-center rounded-full bg-black/65 px-3.5 py-2 text-xs font-semibold backdrop-blur-sm animate-in fade-in-0 duration-fast motion-reduce:animate-none"
                   >
                     {t("Fullscreen is unavailable.")}
                   </p>
@@ -1434,7 +1434,7 @@ export function ReplicationViewerOverlay({
                 <div className="pointer-events-none absolute inset-x-0 top-[calc(max(0.375rem,env(safe-area-inset-top))+4rem)] z-30 flex justify-center px-3 sm:top-24">
                   <div
                     data-viewer-gesture-hint
-                    className="theme-media-tile-title pointer-events-auto flex flex-col items-center gap-3 rounded-2xl bg-black/65 px-6 py-4 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none">
+                    className="theme-media-tile-title pointer-events-auto flex flex-col items-center gap-3 rounded-card bg-black/65 px-6 py-4 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-base motion-reduce:animate-none">
                     <div aria-hidden className="flex items-end gap-8">
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2">
@@ -1553,7 +1553,7 @@ export function ReplicationViewerOverlay({
                 aria-label={t("Close information")}
                 onClick={closeInfo}
                 className={cn(
-                  "theme-media-control-soft grid size-11 shrink-0 place-items-center rounded-lg",
+                  "theme-media-control-soft grid size-11 shrink-0 place-items-center rounded-control",
                   focusRingClassName,
                 )}
               >

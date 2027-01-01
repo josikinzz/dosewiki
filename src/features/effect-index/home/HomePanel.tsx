@@ -27,7 +27,7 @@ export function HomePanel({
   return (
     <section
       className={cn(
-        "theme-public-card flex flex-col overflow-hidden rounded-xl border",
+        "theme-public-card flex flex-col overflow-hidden rounded-card border",
         className,
       )}
     >
@@ -40,12 +40,12 @@ export function HomePanel({
         <div className="min-w-0">
           <h2 className="theme-text-primary text-xl font-normal leading-tight">{title}</h2>
           {description ? (
-            <p className="theme-text-muted mt-0.5 text-[0.8125rem] italic leading-snug">
+            <p className="theme-text-muted mt-0.5 text-sm italic leading-snug">
               {description}
             </p>
           ) : null}
         </div>
-        <Icon icon={icon} size={26} className="theme-text-faint mt-0.5 shrink-0" />
+        <Icon icon={icon} size={24} className="theme-text-faint mt-0.5 shrink-0" />
       </div>
 
       <div className={contentClassName ?? "px-3 py-3"}>{children}</div>
@@ -53,7 +53,7 @@ export function HomePanel({
       {stub ? (
         <div
           className={cn(
-            "theme-text-muted border-t border-dose-border px-3 py-1.5 text-[0.9375rem]",
+            "theme-text-muted border-t border-dose-border px-3 py-1.5 text-base",
             PANEL_BAND_CLASS,
           )}
         >
@@ -66,7 +66,7 @@ export function HomePanel({
 
 export function HomePanelGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-[0.8125rem] font-normal uppercase leading-none tracking-[0.16em] text-dose-accent">
+    <h3 className="text-sm font-normal uppercase leading-none tracking-[0.16em] text-dose-accent">
       {children}
     </h3>
   );

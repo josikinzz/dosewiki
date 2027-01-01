@@ -87,7 +87,7 @@ function EffectLongSummary({
           <span className="min-w-0 break-words">{effect.name}</span>
           <Icon
             icon="lucide:arrow-right"
-            className="h-4 w-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,translate] duration-200 group-hover/effect:translate-x-0 group-hover/effect:opacity-70"
+            className="h-4 w-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,translate] duration-fast group-hover/effect:translate-x-0 group-hover/effect:opacity-70"
           />
         </SmartLink>
       </h3>

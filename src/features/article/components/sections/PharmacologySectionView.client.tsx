@@ -101,7 +101,7 @@ function PharmacologyGroup({
             >
               <Icon
                 icon={tableIcon}
-                size={15}
+                size={16}
                 className="shrink-0 theme-icon-muted"
               />
               <span className="theme-text-primary min-w-0 font-semibold">

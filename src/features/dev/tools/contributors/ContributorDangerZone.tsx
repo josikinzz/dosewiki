@@ -234,7 +234,7 @@ export function ContributorDangerZone({
           </button>
         ) : (
           <span className="flex items-start gap-2">
-            <Icon icon="lucide:lock" size={15} className="theme-text-faint mt-1 shrink-0" />
+            <Icon icon="lucide:lock" size={16} className="theme-text-faint mt-1 shrink-0" />
             <span className="theme-text-primary min-w-0">
               Danger zone
               <span className="theme-text-muted block text-sm font-normal">
@@ -322,7 +322,7 @@ export function ContributorDangerZone({
               aria-busy={pending === "merge" || undefined}
               onClick={() => void handleMerge()}
             >
-              <Icon icon="lucide:merge" size={15} />
+              <Icon icon="lucide:merge" size={16} />
               {pending === "merge" ? "Merging" : "Merge and delete this profile"}
             </Button>
           </Operation>
@@ -360,7 +360,7 @@ export function ContributorDangerZone({
               aria-busy={pending === "retarget" || undefined}
               onClick={() => void handleRetarget()}
             >
-              <Icon icon="lucide:user-round-cog" size={15} />
+              <Icon icon="lucide:user-round-cog" size={16} />
               {pending === "retarget" ? "Retargeting" : "Retarget these bylines"}
             </Button>
           </Operation>
@@ -385,7 +385,7 @@ export function ContributorDangerZone({
               aria-busy={pending === "delete" || undefined}
               onClick={() => void handleDelete()}
             >
-              <Icon icon="lucide:trash-2" size={15} />
+              <Icon icon="lucide:trash-2" size={16} />
               {pending === "delete" ? "Deleting" : "Delete profile"}
             </Button>
           </Operation>

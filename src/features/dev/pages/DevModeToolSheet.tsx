@@ -24,10 +24,10 @@ import {
 import type { DevModeToolSheetProps, GroupView, LockedToolItem } from "./DevModeToolTypes";
 
 const SHEET_TILE_CLASS =
-  "theme-dev-rail-tab theme-dev-sheet-tile flex min-h-12 w-full min-w-0 items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45";
+  "theme-dev-rail-tab theme-dev-sheet-tile flex min-h-12 w-full min-w-0 items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-fast motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45";
 
 const SHEET_ROW_CLASS =
-  "theme-dev-rail-tab flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45";
+  "theme-dev-rail-tab flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-fast motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45";
 
 function SheetCaption({ children }: { children: string }) {
   return <span aria-hidden className={`${GROUP_CAPTION_CLASS} px-1 pb-1.5 pt-3`}>{children}</span>;
@@ -54,7 +54,7 @@ function SheetToolGroups({ groups, activeTab, isToolsSection, activeRowRef, onTa
                   <a key={item.id} {...guardedLinkProps(item.destination.href, onOpenHref)} title={`Opens ${item.label} full screen`} className={SHEET_TILE_CLASS}>
                     <ToolGlyph icon={item.icon} />
                     <ToolLabel label={item.label} badge={item.badge} stale={item.stale} atLeast={item.atLeast} className="min-w-0 leading-tight" />
-                    <Icon icon="lucide:arrow-up-right" size={13} className="theme-text-faint shrink-0" />
+                    <Icon icon="lucide:arrow-up-right" size={14} className="theme-text-faint shrink-0" />
                     <ToolMarks badge={item.badge} stale={item.stale} atLeast={item.atLeast} pushBadge />
                   </a>
                 );
@@ -126,7 +126,7 @@ export function DevToolSheet({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
-        <button type="button" className="theme-dev-rail-tab flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-control px-2.5 text-left text-base font-semibold transition-colors duration-200 motion-reduce:transition-none">
+        <button type="button" className="theme-dev-rail-tab flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-control px-2.5 text-left text-base font-semibold transition-colors duration-fast motion-reduce:transition-none">
           <ToolGlyph icon={activeIcon} className="theme-dev-tool-glyph-active" />
           <span className="sr-only">{`Tools menu, current tool ${activeLabel}${unsavedAnywhere ? ", unsaved changes" : ""}${attention ? countBadgeSuffix(attention, undefined, attentionStale, attentionAtLeast) : ""}`}</span>
           <span aria-hidden className="min-w-0 truncate">{activeLabel}</span>
@@ -148,7 +148,7 @@ export function DevToolSheet({
               row.scrollIntoView({ block: "center" });
             }
           }}
-          className="theme-overlay-surface fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel border theme-overlay-shadow duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom motion-reduce:animate-none"
+          className="theme-overlay-surface fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel border theme-overlay-shadow duration-fast data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom motion-reduce:animate-none"
         >
           <DialogDescription className="sr-only">Choose a tool, search for a record, open a utility, or leave the editor.</DialogDescription>
           <div className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-3">

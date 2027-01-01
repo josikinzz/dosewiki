@@ -31,7 +31,7 @@ const bioComponents = {
     <li className="pl-1" {...props} />
   ),
   blockquote: ({ node: _node, ...props }: { node?: unknown }) => (
-    <blockquote className="theme-profile-markdown-quote mt-6 rounded-lg px-5 py-4 italic" {...props} />
+    <blockquote className="theme-profile-markdown-quote mt-6 rounded-control px-5 py-4 italic" {...props} />
   ),
 };
 

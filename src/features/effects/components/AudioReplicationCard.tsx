@@ -44,7 +44,7 @@ export function AudioReplicationCard({ audio, contextLabel }: AudioReplicationCa
     <ArticleSubsectionCard padding="sm" variant="interactive">
       <div className="mb-3 flex flex-col gap-1">
         <span className="theme-text-primary truncate text-sm font-semibold">{audio.title}</span>
-        <span className="theme-text-faint text-[10px] font-semibold uppercase tracking-[0.22em]">
+        <span className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.22em]">
           {getAudioCreditLine(audio, t)}
         </span>
         {contextLabel}

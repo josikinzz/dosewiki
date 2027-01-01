@@ -126,7 +126,7 @@ export function ProposalListColumn(props: ProposalListColumnProps) {
       <div className="relative">
         <Icon
           icon="lucide:search"
-          size={15}
+          size={16}
           className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
         />
         <Input
@@ -305,7 +305,7 @@ function ProposalRow({
           <>
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1 tabular-nums">
-              <Icon icon="lucide:message-square" size={12} />
+              <Icon icon="lucide:message-square" size={14} />
               {comments}
               <span className="sr-only">{comments === 1 ? " comment" : " comments"}</span>
             </span>
@@ -396,7 +396,7 @@ function ListSkeleton() {
         <div
           key={index}
           aria-hidden
-          className="space-y-2 rounded-xl px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
+          className="space-y-2 rounded-card px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
         >
           <span className="theme-skeleton-pulse block h-3.5 rounded-chip" style={{ width: `${72 - index * 9}%` }} />
           <span className="theme-skeleton-pulse block h-3 w-2/5 rounded-chip" />

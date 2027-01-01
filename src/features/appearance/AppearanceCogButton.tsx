@@ -15,7 +15,7 @@ export interface AppearanceCogButtonProps {
 
 export function appearanceCogButtonClassName(className?: string): string {
   return cn(
-    "group theme-header-icon-button theme-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors",
+    "group theme-header-icon-button theme-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card transition-colors",
     className,
   );
 }
@@ -25,7 +25,7 @@ export function AppearanceCogIcon({ iconSize = 28 }: { iconSize?: number }) {
     <Icon
       icon="lucide:cog"
       size={iconSize}
-      className="transition-transform duration-[180ms] ease-out group-hover:rotate-45 group-data-[state=open]:rotate-90 motion-reduce:transition-none"
+      className="transition-transform duration-fast ease-out group-hover:rotate-45 group-data-[state=open]:rotate-90 motion-reduce:transition-none"
     />
   );
 }

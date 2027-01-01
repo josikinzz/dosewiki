@@ -38,7 +38,7 @@ function EditorPanelSkeleton() {
         {[0, 1, 2].map((item) => (
           <div key={item} className="space-y-3">
             <div className="h-3 w-28 animate-pulse rounded theme-media-control-raised motion-reduce:animate-none" />
-            <div className="h-11 animate-pulse rounded-xl theme-media-control-raised motion-reduce:animate-none" />
+            <div className="h-11 animate-pulse rounded-card theme-media-control-raised motion-reduce:animate-none" />
           </div>
         ))}
       </div>

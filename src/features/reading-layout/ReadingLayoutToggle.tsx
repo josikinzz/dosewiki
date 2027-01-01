@@ -79,7 +79,7 @@ export function ReadingLayoutToggle({
             aria-label={t(ACTIVE_LABELS.custom)}
             title={t(ACTIVE_LABELS.custom)}
           >
-            <Icon icon="lucide:grip-vertical" size={13} />
+            <Icon icon="lucide:grip-vertical" size={14} />
           </button>
         ) : null}
       </div>

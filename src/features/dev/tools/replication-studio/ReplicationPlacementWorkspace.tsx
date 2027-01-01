@@ -58,7 +58,7 @@ export function ReplicationPlacementWorkspace({
         </div>
         {row ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => onOpenInLibrary(row.id)}>
-            <Icon icon="lucide:library" size={15} />
+            <Icon icon="lucide:library" size={16} />
             Edit details
           </Button>
         ) : null}

@@ -134,7 +134,7 @@ export function LayoutWorkingChanges({
               aria-keyshortcuts="Meta+S Control+S"
               onClick={onCommit}
             >
-              <Icon icon={production ? "lucide:upload" : "lucide:send"} size={15} className="hidden sm:inline" />
+              <Icon icon={production ? "lucide:upload" : "lucide:send"} size={16} className="hidden sm:inline" />
               {production ? "Commit to production" : "Submit for review"}
               <span aria-hidden className="hidden [@media(pointer:fine)]:sm:inline">
                 <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>

@@ -75,7 +75,7 @@ export const DosageDurationSectionView = memo(
                     value={route.key}
                     aria-label={t("{{route}} route", { route: t(route.label) })}
                     className={cn(
-                      "theme-selected-control group relative isolate min-h-8 gap-1.5 overflow-hidden rounded-full border px-3 py-1.5 text-sm font-medium transition-[transform,background-color,color,box-shadow,border-color] duration-[260ms] ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                      "theme-selected-control group relative isolate min-h-8 gap-1.5 overflow-hidden rounded-full border px-3 py-1.5 text-sm font-medium transition-[transform,background-color,color,box-shadow,border-color] duration-base ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       "border-transparent bg-transparent shadow-[var(--theme-elevation-none)] hover:border-transparent hover:bg-transparent",
                       "active:scale-[0.99] motion-reduce:active:scale-100",
                     )}
@@ -83,7 +83,7 @@ export const DosageDurationSectionView = memo(
                     {route.icon ? (
                       <span
                         className={cn(
-                          "theme-selected-control-icon relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 transition-[background-color,color,box-shadow,transform] duration-300",
+                          "theme-selected-control-icon relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 transition-[background-color,color,box-shadow,transform] duration-base",
                           !isActive &&
                             "bg-transparent ring-transparent shadow-[var(--theme-elevation-none)]",
                         )}

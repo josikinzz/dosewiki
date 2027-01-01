@@ -121,7 +121,7 @@ export function ApplyPlaylistToDrugsAction({
 
           {results === null ? (
             <div
-              className="rounded-lg border border-[color:var(--editor-chip-border)] p-3 text-sm"
+              className="rounded-control border border-[color:var(--editor-chip-border)] p-3 text-sm"
               aria-label="Application preflight"
             >
               <p className="font-medium">
@@ -139,7 +139,7 @@ export function ApplyPlaylistToDrugsAction({
               {results.map((result) => (
                 <li
                   key={result.substanceSlug}
-                  className="rounded-lg border border-[color:var(--editor-chip-border)] p-3"
+                  className="rounded-control border border-[color:var(--editor-chip-border)] p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -148,7 +148,7 @@ export function ApplyPlaylistToDrugsAction({
                     </div>
                     <Button
                       type="button"
-                      variant="textLink"
+                      variant="link"
                       size="auto"
                       onClick={() => onReviewGallery(result.substanceSlug)}
                     >

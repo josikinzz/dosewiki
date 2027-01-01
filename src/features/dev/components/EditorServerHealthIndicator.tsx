@@ -70,7 +70,7 @@ export function EditorServerHealthIndicator({ health, onRefresh }: EditorServerH
       {(health.status === "unhealthy" || health.status === "error") && (
         <Button
           type="button"
-          variant="ghostPill"
+          variant="secondary" shape="pill"
           size="xs"
           onClick={onRefresh}
           disabled={health.isRefreshing}

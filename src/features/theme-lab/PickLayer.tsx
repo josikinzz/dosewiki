@@ -97,7 +97,7 @@ export function PickLayer({
               // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus={index === 0}
               className={cn(
-                "w-full min-h-8 justify-start gap-2 rounded-lg px-1.5 py-1.5 text-left",
+                "w-full min-h-8 justify-start gap-2 rounded-control px-1.5 py-1.5 text-left",
                 "[@media(pointer:coarse)]:min-h-11",
               )}
               onClick={() => onApply(candidate)}

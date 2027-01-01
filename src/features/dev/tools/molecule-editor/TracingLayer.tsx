@@ -165,7 +165,7 @@ export function TracingControls({
             disabled={disabled}
             title="Show a see-through reference image over the canvas so you can draw on top of it"
           >
-            <Icon icon="lucide:image-plus" size={15} />
+            <Icon icon="lucide:image-plus" size={16} />
             Trace an image
           </Button>
           <p className="theme-text-faint text-xs">

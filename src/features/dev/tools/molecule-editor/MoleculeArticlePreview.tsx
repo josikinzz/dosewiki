@@ -52,7 +52,7 @@ export function MoleculeArticlePreview({
               fallback={() => (
                 <div role="alert" className="theme-danger-panel space-y-2 rounded-card border p-4">
                   <p className="theme-danger-text flex items-center gap-2 text-sm font-semibold">
-                    <Icon icon="lucide:circle-alert" size={15} />
+                    <Icon icon="lucide:circle-alert" size={16} />
                     The article could not be drawn
                   </p>
                   <p className="theme-text-secondary text-sm">

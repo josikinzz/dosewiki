@@ -194,7 +194,7 @@ export function CoverageView({
           {!activeSlug ? (
             <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
               <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-                <Icon icon="lucide:eye" size={18} className="theme-icon-accent shrink-0" />
+                <Icon icon="lucide:eye" size={20} className="theme-icon-accent shrink-0" />
                 Pick a substance to see what a reader sees on it
               </p>
               <p className="theme-text-muted max-w-[60ch] text-sm">

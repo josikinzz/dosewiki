@@ -37,7 +37,7 @@ export function MailingListInviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="top-16 w-[calc(100%-2rem)] max-w-sm translate-y-0 gap-3 rounded-2xl sm:top-[50%] sm:translate-y-[-50%]"
+        className="top-16 w-[calc(100%-2rem)] max-w-sm translate-y-0 gap-3 rounded-card sm:top-[50%] sm:translate-y-[-50%]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();
@@ -51,7 +51,7 @@ export function MailingListInviteDialog({
         </DialogHeader>
         {status === "success" ? (
           <p
-            className="theme-text-primary flex items-center gap-2 text-sm font-medium animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none"
+            className="theme-text-primary flex items-center gap-2 text-sm font-medium animate-in fade-in-0 zoom-in-95 duration-base motion-reduce:animate-none"
             aria-live="polite"
           >
             <Icon icon="lucide:mail-check" size={16} className="text-dose-success shrink-0" />

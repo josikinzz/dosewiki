@@ -116,7 +116,7 @@ export default function ReplicationTaxonomyFiltersPanel({
 
     {GENERAL_KEYS.map(renderSelect)}
 
-    <fieldset className="space-y-2.5 rounded-xl border border-dose-divider p-3">
+    <fieldset className="space-y-2.5 rounded-card border border-dose-divider p-3">
       <legend className="theme-text-faint px-1 text-xs font-semibold uppercase tracking-[0.14em]">
         {t("Named in the title")}
       </legend>

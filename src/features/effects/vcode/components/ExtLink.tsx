@@ -26,7 +26,7 @@ export function ExtLink({
       className="theme-accent-emphasis theme-accent-underline inline-flex cursor-pointer items-center gap-1 underline underline-offset-[0.18em] transition-colors hover:text-dose-accent-soft"
     >
       {children}
-      <Icon icon="lucide:external-link" size={12} className="opacity-60" />
+      <Icon icon="lucide:external-link" size={14} className="opacity-60" />
     </a>
   );
 }

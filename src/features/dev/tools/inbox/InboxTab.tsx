@@ -651,7 +651,7 @@ function RailCountFreshness() {
   });
   return (
     <p role="status" className="theme-text-muted flex flex-wrap items-center gap-x-2 text-xs">
-      <Icon icon="lucide:triangle-alert" size={13} className="theme-warning-text-strong shrink-0" />
+      <Icon icon="lucide:triangle-alert" size={14} className="theme-warning-text-strong shrink-0" />
       <span>
         {`The rail ${failed.length === 1 ? "count" : "counts"} for ${joinWords(parts)} could not refresh. This list reads each queue directly.`}
       </span>
@@ -676,7 +676,7 @@ function ListSkeleton() {
         <div
           key={index}
           aria-hidden
-          className="space-y-2 rounded-xl px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
+          className="space-y-2 rounded-card px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
         >
           <span className="theme-skeleton-pulse block h-3.5 rounded-chip" style={{ width: `${70 - index * 8}%` }} />
           <span className="theme-skeleton-pulse block h-3 w-2/5 rounded-chip" />
@@ -711,7 +711,7 @@ function InboxRow({ item, active, actorEmail }: { item: InboxItem; active: boole
     <EditorListRow active={active} className="items-start">
       <Icon
         icon={SOURCE_ICON[item.source]}
-        size={15}
+        size={16}
         className={cn("mt-0.5 shrink-0", active ? "theme-icon-accent" : "theme-text-faint")}
       />
       <span className="min-w-0 flex-1 space-y-1">
@@ -854,7 +854,7 @@ function ReviewPane({
       className="text-dose-accent-strong theme-accent-underline inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
     >
       Open in {source.toolLabel}
-      <Icon icon="lucide:arrow-up-right" size={13} />
+      <Icon icon="lucide:arrow-up-right" size={14} />
     </a>
   );
 
@@ -967,7 +967,7 @@ function ReviewPane({
         ) : null}
         {frozen && !notice ? (
           <p className="theme-text-muted flex items-center gap-2 text-xs">
-            <Icon icon="lucide:circle-pause" size={13} className="theme-warning-text-strong shrink-0" />
+            <Icon icon="lucide:circle-pause" size={14} className="theme-warning-text-strong shrink-0" />
             Writes are paused right now; a decision will not save until they resume.
           </p>
         ) : null}

@@ -150,7 +150,7 @@ export function InviteRedeemForm({ initialCode, destination }: InviteRedeemFormP
           />
           <Button
             type="button"
-            variant="iconGhost"
+            variant="ghost"
             size="quiet"
             onClick={() => setShowPassword((shown) => !shown)}
             aria-pressed={showPassword}

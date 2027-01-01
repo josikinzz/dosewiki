@@ -154,7 +154,7 @@ export function SiteFeedbackForm() {
     <div className="theme-reveal-enter space-y-5">
       {state.kind === "success" ? (
         <Alert variant="success" role="none" className="theme-feedback-enter">
-          <Icon icon="lucide:check" size={18} />
+          <Icon icon="lucide:check" size={20} />
           <AlertTitle>{t("Feedback received")}</AlertTitle>
           <AlertDescription>
             {t(
@@ -267,7 +267,7 @@ export function SiteFeedbackForm() {
 
         {state.kind === "error" ? (
           <Alert variant="destructive" role="none">
-            <Icon icon="lucide:circle-alert" size={18} />
+            <Icon icon="lucide:circle-alert" size={20} />
             <AlertTitle>{t("Feedback not sent")}</AlertTitle>
             <AlertDescription id={errorId}>
               <p>{state.message}</p>

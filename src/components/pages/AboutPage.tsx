@@ -369,7 +369,7 @@ export const AboutPage = memo(function AboutPage({
                 >
                   <SmartLink href={doc.href} scroll={false}>
                     <span className="theme-accent-heading flex items-center gap-2 font-medium">
-                      <Icon icon={doc.icon} size={18} />
+                      <Icon icon={doc.icon} size={20} />
                       {t(doc.title)}
                     </span>
                     <span className="theme-text-faint text-sm leading-6">{t(docBlurbs?.[index] ?? doc.description)}</span>
@@ -443,7 +443,7 @@ export const AboutPage = memo(function AboutPage({
                 label={ABOUT_CONFIG.contact.email}
                 href={`mailto:${ABOUT_CONFIG.contact.email}`}
               />
-              <Button asChild variant="glass" size="pill">
+              <Button asChild variant="secondary" shape="pill" size="pill">
                 <SmartLink href={ABOUT_CONFIG.contact.feedbackHref}>
                   <Icon icon="lucide:message-circle" size={16} />
                   {t("Open the feedback form")}

@@ -119,7 +119,7 @@ export function CitePopover({ references, addReference, onInsert, open, onOpenCh
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="glass"
+          variant="secondary" shape="pill"
           size="quiet"
           className="min-h-11 [@media(pointer:fine)]:min-h-0"
           disabled={disabled}

@@ -147,7 +147,7 @@ const CompactReportRow = memo(function CompactReportRow({
           event.preventDefault();
           onSelectReport(slug);
         }}
-        className="theme-report-index-link group flex items-center gap-3 rounded-lg px-3 py-2.5"
+        className="theme-report-index-link group flex items-center gap-3 rounded-control px-3 py-2.5"
       >
         {showAvatars && (
           <span aria-hidden className="hidden w-8 shrink-0 sm:block">

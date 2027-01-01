@@ -407,7 +407,7 @@ export function DevModePageChrome({
           <span className="theme-text-muted text-xs">{getRoleDisplayName(role)}</span>
         </span>
         <Button type="button" variant="ghost" size="sm" onClick={onSignOut} className="shrink-0">
-          <Icon icon="lucide:log-out" size={15} />
+          <Icon icon="lucide:log-out" size={16} />
           Sign out
         </Button>
       </>
@@ -513,7 +513,7 @@ export function DevModePageChrome({
             onClick={() => pageStrip(-1)}
             className={`${RAIL_ICON_BUTTON_CLASS} ${edges.start ? "" : "invisible"}`}
           >
-            <Icon icon="lucide:chevron-left" size={15} />
+            <Icon icon="lucide:chevron-left" size={16} />
           </button>
         ) : null}
         <nav
@@ -566,7 +566,7 @@ export function DevModePageChrome({
             onClick={() => pageStrip(1)}
             className={`${RAIL_ICON_BUTTON_CLASS} ${edges.end ? "" : "invisible"}`}
           >
-            <Icon icon="lucide:chevron-right" size={15} />
+            <Icon icon="lucide:chevron-right" size={16} />
           </button>
         ) : null}
 
@@ -599,9 +599,9 @@ export function DevModePageChrome({
             aria-label="Open any tool or record"
             aria-keyshortcuts="Meta+K Control+K"
             onClick={() => setPaletteOpen(true)}
-            className="theme-dev-rail-search flex h-8 shrink-0 items-center gap-2 rounded-control border px-2 text-sm transition-colors duration-200 motion-reduce:transition-none xl:px-2.5 2xl:w-40 [@media(pointer:coarse)]:min-h-11"
+            className="theme-dev-rail-search flex h-8 shrink-0 items-center gap-2 rounded-control border px-2 text-sm transition-colors duration-fast motion-reduce:transition-none xl:px-2.5 2xl:w-40 [@media(pointer:coarse)]:min-h-11"
           >
-            <Icon icon="lucide:search" size={15} className="shrink-0" />
+            <Icon icon="lucide:search" size={16} className="shrink-0" />
             <span aria-hidden className="hidden 2xl:inline">Find</span>
             <kbd aria-hidden className="theme-dev-kbd ml-auto hidden xl:inline-flex">{paletteKey}</kbd>
           </button>

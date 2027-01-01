@@ -79,7 +79,7 @@ function SubsectionsFieldArray({
         onClick={handleAddSubsection}
         className={embedded ? "theme-text-muted mt-2" : "theme-text-faint mt-2 text-xs"}
       >
-        <Icon icon="lucide:plus" className="h-3 w-3 mr-1" size={12} />
+        <Icon icon="lucide:plus" className="h-3 w-3 mr-1" size={14} />
         {embedded ? "Add subsection" : "Add subsection (for notable individuals, etc.)"}
       </Button>
     );
@@ -158,7 +158,7 @@ function SubsectionsFieldArray({
               title="Remove subsection"
               aria-label={`Remove subsection ${subIndex + 1}`}
             >
-              <Icon icon="lucide:trash-2" className="h-3 w-3" size={12} />
+              <Icon icon="lucide:trash-2" className="h-3 w-3" size={14} />
             </Button>
           </div>
         </Surface>
@@ -171,7 +171,7 @@ function SubsectionsFieldArray({
         onClick={handleAddSubsection}
         className="theme-text-faint text-xs"
       >
-        <Icon icon="lucide:plus" className="h-3 w-3 mr-1" size={12} />
+        <Icon icon="lucide:plus" className="h-3 w-3 mr-1" size={14} />
         Add subsection
       </Button>
     </div>
@@ -264,10 +264,10 @@ export function HistoryCultureFieldsRHF({ idPrefix, embedded = false }: HistoryC
                 {embedded && <span className="theme-text-muted mr-2 text-sm">Section {index + 1}</span>}
                 <Button
                   type="button"
-                  variant="iconGhost"
+                  variant="ghost"
                   onClick={() => handleMoveUp(index)}
                   disabled={index === 0}
-                  className="theme-text-faint rounded-md p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="theme-text-faint rounded-control p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move up"
                   aria-label={`Move section ${index + 1} up`}
                 >
@@ -275,10 +275,10 @@ export function HistoryCultureFieldsRHF({ idPrefix, embedded = false }: HistoryC
                 </Button>
                 <Button
                   type="button"
-                  variant="iconGhost"
+                  variant="ghost"
                   onClick={() => handleMoveDown(index)}
                   disabled={index === fields.length - 1}
-                  className="theme-text-faint rounded-md p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="theme-text-faint rounded-control p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move down"
                   aria-label={`Move section ${index + 1} down`}
                 >

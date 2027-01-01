@@ -75,7 +75,7 @@ function PlateauTiersTable({
               key={key}
               role="listitem"
               className={cn(
-                "theme-plateau-tier-shell overflow-hidden rounded-lg",
+                "theme-plateau-tier-shell overflow-hidden rounded-control",
                 isExpanded &&
                   "ring-1 ring-[var(--theme-frosted-control-on-panel-hover-border)]",
               )}
@@ -83,7 +83,7 @@ function PlateauTiersTable({
               <div
                 className={cn(
                   "theme-plateau-tier-row relative flex items-center justify-between gap-3 overflow-hidden px-3 py-1.5 text-sm",
-                  !isExpanded && "rounded-lg",
+                  !isExpanded && "rounded-control",
                   !isExpanded &&
                     isSigma &&
                     "ring-1 ring-[var(--theme-semantic-danger-badge-border)]",
@@ -94,7 +94,7 @@ function PlateauTiersTable({
                   data-plateau-tier={key}
                   className={cn(
                     "pointer-events-none absolute bottom-0 start-0 top-0",
-                    !isExpanded && "rounded-s-lg",
+                    !isExpanded && "rounded-s-control",
                   )}
                 />
                 <span
@@ -205,7 +205,7 @@ export function DosagePanelView({
   const t = useT();
   const [mode, setMode] = useState("traditional");
   return (
-    <div className="theme-dose-duration-panel rounded-xl p-4">
+    <div className="theme-dose-duration-panel rounded-card p-4">
       <div className="mb-3 flex min-h-7 items-center justify-between gap-2">
         <h3 className="theme-text-primary flex items-center gap-2 text-sm font-semibold">
           <Icon
@@ -226,13 +226,13 @@ export function DosagePanelView({
           <TabsList className="theme-dosage-mode-tabs mb-3 h-auto p-1" aria-label={t("Dosage")}>
             <TabsTrigger
               value="traditional"
-              className="theme-dosage-mode-tab min-h-8 px-3 py-1 text-xs duration-200 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11"
+              className="theme-dosage-mode-tab min-h-8 px-3 py-1 text-xs duration-fast ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11"
             >
               {t("Traditional")}
             </TabsTrigger>
             <TabsTrigger
               value="plateau"
-              className="theme-dosage-mode-tab min-h-8 px-3 py-1 text-xs duration-200 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11"
+              className="theme-dosage-mode-tab min-h-8 px-3 py-1 text-xs duration-fast ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11"
             >
               {t("Plateau")}
             </TabsTrigger>
