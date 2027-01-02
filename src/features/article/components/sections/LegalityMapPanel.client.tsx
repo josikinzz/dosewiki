@@ -51,6 +51,10 @@ type Region = {
 type Point = { x: number; y: number };
 type View = Point & { zoom: number };
 const HOME: View = { x: 0, y: 0, zoom: 1 };
+const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(1, zoom));
+// The browser opens these in a new tab or window.
+const isModified = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 function regionAt(target: EventTarget | null): Region | null {
   const element = target instanceof Element ? target.closest("[data-map-name]") : null;
@@ -69,7 +73,7 @@ function regionAt(target: EventTarget | null): Region | null {
 /** The region under a fingertip, or the nearest one it just missed. */
 function regionNear(target: EventTarget | null, x: number, y: number, touch: boolean): Region | null {
   const direct = regionAt(target);
-  if (direct?.anchorId || !touch) return direct;
+  if (direct || !touch) return direct;
   for (let step = 0; step < 8; step += 1) {
     const angle = (step * Math.PI) / 4;
     const near = regionAt(document.elementFromPoint(
@@ -78,7 +82,7 @@ function regionNear(target: EventTarget | null, x: number, y: number, touch: boo
     ));
     if (near?.anchorId) return near;
   }
-  return direct;
+  return null;
 }
 
 function focusRegion(id: string) {
@@ -205,7 +209,7 @@ function MapViewer({
   const apply = useCallback((next: View, glide = false) => {
     const element = map.current;
     if (!element) return;
-    const scale = Math.min(MAX_ZOOM, Math.max(1, next.zoom));
+    const scale = clampZoom(next.zoom);
     // Enough room to zoom into any point of the map without it drifting.
     const roomX = (element.offsetWidth * (scale - 1)) / 2;
     const roomY = (element.offsetHeight * (scale - 1)) / 2;
@@ -221,7 +225,7 @@ function MapViewer({
 
   const zoomAround = useCallback((center: Point, nextZoom: number, glide = false) => {
     const { x, y, zoom: from } = view.current;
-    const ratio = Math.min(MAX_ZOOM, Math.max(1, nextZoom)) / from;
+    const ratio = clampZoom(nextZoom) / from;
     apply({
       zoom: from * ratio,
       x: center.x - (center.x - x) * ratio,
@@ -283,17 +287,20 @@ function MapViewer({
     }
     const spread = Math.hypot(before.x - other.x, before.y - other.y) || 1;
     const middle = { x: (before.x + other.x) / 2, y: (before.y + other.y) / 2 };
-    apply({ zoom: scale, x: x + (now.x - before.x) / 2, y: y + (now.y - before.y) / 2 });
-    zoomAround(
-      { x: middle.x + (now.x - before.x) / 2, y: middle.y + (now.y - before.y) / 2 },
-      scale * (Math.hypot(now.x - other.x, now.y - other.y) / spread),
-    );
+    // Move and zoom together, so the limits apply to the result of both.
+    const nextZoom = clampZoom(scale * (Math.hypot(now.x - other.x, now.y - other.y) / spread));
+    const ratio = nextZoom / scale;
+    apply({
+      zoom: nextZoom,
+      x: middle.x + (now.x - before.x) / 2 - (middle.x - x) * ratio,
+      y: middle.y + (now.y - before.y) / 2 - (middle.y - y) * ratio,
+    });
   };
 
   const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.current.delete(event.pointerId) || pointers.current.size) return;
     stage.current?.removeAttribute("data-panning");
-    if (moved.current || event.type !== "pointerup") return;
+    if (moved.current || event.type !== "pointerup" || isModified(event)) return;
     const touch = event.pointerType !== "mouse";
     setSelected(regionNear(event.target, event.clientX, event.clientY, touch));
   };
@@ -311,7 +318,9 @@ function MapViewer({
         onPointerLeave={tip.hide}
         // A press must not focus a country's link, which would draw a box around it.
         onMouseDown={(event) => event.preventDefault()}
-        onClickCapture={(event) => event.preventDefault()}
+        onClickCapture={(event) => {
+          if (moved.current || !isModified(event)) event.preventDefault();
+        }}
         onDragStart={(event) => event.preventDefault()}
       >
         <div
@@ -384,16 +393,26 @@ function MapViewer({
 }
 
 export function LegalityMapPanel(props: MapPanelProps) {
-  const { children, legend } = props;
+  const { children, legend, blankCodes, shapesHref, viewBox } = props;
   const t = useT();
   const [open, setOpen] = useState(false);
   const pendingRegion = useRef<string | null>(null);
   const tip = useMapTip();
+  // Only a mouse can ask these for a name here, so they wait for one.
+  const [hovered, setHovered] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <figure className="mb-6" data-testid="legality-map">
-        <div className={styles.inline} onPointerMove={tip.follow} onPointerLeave={tip.hide}>
+        <div
+          className={styles.inline}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") setHovered(true);
+          }}
+          onPointerMove={tip.follow}
+          onPointerLeave={tip.hide}
+        >
+          {hovered ? <BlankCountries codes={blankCodes} shapesHref={shapesHref} viewBox={viewBox} /> : null}
           {children}
           {tip.node}
         </div>

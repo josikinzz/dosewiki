@@ -62,8 +62,13 @@
 
 .map[data-glide] { transition: transform var(--motion-base) var(--ease-out); }
 
-.map :global([data-map-name]),
-.map :global([data-map-name]) * { pointer-events: auto; }
+/* Two layers share the space, so only the countries themselves catch the pointer. */
+.inline > *,
+.inline svg,
+.inline :global(.theme-legality-map-borders) { pointer-events: none; }
+
+:is(.map, .inline) :global([data-map-name]),
+:is(.map, .inline) :global([data-map-name]) * { pointer-events: auto; }
 
 /* Keep outlines and city dots the same size at every zoom. */
 .map :global(.theme-legality-map-country) { stroke-width: calc(0.6px / var(--map-zoom, 1)); }
@@ -83,8 +88,9 @@
 /* The shared border image thickens with zoom. Here each country draws its own. */
 .map :global(.theme-legality-map-borders) { display: none; }
 
-.blank {
-  fill: transparent;
+.blank { fill: transparent; }
+
+.map .blank {
   stroke: color-mix(in oklab, var(--theme-text-faint) 60%, transparent);
   stroke-width: calc(0.6px / var(--map-zoom, 1));
   stroke-linejoin: round;
