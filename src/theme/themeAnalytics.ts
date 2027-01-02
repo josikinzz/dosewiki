@@ -126,11 +126,20 @@ export function enrichPostHogEventWithTheme(
     return event;
   }
   const themeProperties = getThemeAnalyticsProperties();
+  if (event.event === APPEARANCE_CHANGED_EVENT) {
+    return {
+      ...event,
+      properties: {
+        ...themeProperties,
+        ...event.properties,
+      },
+    };
+  }
   return {
     ...event,
     properties: {
-      ...themeProperties,
       ...event.properties,
+      ...themeProperties,
     },
   };
 }

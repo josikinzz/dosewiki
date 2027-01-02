@@ -192,6 +192,34 @@ describe("pre-paint sticky theme randomization", () => {
     expect(document.documentElement.dataset.visualStyle).toBe("pro");
     expect(localStorage.getItem(THEME_EXPERIMENT_STORAGE_KEY)).toBeNull();
   });
+
+  it("rolls back a newly created experiment assignment if writing the visual-style key fails, while preserving a pre-existing assignment", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.8);
+    const originalSetItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key === VISUAL_STYLE_STORAGE_KEY) {
+        throw new DOMException("quota exceeded", "QuotaExceededError");
+      }
+      return originalSetItem.call(this, key, value);
+    });
+
+    // Newly created assignment rolls back cleanly.
+    runDoseWikiBootstrap();
+    expect(document.documentElement.dataset.visualStyle).toBe("fun");
+    expect(localStorage.getItem(VISUAL_STYLE_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(THEME_EXPERIMENT_STORAGE_KEY)).toBeNull();
+
+    // Pre-existing assignment is preserved when only the style write fails.
+    originalSetItem.call(localStorage, THEME_EXPERIMENT_STORAGE_KEY, "wiki");
+    runDoseWikiBootstrap();
+    expect(document.documentElement.dataset.visualStyle).toBe("fun");
+    expect(localStorage.getItem(VISUAL_STYLE_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(THEME_EXPERIMENT_STORAGE_KEY)).toBe("wiki");
+  });
 });
 
 describe("PostHog theme experiment tracking", () => {
@@ -213,6 +241,50 @@ describe("PostHog theme experiment tracking", () => {
       color_scheme_active: "dark",
       color_scheme_preference: "system",
       [`$feature/${THEME_EXPERIMENT_ID}`]: "wiki",
+    });
+  });
+
+  it("lets live theme state override stale registered properties on ordinary events while preserving appearance_changed snapshots", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.8);
+    runDoseWikiBootstrap();
+
+    // Simulate OS switching from dark to light while preference remains system.
+    document.documentElement.dataset.theme = "light";
+
+    const pageleave = enrichPostHogEventWithTheme({
+      uuid: "pageleave-uuid",
+      event: "$pageleave",
+      properties: {
+        color_scheme_active: "dark",
+        visual_style_active: "wiki",
+      },
+    } as CaptureResult);
+
+    expect(pageleave?.properties).toMatchObject({
+      color_scheme_active: "light",
+      color_scheme_preference: "system",
+      visual_style_active: "wiki",
+    });
+
+    // Queued appearance_changed snapshot is preserved even if DOM later changed.
+    const appearanceChanged = enrichPostHogEventWithTheme({
+      uuid: "switch-uuid",
+      event: APPEARANCE_CHANGED_EVENT,
+      properties: {
+        axis: "color_scheme",
+        from: "system",
+        to: "dark",
+        color_scheme_active: "dark",
+        color_scheme_preference: "dark",
+      },
+    } as CaptureResult);
+
+    expect(appearanceChanged?.properties).toMatchObject({
+      axis: "color_scheme",
+      from: "system",
+      to: "dark",
+      color_scheme_active: "dark",
+      color_scheme_preference: "dark",
     });
   });
 

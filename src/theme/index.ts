@@ -205,10 +205,19 @@ function buildAxisResolution({
       if (p !== "/embed/replications" && !p.startsWith("/dev") && !(typeof navigator !== "undefined" && navigator.webdriver)) {
         const POOL = ${JSON.stringify(THEME_EXPERIMENT_VARIANTS)};
         const exp = window.localStorage.getItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)});
-        const picked = POOL.indexOf(exp) !== -1 ? exp : POOL[Math.floor(Math.random() * POOL.length)];
-        window.localStorage.setItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)}, picked);
-        window.localStorage.setItem(${JSON.stringify(storageKey)}, picked);
-        ${variable} = picked;
+        const hadExp = POOL.indexOf(exp) !== -1;
+        const picked = hadExp ? exp : POOL[Math.floor(Math.random() * POOL.length)];
+        if (!hadExp) window.localStorage.setItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)}, picked);
+        try {
+          window.localStorage.setItem(${JSON.stringify(storageKey)}, picked);
+          ${variable} = picked;
+        } catch {
+          if (!hadExp) {
+            try {
+              window.localStorage.removeItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)});
+            } catch {}
+          }
+        }
       }
     }
   } catch {}`;
