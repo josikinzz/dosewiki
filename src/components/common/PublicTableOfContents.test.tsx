@@ -68,7 +68,7 @@ it("tracks the same section in normal reading order once it stops floating", asy
   const positions = renderContents();
   await currentIs("effects");
   screen.getByRole("complementary").style.float = "none";
-  positions.effects = 400;
+  positions.effects = 600;
   fireEvent.resize(window);
   await currentIs("dose");
 });
@@ -84,14 +84,39 @@ it("honors both closing links at the same scroll position, then forgets the old 
   fireEvent(window, new HashChangeEvent("hashchange"));
   await currentIs("status");
   vi.stubGlobal("scrollY", 500);
+  Object.assign(positions, { status: 1780, feedback: 2120 });
   fireEvent.scroll(window);
   await currentIs("effects");
   vi.stubGlobal("scrollY", 2100);
+  Object.assign(positions, { status: 180, feedback: 520 });
   fireEvent.scroll(window);
   await currentIs("feedback");
   fireEvent.click(screen.getByRole("link", { name: "status" }));
   await currentIs("status");
   fireEvent.click(screen.getByRole("link", { name: "feedback" }));
+  await currentIs("feedback");
+});
+
+it("moves on once the next heading is well into view, before it reaches the top", async () => {
+  const positions = renderContents();
+  await currentIs("effects");
+  positions.status = 500;
+  fireEvent.scroll(window);
+  await currentIs("effects");
+  positions.status = 400;
+  fireEvent.scroll(window);
+  await currentIs("status");
+});
+
+it("keeps a short section current after a jump, until the reader scrolls on", async () => {
+  const positions = renderContents();
+  await currentIs("effects");
+  fireEvent.click(screen.getByRole("link", { name: "status" }));
+  Object.assign(positions, { status: 0, feedback: 200 });
+  fireEvent.scroll(window);
+  await currentIs("status");
+  Object.assign(positions, { status: -60, feedback: 140 });
+  fireEvent.scroll(window);
   await currentIs("feedback");
 });
 
