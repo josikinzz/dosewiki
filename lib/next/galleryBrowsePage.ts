@@ -76,8 +76,10 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
   if (cursor) {
     try {
       const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString());
-      if (decoded.version !== CURSOR_VERSION || decoded.revision !== index.revision || decoded.key !== key ||
+      if (decoded.version !== CURSOR_VERSION || decoded.key !== key ||
         !Number.isSafeInteger(decoded.offset) || decoded.offset < 0) throw new StaleGalleryCursorError();
+      // A page opened before the collection changed carries on from its place.
+      // The client drops repeats, and a reload picks up anything that moved.
       offset = decoded.offset;
     } catch {
       throw new StaleGalleryCursorError("The gallery changed. Reload this selection to continue.");
@@ -101,7 +103,7 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
   return {
     data, queryIdentity, total: membership.ordered.length,
     nextCursor: nextOffset < length
-      ? Buffer.from(JSON.stringify({ version: CURSOR_VERSION, revision: index.revision, key, offset: nextOffset })).toString("base64url") : null,
+      ? Buffer.from(JSON.stringify({ version: CURSOR_VERSION, key, offset: nextOffset })).toString("base64url") : null,
     groups: railPage
       ? selectedGroups.map(({ key: groupKey, label, count, imageCount, videoCount, items }) => ({
         key: groupKey, label, count, imageCount, videoCount,

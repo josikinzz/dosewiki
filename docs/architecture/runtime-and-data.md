@@ -419,8 +419,9 @@ feedback, with independent ownership for overlapping transitions.
 - Gallery SSR and API pagination share `getGalleryBrowsePage`. The default artist
   view opens with 16 rails and at most 14 previews per rail; focused and filtered
   grids retain 64-work pages. Hydration must reuse a matching bootstrap rather
-  than replace it. Cursor identity includes query, locale, and corpus revision;
-  stale or mismatched cursors recover through a fresh first page.
+  than replace it. Cursor identity includes query and locale; a mismatch
+  recovers through a fresh first page. An edit to the collection does not
+  invalidate a cursor: open pages continue from their offset and drop repeats.
 - Effect membership uses the compact native SQL projection and revision-aware
   cache, not complete substance documents. Effect media reads are scoped to the
   requested effect; replication details and effect order metadata use batched

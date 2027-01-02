@@ -8,6 +8,18 @@ import { parseGalleryBrowseState } from "./galleryUrlState";
 
 export type GalleryPageLoadState = "idle" | "loading" | "error";
 
+const RETRY_DELAY_MS = 800;
+
+/** Repeats a request once after a dropped connection or a server error. */
+async function fetchGalleryPage(url: string, signal: AbortSignal): Promise<Response> {
+  const request = () => fetch(url, { signal, headers: { Accept: "application/json" } });
+  const first = await request().catch(() => null);
+  if (first && first.status < 500) return first;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  signal.throwIfAborted();
+  return request();
+}
+
 interface UseGalleryPaginationOptions {
   replications: PublicGalleryReplicationPreview[];
   galleryPageUrl?: string;
@@ -63,7 +75,7 @@ export function useGalleryPagination({ replications, galleryPageUrl, initialCont
         if (focus) { params.set("focusKind", focus.kind); params.set("focusKey", focus.key); }
         if (cursor) params.set("cursor", cursor); else params.delete("cursor");
         url.search = params.toString();
-        const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
+        const response = await fetchGalleryPage(url.toString(), controller.signal);
         if (response.status === 409) {
           if (requestRef.current?.id === id) setNextCursor("");
           throw new Error("Gallery membership changed; restart this selection.");
