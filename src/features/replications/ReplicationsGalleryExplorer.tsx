@@ -994,6 +994,14 @@ function GalleryExplorer({
   const compactBar = useMediaQuery("(max-width: 767px)");
   const narrowing = searching || hasRemovableFilters;
   const corpusLoading = pageLoadState === "loading";
+  const loadFailure = (
+    <p role="alert" className="theme-text-muted mt-4 flex items-center justify-center gap-2 text-sm">
+      {t("Some results didn’t load.")}
+      <Button type="button" variant="ghost" shape="pill" size="pill" onClick={() => void retry()}>
+        {t("Try again")}
+      </Button>
+    </p>
+  );
   const matchingTotal = galleryPageUrl ? pagedTotal : shown.length;
   const resultSummary =
     matchingTotal === null
@@ -1356,23 +1364,8 @@ function GalleryExplorer({
               </div>
             ) : null}
 
-            {pageLoadState === "error" ? (
-              <Alert variant="destructive" role="alert" className="mt-4">
-                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                  <span>
-                    {t("Gallery results could not finish loading. Everything already shown remains available; retry from the last page.")}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="secondary" shape="pill"
-                    size="pill"
-                    onClick={() => void retry()}
-                  >
-                    {t("Retry")}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            ) : null}
+            {/* A failed filter or search leaves the old results up, so say so above them. */}
+            {pageLoadState === "error" && pagedTotal === null ? loadFailure : null}
             {viewerResolutionState === "error" ? (
               <Alert variant="destructive" role="alert" className="mt-4">
                 <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -1634,6 +1627,7 @@ function GalleryExplorer({
               </div>
             ) : null}
             </SettledGalleryResults>
+            {pageLoadState === "error" && pagedTotal !== null ? loadFailure : null}
 
             {rightsFootnote ? (
               <ReplicationRightsNote className="mx-auto mt-10 max-w-3xl text-center" />

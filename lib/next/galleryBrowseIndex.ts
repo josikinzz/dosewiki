@@ -23,7 +23,6 @@ interface CanonicalIndex {
 }
 export interface GalleryBrowseIndex extends CanonicalIndex {
   canonical: CanonicalIndex;
-  revision: string;
   cacheIdentity: string;
 }
 
@@ -67,7 +66,7 @@ export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBr
     void value.catch(() => { if (canonicalCache === entry) canonicalCache = undefined; });
   }
   const canonical = await canonicalCache.value;
-  if (locale === "en") return { ...canonical, canonical, revision: canonical.contentRevision, cacheIdentity: revision };
+  if (locale === "en") return { ...canonical, canonical, cacheIdentity: revision };
   const localizedRevision = `${canonical.contentRevision}:${await getLocalizedLeavesRevision(locale, canonical.translationHashes)}`;
   const cacheIdentity = `${revision}:${localizedRevision}`;
   let localized = localizedCache.get(locale);
@@ -89,7 +88,7 @@ export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBr
     void value.catch(() => { if (localizedCache.get(locale) === entry) localizedCache.delete(locale); });
     localized = entry;
   }
-  return { ...await localized.value, canonical, revision: localizedRevision, cacheIdentity };
+  return { ...await localized.value, canonical, cacheIdentity };
 }
 
 export async function hydrateGalleryPage(rows: readonly PublicGalleryReplicationPreview[], locale: UiLocale) {
