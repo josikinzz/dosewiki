@@ -883,6 +883,17 @@
       "Browse all sitewide feedback"
     ]
   },
+  "legacy.0453b42007ecaeb6e5b5fd8ccdd73cbf31f5db6c6fdae3d22429bb7bf9c5ab6c": {
+    "catalogKey": "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Experience reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+    "source": "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Experience reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "aboutContent"
+    ],
+    "glossaryTerms": [
+      "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Experience reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact)."
+    ]
+  },
   "legacy.045ee30dd886ed2d3e7323959ea5dfddb68cc436b71cd2249474ca50806c5373": {
     "catalogKey": "Alterations",
     "source": "Alterations",
@@ -1061,17 +1072,6 @@
     ],
     "glossaryTerms": [
       "Banned"
-    ]
-  },
-  "legacy.05eee58ee133814d9f49078be4b6973f51c88c771ddabb6757e1173bd1619b05": {
-    "catalogKey": "Trip reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table.",
-    "source": "Trip reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Trip reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table."
     ]
   },
   "legacy.06055de70cc237c84a1bc22068af1c0e8af5f318d8ba28abbe5a4121f98980ac": {
@@ -2001,17 +2001,6 @@
     ],
     "glossaryTerms": [
       "Physical suppressions are defined as any subjective effect that decreases or reduces a facet of a person's physical body."
-    ]
-  },
-  "legacy.0ceb9d6e40c214ff4d6d68aded27a206c6cb33e44f501ccf8bc0a716f1feec5f": {
-    "catalogKey": "Flow C: a reader submits a trip report",
-    "source": "Flow C: a reader submits a trip report",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Flow C: a reader submits a trip report"
     ]
   },
   "legacy.0cfc0331d88f1da5be1930dc42bbe8805fa015c9d7c06afa49dea56808e704e3": {
@@ -4122,17 +4111,6 @@
       "Analysis suppression"
     ]
   },
-  "legacy.1cc1867d667f5dc79f67d8e8c09f2278e1c0bf4d43a777a51da40bcc9a3700dc": {
-    "catalogKey": "Editors can publish reviewed trip reports through [Flow C](#s10). Feedback and mailing-list signups remain private.",
-    "source": "Editors can publish reviewed trip reports through [Flow C](#s10). Feedback and mailing-list signups remain private.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Editors can publish reviewed trip reports through [Flow C](#s10). Feedback and mailing-list signups remain private."
-    ]
-  },
   "legacy.1ce5bc22bb72452ea60e2f855d1139a933951fbebc08f4d09959b755c6b27cf1": {
     "catalogKey": "Subjective Effect Index",
     "source": "Subjective Effect Index",
@@ -4302,17 +4280,6 @@
     ],
     "glossaryTerms": [
       "Benzofuran (psychedelic)"
-    ]
-  },
-  "legacy.1e3824144fa62144e172a0d7f54aea72d12e39675eb364289c1d28e73b281c23": {
-    "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
-    "source": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license)."
     ]
   },
   "legacy.1e46e84c8299b007d29e9e2f2dc4ec5d69c2631b0c21f77aaaa8b65041624ccf": {
@@ -4612,17 +4579,6 @@
     ],
     "glossaryTerms": [
       "Visual exposure to inner mechanics of consciousness"
-    ]
-  },
-  "legacy.20f067af56d38aca06841dac9676727d53a95628bdfed227399d470b08d4e448": {
-    "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
-    "source": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "aboutContent"
-    ],
-    "glossaryTerms": [
-      "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format."
     ]
   },
   "legacy.20f237043a28c320edbb7ff3bfa045a65f8badef8a6d7014656a94b3a5079028": {
@@ -5378,17 +5334,6 @@
       "A keyed piece of editable site text. `getCopyByKeys()` reads it from `copyBlocks`, falling back to the checked-in JSON when absent."
     ]
   },
-  "legacy.2625cdae886f1e6152b5518fdd6ea880ce7bcbf60eef4d1eb1a1a6d27fb615ae": {
-    "catalogKey": "Legacy trip reports, where rights remain with the author.",
-    "source": "Legacy trip reports, where rights remain with the author.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Legacy trip reports, where rights remain with the author."
-    ]
-  },
   "legacy.269e20d95d82c054b63ddca73c03ba14016b481f689b84b985cea20506aa3e26": {
     "catalogKey": "Demonstrates: {{effect}}",
     "source": "Demonstrates: {{effect}}",
@@ -5398,6 +5343,17 @@
     ],
     "glossaryTerms": [
       "Demonstrates: {{effect}}"
+    ]
+  },
+  "legacy.26b27c065872b3ef8ad92eca97833b1718f7f914eef8b85c3aaaf6354557b24b": {
+    "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+    "source": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "aboutContent"
+    ],
+    "glossaryTerms": [
+      "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format."
     ]
   },
   "legacy.26c8162af402d1f86d45e91c2f853b4deff91cf00653066e53e609002b1e213a": {
@@ -6715,17 +6671,6 @@
       "See also"
     ]
   },
-  "legacy.2fc75eb2952a8365e5b16eade9bcd842b14ca9c3447c1ff9ef158e38faa13e66": {
-    "catalogKey": "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-    "source": "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "aboutContent"
-    ],
-    "glossaryTerms": [
-      "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact)."
-    ]
-  },
   "legacy.2fd1e995f7c8821c1fedcbac1f7939954a6f495969c0aea3b6a7a504844c61bf": {
     "catalogKey": "src/features/ · public-facing (14 modules)",
     "source": "src/features/ · public-facing (14 modules)",
@@ -7123,6 +7068,17 @@
       "Maintained since"
     ]
   },
+  "legacy.33d840c362c924d54e4f955491adb0bfd48ec5348b659d9e126f7093376bccfb": {
+    "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy experience reports. See [License & reuse](/docs/license).",
+    "source": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy experience reports. See [License & reuse](/docs/license).",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy experience reports. See [License & reuse](/docs/license)."
+    ]
+  },
   "legacy.33f39771da41dfc14e42b1fc1f559047d6936a490fc259062b62c601106c7ada": {
     "catalogKey": "Filter by substance or topic…",
     "source": "Filter by substance or topic…",
@@ -7444,17 +7400,6 @@
     ],
     "glossaryTerms": [
       "Human Epidemiological"
-    ]
-  },
-  "legacy.35929332bd7b388b101cfd5f4f5056cea7cb05909278afa340108eeb0855742d": {
-    "catalogKey": "Piru is an app for logging doses and writing trip reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's trip report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.",
-    "source": "Piru is an app for logging doses and writing trip reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's trip report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Piru is an app for logging doses and writing trip reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's trip report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub."
     ]
   },
   "legacy.35c9de3c639a54f10c1aab63def0955284856650bc1c2a41b7c2d2285b3ee2b1": {
@@ -7834,6 +7779,17 @@
     ],
     "glossaryTerms": [
       "Immunological"
+    ]
+  },
+  "legacy.387dd3fd03a2380a319478ae2e7d34870199c830aaed07f0997762d681a10489": {
+    "catalogKey": "Experience reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table.",
+    "source": "Experience reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Experience reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table."
     ]
   },
   "legacy.38ac55adf426df5590392f2e7eb144e55df19fae2fc0cd27725b9d2782a357bd": {
@@ -8564,6 +8520,17 @@
     ],
     "glossaryTerms": [
       "Stimulants"
+    ]
+  },
+  "legacy.3e702a9cfbda6528f0d78154985f807850f7eef9bf0403a7d45471b3f04a6266": {
+    "catalogKey": "Experience reports, article feedback, site feedback, and mailing-list signups require no sign-in.",
+    "source": "Experience reports, article feedback, site feedback, and mailing-list signups require no sign-in.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Experience reports, article feedback, site feedback, and mailing-list signups require no sign-in."
     ]
   },
   "legacy.3ea6cbd8f1e48abbb9d31dd143c1ed2bbf82c06c60765c867a0dab497ed183ea": {
@@ -10263,6 +10230,17 @@
       "Kosovo"
     ]
   },
+  "legacy.4ac8f463da201c8fdc2e9a068b56d5724e2bf9a5e888679ca5cc4f18e23235c7": {
+    "catalogKey": "Flow C: a reader submits an experience report",
+    "source": "Flow C: a reader submits an experience report",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Flow C: a reader submits an experience report"
+    ]
+  },
   "legacy.4aed339bba2682ae2abb946471f20baa504043134bdbe65618167c57467e56d6": {
     "catalogKey": "Paused {{title}}",
     "source": "Paused {{title}}",
@@ -11635,6 +11613,17 @@
       "No anonymized feedback resolutions are logged for this substance yet."
     ]
   },
+  "legacy.543161cb5ff493f7f3a7616e8237e487b9d1854d7b2a5989a85ddeebafe54808": {
+    "catalogKey": "Editors can publish reviewed experience reports through [Flow C](#s10). Feedback and mailing-list signups remain private.",
+    "source": "Editors can publish reviewed experience reports through [Flow C](#s10). Feedback and mailing-list signups remain private.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Editors can publish reviewed experience reports through [Flow C](#s10). Feedback and mailing-list signups remain private."
+    ]
+  },
   "legacy.54316a8f1703e7b25f39bf601d8394a78ba08ce02f6f5882904c1fb8d935c9cd": {
     "catalogKey": "Spirituality enhancement",
     "source": "Spirituality enhancement",
@@ -11712,6 +11701,17 @@
       "Plateau dosing"
     ]
   },
+  "legacy.5506b6c507829a97a60952dddb727004a31722d79c97a67e43988f5d053e950d": {
+    "catalogKey": "Legacy experience reports",
+    "source": "Legacy experience reports",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Legacy experience reports"
+    ]
+  },
   "legacy.550795c6890857369387ba6fd7a97b4ed8a105d53f427d35ea976933763c4023": {
     "catalogKey": "Mindfulness",
     "source": "Mindfulness",
@@ -11787,17 +11787,6 @@
     ],
     "glossaryTerms": [
       "Qatar"
-    ]
-  },
-  "legacy.55cd9e8336893f4b14554d62145f0098cdfb183d185042334be1bcae5e6bf42d": {
-    "catalogKey": "Legacy trip reports",
-    "source": "Legacy trip reports",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Legacy trip reports"
     ]
   },
   "legacy.55cfbc8ccbdbd8f015eae7ec2f58bdc4f8103bf1b36af9093b8cec81404eb7d9": {
@@ -12704,6 +12693,17 @@
     ],
     "glossaryTerms": [
       "Report an issue or suggest an edit"
+    ]
+  },
+  "legacy.5e1b62ea28cf40d36fe34ef52645545286c09291d3710f66d35f67f656056986": {
+    "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy experience reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or experience reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
+    "source": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy experience reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or experience reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy experience reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or experience reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license)."
     ]
   },
   "legacy.5e1e2bcac305958b27077ca136f35f0abae7cf38c9af678f7d220ed0cb51d4f8": {
@@ -19583,6 +19583,17 @@
       "Confusion"
     ]
   },
+  "legacy.95217b92417bc821d6f7ccb8187032fca93f34b96efeac8378d6e96ba695ee7c": {
+    "catalogKey": "Experience reports submitted through the current report form.",
+    "source": "Experience reports submitted through the current report form.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Experience reports submitted through the current report form."
+    ]
+  },
   "legacy.952d71b9a3a1740543a498458f7167ba1ae23a6c8707f586b94b933df706e0f5": {
     "catalogKey": "Article Status",
     "source": "Article Status",
@@ -21657,6 +21668,17 @@
       "src/app/ · protected routes"
     ]
   },
+  "legacy.a3dea38bcf8f185109f24f19a6aa7baf57ec7c9a3a69c4b266f38c73d6cb8016": {
+    "catalogKey": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data.",
+    "source": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/app/docs/license/page.tsx"
+    ],
+    "glossaryTerms": [
+      "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data."
+    ]
+  },
   "legacy.a3e99550cd60c3dc80e86c1706dbe9a617dc6e4a337ccf645a7bcd0c5d440ff1": {
     "catalogKey": "`server/schema.ts` declares the data shapes (~45 in the recorded inventory); most tables have a matching `server/<table>.ts` query-and-mutation module. The groups below describe purpose, not visibility: editorial records can include public profiles, while content configuration can hold unpublished drafts. Related tables share a row. Stored-record estimates are historical snapshots, distinct from the live published counts above.",
     "source": "`server/schema.ts` declares the data shapes (~45 in the recorded inventory); most tables have a matching `server/<table>.ts` query-and-mutation module. The groups below describe purpose, not visibility: editorial records can include public profiles, while content configuration can hold unpublished drafts. Related tables share a row. Stored-record estimates are historical snapshots, distinct from the live published counts above.",
@@ -22233,6 +22255,17 @@
     ],
     "glossaryTerms": [
       "Mexico"
+    ]
+  },
+  "legacy.a7df56d1d32e790d66b33d824bfbb23d43919305cf64fc9c9a7ddf4744cd99e3": {
+    "catalogKey": "Piru is an app for logging doses and writing experience reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's experience report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.",
+    "source": "Piru is an app for logging doses and writing experience reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's experience report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Piru is an app for logging doses and writing experience reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's experience report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub."
     ]
   },
   "legacy.a7e2d26e8d15814dd9c6a1bdc90585c8d0a3170dfffeb21fc42986683113041b": {
@@ -23363,17 +23396,6 @@
       "{{count}} effect articles"
     ]
   },
-  "legacy.af160e1f51c6dd44be42c85a6355ae5d8f0842d29aec744645728db4511db215": {
-    "catalogKey": "Trip reports submitted through the current report form.",
-    "source": "Trip reports submitted through the current report form.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Trip reports submitted through the current report form."
-    ]
-  },
   "legacy.af1e66992bad4478b690065ef5bca0cea28e0a5b2db9fbd142e9a78d5e9c2aa2": {
     "catalogKey": "Muscle relaxation",
     "source": "Muscle relaxation",
@@ -23784,17 +23806,6 @@
     ],
     "glossaryTerms": [
       "Thanks! Your note is in the private editor queue."
-    ]
-  },
-  "legacy.b24dd6a92d1b755f4e330ee651412f50ef3e7bb99ef9999ac903401b844b11ef": {
-    "catalogKey": "Trip reports, article feedback, site feedback, and mailing-list signups require no sign-in.",
-    "source": "Trip reports, article feedback, site feedback, and mailing-list signups require no sign-in.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Trip reports, article feedback, site feedback, and mailing-list signups require no sign-in."
     ]
   },
   "legacy.b258fdee647abcb9a9d2f886b00677b65876e308111e90c8853d1f77f109c2f2": {
@@ -27516,6 +27527,17 @@
       "Fetch"
     ]
   },
+  "legacy.cd7dca014e8e15ffd12d7ffa2bf28080eee5210886bd01ba57e37a5fb01e2326": {
+    "catalogKey": "Experience reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.",
+    "source": "Experience reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Experience reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report."
+    ]
+  },
   "legacy.cd7eac168ec3612bbfdbdae41fc174a551e551cf9a6ac9fcc32ddcbf4e22200c": {
     "catalogKey": "{{name}} dosage, duration, effects, interactions, and safety information",
     "source": "{{name}} dosage, duration, effects, interactions, and safety information",
@@ -29117,6 +29139,17 @@
       "Show {{count}} more"
     ]
   },
+  "legacy.d967b843a66afa41bb5bacaf4fbf8ab6a7b1b8e5d7cb03af7e2facbdd922f3bf": {
+    "catalogKey": "Legacy experience reports, where rights remain with the author.",
+    "source": "Legacy experience reports, where rights remain with the author.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Legacy experience reports, where rights remain with the author."
+    ]
+  },
   "legacy.d9985bc6cccdad7a46d6aa7076b722d594f00ec5160cac531cb94ed1798e9287": {
     "catalogKey": "Dermatological",
     "source": "Dermatological",
@@ -29892,17 +29925,6 @@
     ],
     "glossaryTerms": [
       "The public site is under construction while the harm-reduction library is being reviewed."
-    ]
-  },
-  "legacy.df60262d1ee49d0272eaa8ebb4b9240931e9d1bc192675a078ca8266259da2a7": {
-    "catalogKey": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.",
-    "source": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/app/docs/license/page.tsx"
-    ],
-    "glossaryTerms": [
-      "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data."
     ]
   },
   "legacy.df79854f72c1aa98fab5c387051db98571e5bee8679cabdf071c8eed1deffac8": {
@@ -30880,17 +30902,6 @@
     ],
     "glossaryTerms": [
       "The article begins with simpler effects and works up toward more complex experiences. Each effect links to its full article."
-    ]
-  },
-  "legacy.e6593b9c5eeac16cb5dc57b7cf50057899d9dba755eea88b96af592c09e70885": {
-    "catalogKey": "Trip reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.",
-    "source": "Trip reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Trip reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report."
     ]
   },
   "legacy.e664dda245b6370e72263c2a30492bd372f2a592226e0f014957a18ad899911e": {

@@ -1775,7 +1775,7 @@ export default async function DocsHowPage() {
               writing, structured data, schema work, generated molecule assets, and
               feedback-form submissions whose contributors accept CC0 terms. Anyone can
               share, adapt, or build on them, commercially or not, with no attribution
-              required. Legacy trip
+              required. Legacy experience
               reports, TripSit data, PRO Test Kit data, and media with separate rights
               keep their own terms. The{" "}
               <SmartLink href="/docs/license" className={proseLinkClassName}>license page</SmartLink>{" "}

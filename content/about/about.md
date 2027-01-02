@@ -3,7 +3,7 @@
 - **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.
 - **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).
 - **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.
-- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.
+- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.
 
 ## Scope
 
@@ -21,7 +21,7 @@ The other collections are entirely human-created:
 
 - **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.
 - **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.
-- **Trip reports** are written by their authors and reviewed by an editor before publication.
+- **Experience reports** are written by their authors and reviewed by an editor before publication.
 
 The site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).
 

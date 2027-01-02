@@ -33,6 +33,7 @@ export const writers = Object.freeze([
   "scripts/data-ops/apply-gap-generation.mjs",
   "scripts/data-ops/apply-generated-sections.mjs",
   "scripts/data-ops/apply-subjective-effects-import.ts",
+  "scripts/data-ops/apply-text-corrections.ts",
   "scripts/data-ops/backfill-trip-report-substance-index.mjs",
   "scripts/data-ops/copy-molecule-overrides.mjs",
   "scripts/data-ops/fill-insufflated-rectal-route-gaps.mjs",
