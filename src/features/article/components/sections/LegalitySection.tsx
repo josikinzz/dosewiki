@@ -268,6 +268,14 @@ function buildMapShapes(
   return shapes;
 }
 
+/** Countries the map outlines but this article has no entry for. */
+function blankCountryCodes(shapes: LegalityMapShape[]) {
+  const filled = new Set(shapes.map((shape) => shape.key.split("/")[0]));
+  return Object.entries(COUNTRY_SHAPES)
+    .filter(([code, geometry]) => geometry?.id && !filled.has(code))
+    .map(([code]) => code);
+}
+
 function badge(info: LegalityEntry) {
   const canonical = info.canonicalStatus;
   const raw = info.status ? stripCitationTokens(info.status) : "";
@@ -584,6 +592,7 @@ export const LegalitySection = memo(function LegalitySection({
       height={worldMap.height}
       shapesHref={WORLD_SHAPES_HREF}
       shapes={mapShapes}
+      blankCodes={blankCountryCodes(mapShapes)}
       legend={GROUPS.filter((group) =>
         mapShapes.some((shape) => shape.tone === group.tone),
       )}

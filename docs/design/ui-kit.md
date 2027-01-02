@@ -66,7 +66,7 @@ Use `ProseDisclosure` directly after a sentence when the paragraph continues or 
 
 In Subjective Effects, show introductions in full in a single column. In multiple columns, fold text longer than six lines after the first complete sentence. Keep a single sentence intact. Article disclosures show keyboard focus with an accent underline on the glyph. Forced colors retain the system outline.
 
-Legality lists countries under their exact status, so rows do not repeat it. A status with more than 12 countries shows the first 10 and a count button. Map links, saved addresses and find-in-page open the rest.
+Legality lists countries under their exact status, so rows do not repeat it. A status with more than 12 countries shows the first 10 and a count button. Map links, saved addresses and find-in-page open the rest. The expanded map fills the screen and turns sideways on an upright phone. A mouse names the country under it; a click or tap names it in the bottom bar, with a link to its entry.
 
 | `ExpandButton` variant | Use |
 | --- | --- |

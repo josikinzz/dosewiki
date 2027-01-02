@@ -22,24 +22,20 @@ export type LegalityMapShape = {
 
 const MAP_DOT_RADIUS = { country: 3.5, state: 2.2, city: 1.8 } as const;
 
-function mapTitle(t: Translate) {
-  return (shape: LegalityMapShape) => {
-    const name = t(shape.name);
-    if (!shape.status) return name;
-    const status = t(shape.status);
-    if (shape.inherited)
-      return t("{{name}}: {{status}} (federal law, no state entry)", {
-        name,
-        status,
-      });
-    if (shape.federalStatus)
-      return t("{{name}}: {{status}} (federal: {{federal}})", {
-        name,
-        status,
-        federal: t(shape.federalStatus),
-      });
-    return `${name}: ${status}`;
-  };
+function mapStatus(t: Translate, shape: LegalityMapShape) {
+  if (!shape.status) return "";
+  const status = t(shape.status);
+  // These messages open with the region's name, which the map shows apart.
+  const afterName = (text: string) => text.replace(/^[\s:\uff1a]+/, "");
+  if (shape.inherited)
+    return afterName(t("{{name}}: {{status}} (federal law, no state entry)", { name: "", status }));
+  if (shape.federalStatus)
+    return afterName(t("{{name}}: {{status}} (federal: {{federal}})", {
+      name: "",
+      status,
+      federal: t(shape.federalStatus),
+    }));
+  return status;
 }
 
 export interface LegalityMapViewProps {
@@ -48,6 +44,8 @@ export interface LegalityMapViewProps {
   shapesHref: string;
   shapes: LegalityMapShape[];
   legend: { tone: LegalityTone; label: string }[];
+  /** Countries with an outline but no entry, by ISO code. */
+  blankCodes?: string[];
 }
 
 export function LegalityMapViewMarkup({
@@ -56,16 +54,25 @@ export function LegalityMapViewMarkup({
   shapesHref,
   shapes,
   legend,
+  blankCodes = [],
   t,
 }: LegalityMapViewProps & { t: Translate }) {
-  const title = mapTitle(t);
+  const regionProps = (shape: LegalityMapShape) => ({
+    href: `#${shape.anchorId}`,
+    tabIndex: -1,
+    className: "theme-legality-map-country",
+    "data-badge-tone": shape.tone,
+    "data-map-kind": shape.kind,
+    "data-map-name": t(shape.name),
+    "data-map-status": mapStatus(t, shape),
+    "data-map-flag": shape.kind === "country" ? `/flags/${shape.key}.svg` : undefined,
+  });
   return (
     <LegalityMapPanel
       aspectRatio={width / height}
-      regions={shapes.map((shape) => ({
-        anchorId: shape.anchorId,
-        label: title(shape),
-      }))}
+      viewBox={`0 0 ${width} ${height}`}
+      shapesHref={shapesHref}
+      blankCodes={blankCodes}
       legend={
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs theme-text-muted">
           {legend.map((item) => (
@@ -102,13 +109,8 @@ export function LegalityMapViewMarkup({
             shape.shapeId ? (
               <a
                 key={shape.key}
-                href={`#${shape.anchorId}`}
-                tabIndex={-1}
-                className="theme-legality-map-country"
-                data-badge-tone={shape.tone}
-                data-map-kind={shape.kind}
+                {...regionProps(shape)}
               >
-                <title>{title(shape)}</title>
                 <use href={`${shapesHref}#${shape.shapeId}`} />
               </a>
             ) : null,
@@ -117,13 +119,8 @@ export function LegalityMapViewMarkup({
             shape.dot ? (
               <a
                 key={`${shape.key}:dot`}
-                href={`#${shape.anchorId}`}
-                tabIndex={-1}
-                className="theme-legality-map-country"
-                data-badge-tone={shape.tone}
-                data-map-kind={shape.kind}
+                {...regionProps(shape)}
               >
-                <title>{title(shape)}</title>
                 <circle
                   cx={shape.dot[0]}
                   cy={shape.dot[1]}
