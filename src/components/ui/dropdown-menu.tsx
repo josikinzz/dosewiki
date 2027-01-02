@@ -66,12 +66,39 @@ const DropdownMenuSubContent = React.forwardRef<
 DropdownMenuSubContent.displayName =
   DropdownMenuPrimitive.SubContent.displayName
 
+/**
+ * Fades the last visible row and points down while more rows sit below.
+ * Phones hide scrollbars, so a long menu can look complete without it.
+ */
+function MenuScrollHint() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [more, setMore] = React.useState(false)
+  React.useLayoutEffect(() => {
+    const menu = ref.current?.parentElement
+    if (!menu) return
+    const update = () => setMore(menu.scrollHeight - menu.clientHeight - menu.scrollTop > 8)
+    update()
+    menu.addEventListener("scroll", update, { passive: true })
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update)
+    observer?.observe(menu)
+    return () => {
+      menu.removeEventListener("scroll", update)
+      observer?.disconnect()
+    }
+  }, [])
+  return (
+    <div ref={ref} aria-hidden data-more={more ? "" : undefined} className="theme-menu-scroll-hint">
+      <span><Icon icon="lucide:chevron-down" /></span>
+    </div>
+  )
+}
+
 const DropdownMenuContent = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
     container?: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Portal>["container"]
   }
->(({ className, sideOffset = 4, container, lang, ...props }, ref) => {
+>(({ className, sideOffset = 4, container, lang, children, ...props }, ref) => {
   const locale = useUiLocale()
   return (
   <DropdownMenuPrimitive.Portal container={container}>
@@ -87,7 +114,10 @@ const DropdownMenuContent = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      <MenuScrollHint />
+    </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
   )
 })
