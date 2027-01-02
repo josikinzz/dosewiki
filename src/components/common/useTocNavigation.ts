@@ -5,6 +5,26 @@ import { isPlainLeftClick } from "@/utils/navigation";
 import { jumpToSection } from "./jumpToSection";
 
 const SCROLLSPY_TOP_OFFSET = 140;
+// How far down the space below the sticky bars a heading becomes current.
+const READING_LINE = 0.4;
+// A jump stays current until the reader scrolls this far from where it landed.
+const LANDING_TOLERANCE = 24;
+
+/**
+ * The height at which a heading becomes current. It starts under the sticky
+ * bars, settles into the upper part of the screen, and slides to the bottom
+ * over the last stretch of the page, so every section gets its turn.
+ */
+function readingLine(top: number) {
+  const height = window.innerHeight;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - height);
+  const scrolled = Math.max(0, window.scrollY);
+  const line = top + Math.min(Math.max(0, height - top) * READING_LINE, scrolled);
+  const rest = Math.max(0, height - line);
+  const span = Math.min(rest, maxScroll);
+  const remaining = Math.max(0, maxScroll - scrolled);
+  return span > 0 && remaining < span ? line + rest * (1 - remaining / span) : line;
+}
 
 function isInFloatingPanel(element: Element) {
   const panel = element.closest(".theme-article-infobox");
@@ -53,7 +73,8 @@ function createScrollSpy(ids: readonly string[]): ScrollSpy {
       const margin = Number.parseFloat(window.getComputedStyle(destination).scrollMarginTop) || 0;
       const floating = isInFloatingPanel(destination);
       const visible = bottom > margin && top < window.innerHeight;
-      if (visible && (floating || (atEnd && top >= margin - 1))) {
+      const landed = Math.abs(top - margin) <= LANDING_TOLERANCE;
+      if (visible && (floating || landed || (atEnd && top >= margin - 1))) {
         requested.reached = true;
         spy.setActive(requested.id);
         return;
@@ -63,19 +84,18 @@ function createScrollSpy(ids: readonly string[]): ScrollSpy {
     }
 
     let current = ids[0];
-    let scrollMargin: number | undefined;
-    let lastVisible: string | undefined;
+    let line: number | undefined;
     for (const id of ids) {
       const element = document.getElementById(id);
       if (!element || isInFloatingPanel(element)) continue;
-      scrollMargin ??= Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
-      const topOffset = Math.max(scrollMargin, SCROLLSPY_TOP_OFFSET);
-      const { top, bottom } = element.getBoundingClientRect();
-      if (atEnd && bottom > scrollMargin && top < window.innerHeight) lastVisible = id;
-      if (top <= topOffset + 1) current = id;
-      else if (!atEnd) break;
+      line ??= readingLine(Math.max(
+        Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0,
+        SCROLLSPY_TOP_OFFSET,
+      ));
+      if (element.getBoundingClientRect().top > line + 1) break;
+      current = id;
     }
-    spy.setActive(atEnd && lastVisible ? lastVisible : current);
+    spy.setActive(current);
   };
 
   const schedule = () => {

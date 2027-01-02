@@ -684,11 +684,11 @@ html[data-visual-style="wiki"] .theme-molecule-image {
   filter: none;
 }
 
-html[data-visual-style="wiki"] main#main-content a {
+html[data-visual-style="wiki"] main#main-content a:not(.theme-legality-map-country) {
   color: var(--w-link);
 }
 
-html[data-visual-style="wiki"] main#main-content a:visited {
+html[data-visual-style="wiki"] main#main-content a:not(.theme-legality-map-country):visited {
   color: var(--w-link-visited, var(--w-link));
 }
 
@@ -1247,13 +1247,13 @@ html[data-visual-style="wiki"]
 
 html[data-visual-style="wiki"]
   :is(.app-content main, [role="dialog"], [data-radix-popper-content-wrapper])
-  a:not(.theme-cta-accent):not([role="tab"]) {
+  a:not(.theme-cta-accent, .theme-legality-map-country):not([role="tab"]) {
   color: var(--w-link);
 }
 
 html[data-visual-style="wiki"]
   :is(.app-content main, [role="dialog"], [data-radix-popper-content-wrapper])
-  a:not(.theme-cta-accent):not([role="tab"]):hover {
+  a:not(.theme-cta-accent, .theme-legality-map-country):not([role="tab"]):hover {
   color: var(--w-link-hover);
   text-decoration-line: underline;
   text-decoration-color: currentColor;
