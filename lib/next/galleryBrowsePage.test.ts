@@ -21,6 +21,8 @@ it("keeps loading for a page opened before the collection changed", async () => 
   expect(first.nextCursor).not.toBeNull();
   const next = await getGalleryBrowsePage(indexOf(59, "after"), "en", browse, null, first.nextCursor);
   expect(next.data.length).toBeGreaterThan(0);
+  const shown = new Set(first.data.map((item) => item._id));
+  expect(next.data.filter((item) => shown.has(item._id))).toEqual([]);
   expect(next.groupTotal).toBe(59);
 });
 
