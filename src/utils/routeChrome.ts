@@ -67,9 +67,9 @@ export function getRouteChromePageTitle(
     case "reports":
       return t("Experience Reports");
     case "report-submit":
-      return t("Submit a Trip Report");
+      return t("Submit an Experience Report");
     case "report":
-      return t("Trip Report");
+      return t("Experience Report");
     case "dev":
       return t("Developer Tools - {{tab}}", { tab: view.tab });
     default:

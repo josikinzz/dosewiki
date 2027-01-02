@@ -56,7 +56,7 @@ export const footerStory: StoryDef = {
               },
               {
                 id: "reports",
-                label: "Trip Reports",
+                label: "Experience Reports",
                 href: "/reports",
                 group: "reports",
                 icon: "reports",

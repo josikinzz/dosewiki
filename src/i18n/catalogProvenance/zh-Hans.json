@@ -3386,6 +3386,11 @@
         "Artist": "创作者"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "贡献者"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "贡献者",

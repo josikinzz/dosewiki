@@ -592,7 +592,7 @@ export const ARTICLE_SECTION_CATALOG = [
   },
   {
     id: "trip-reports",
-    label: msg("Trip Reports"),
+    label: msg("Experience Reports"),
     icon: icons.fileSignature,
     articleFields: [],
     editor: { visible: false },

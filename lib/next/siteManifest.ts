@@ -5,7 +5,7 @@ import { LOCALE_REGISTRY, isLocaleCode } from "../../src/i18n/localeRegistry.mjs
 const SHORTCUTS = [
   { name: "Substances", url: "/substances" },
   { name: "Subjective effects", url: "/effects" },
-  { name: "Trip reports", url: "/reports" },
+  { name: "Experience reports", url: "/reports" },
   { name: "Search", url: "/search" },
 ] as const;
 

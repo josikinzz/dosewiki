@@ -38,7 +38,7 @@ describe("UserTripReportsSection", () => {
         tripReports={["Alpha", "Bravo", "Charlie", "Delta", "Echo"].map(report)}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "trip reports, 2 more" });
+    const toggle = screen.getByRole("button", { name: "experience reports, 2 more" });
     expect(toggle).toHaveTextContent("+2");
     expect(screen.queryByRole("link", { name: "Delta" })).toBeNull();
 

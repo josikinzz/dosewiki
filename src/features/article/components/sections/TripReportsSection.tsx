@@ -55,10 +55,10 @@ export const TripReportsSection = memo(function TripReportsSection({
     <ArticleSection
       id="trip-reports"
       icon={SUBSTANCE_SECTION_ICONS["trip-reports"]}
-      heading={t("Trip Reports")}
+      heading={t("Experience Reports")}
     >
       <ExpandableList
-        ariaLabelBase={t("trip reports")}
+        ariaLabelBase={t("experience reports")}
         collapsedCount={prepared.totalHidden}
         items={[...prepared.singleSubstanceReports, ...prepared.combinationReports]}
       >

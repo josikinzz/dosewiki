@@ -3391,6 +3391,11 @@
         "Artist": "アーティスト"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "執筆・編集協力者"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "執筆・編集協力者",

@@ -3386,6 +3386,11 @@
         "Artist": "Художник"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "Авторы и редакторы"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "Авторы и редакторы",

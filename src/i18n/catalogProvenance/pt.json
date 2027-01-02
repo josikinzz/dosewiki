@@ -3391,6 +3391,11 @@
         "Artist": "Artista"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "Colaboradores"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "Colaboradores",

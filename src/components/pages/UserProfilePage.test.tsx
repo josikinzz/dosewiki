@@ -46,7 +46,7 @@ describe("UserProfilePage", () => {
   it("links section counts under the handle to anchored sections and omits the empty state", () => {
     render(<UserProfilePage profile={profile()} history={[]} tripReports={reports} effectArticles={credits} />);
     const counts = screen.getByRole("navigation", { name: "John Archibald Wheeler contributions" });
-    const reportLink = within(counts).getByRole("link", { name: "2 trip reports" });
+    const reportLink = within(counts).getByRole("link", { name: "2 experience reports" });
     expect(reportLink).toHaveAttribute("href", "#profile-trip-reports");
     expect(within(counts).getByRole("link", { name: "1 effect article" })).toHaveAttribute("href", "#profile-effect-articles");
     expect(document.getElementById("profile-trip-reports")).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("UserProfilePage", () => {
     render(
       <UserProfilePage profile={profile()} history={[]} tripReports={reports} sectionsOnly hideBio showEmptyState={false} />,
     );
-    expect(screen.getByRole("heading", { name: "Trip reports" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Experience reports" })).toBeVisible();
     expect(screen.getByText("One")).toBeVisible();
   });
 });

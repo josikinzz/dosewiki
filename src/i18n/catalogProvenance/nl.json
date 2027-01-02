@@ -3391,6 +3391,11 @@
         "Artist": "Kunstenaar"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "Medewerkers"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "Medewerkers",

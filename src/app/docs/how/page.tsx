@@ -199,7 +199,7 @@ const PIPELINE_DIAGRAM = `graph TD
   DB[("Article database<br/>(drafts)")]:::data
   CITE["Citation pass<br/>markers proposed for<br/>the six citable sections"]:::auto
   PK["PRO Test Kit API<br/>live reagent test results"]:::ext
-  WHOLE["Imported whole, not processed<br/>TripSit combination JSON, Subjective Effect Index,<br/>trip reports, replications"]:::ext
+  WHOLE["Imported whole, not processed<br/>TripSit combination JSON, Subjective Effect Index,<br/>experience reports, replications"]:::ext
   PAGE["Published article"]:::pub
   JSON["SubstanceIndex.json<br/>downloadable snapshot<br/>of the whole dataset"]:::pub
   MOL["Structure drawings<br/>auto layout from SMILES, then<br/>drawn by hand or aligned to a class template"]:::human
@@ -475,7 +475,7 @@ export default async function DocsHowPage() {
           </li>
         </ul>
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
-          Trip reports are first-person accounts written by people. They are imported with
+          Experience reports are first-person accounts written by people. They are imported with
           attribution from the Effect Index corpus. Replications are the image and video
           recreations of subjective effects shown in articles and the gallery. They are
           human artwork, made by the replications community and by artists who have sent
@@ -685,7 +685,7 @@ export default async function DocsHowPage() {
                 </td>
               </tr>
               <tr className={DOC_TR_CLASS}>
-                <td className="p-3">Trip reports</td>
+                <td className="p-3">Experience reports</td>
                 <td className="p-3">
                   <Method tone="review">human-written</Method>
                 </td>

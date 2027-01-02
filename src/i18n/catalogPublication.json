@@ -1,10 +1,10 @@
 {
   "zh-Hans": {
-    "compiledAt": "2027-01-01T23:46:49.875Z",
-    "catalogDigest": "a4de827d23ec582aad108b34629b63efdcef3aa7225ecc037b5e1c208157bd2f",
+    "compiledAt": "2027-01-02T03:08:36.434Z",
+    "catalogDigest": "5f1d75458f9d50527651f977330fa38ff63378aefd5cb45bd35c2401cf378bfc",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -794,11 +794,11 @@
     }
   },
   "ru": {
-    "compiledAt": "2027-01-01T23:46:26.100Z",
-    "catalogDigest": "28b399672a8220cfa7228a74dd7fb7a99ca6d7ce8217c4cf73c794d2efb7dcb4",
+    "compiledAt": "2027-01-02T03:08:20.266Z",
+    "catalogDigest": "85743ac074db9c6920d3ceccc625f9fe6ff20ec1c65e93d04d2f535e3306c00d",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -1328,6 +1328,12 @@
         "catalogKey": "Experiential replications",
         "term": "Replications",
         "expectedTarget": "Репликации",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Find substances, effects, experience reports and contributors.",
+        "term": "Contributors",
+        "expectedTarget": "Авторы и редакторы",
         "humanApproved": false
       },
       {
@@ -2266,11 +2272,11 @@
     }
   },
   "nl": {
-    "compiledAt": "2027-01-01T23:45:17.245Z",
-    "catalogDigest": "0270bb62cdf6131d7b5444d1b681c5bc0e6667030e2ea711e71a0cc18e33a4b3",
+    "compiledAt": "2027-01-02T03:07:27.293Z",
+    "catalogDigest": "25bc3660baf2c4f74d8ead7a14388a76cd58aa5a360385541b455a25b1dbfb37",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -5038,6 +5044,12 @@
         "catalogKey": "Field of view alteration",
         "term": "Field of view alteration",
         "expectedTarget": "Veranderd gezichtsveld",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Find substances, effects, experience reports and contributors.",
+        "term": "Contributors",
+        "expectedTarget": "Medewerkers",
         "humanApproved": false
       },
       {
@@ -8238,11 +8250,11 @@
     }
   },
   "ar": {
-    "compiledAt": "2027-01-01T23:42:11.261Z",
-    "catalogDigest": "4860ea70a14ce75e756072849ee2d1180258369652270f3483ce7aba56640857",
+    "compiledAt": "2027-01-02T03:04:58.210Z",
+    "catalogDigest": "dc886a3ba565270b6b977368f6a8a2728a47c7fbbb7505356e449f40c0e53ad6",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -11532,6 +11544,12 @@
         "catalogKey": "Field of view alteration",
         "term": "Field of view alteration",
         "expectedTarget": "تغير مجال الرؤية",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Find substances, effects, experience reports and contributors.",
+        "term": "Contributors",
+        "expectedTarget": "المساهمون",
         "humanApproved": false
       },
       {
@@ -15764,11 +15782,11 @@
     }
   },
   "cs": {
-    "compiledAt": "2027-01-01T23:42:33.243Z",
-    "catalogDigest": "cd36484fa7ed24da1f50cfd62012d3f6c349ed68c598729db008f9c127a90d64",
+    "compiledAt": "2027-01-02T03:05:15.205Z",
+    "catalogDigest": "7e34542b27c2366909c9783b762d5484fbb00248b839ddd2caf1ce9cce465ea1",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -20872,11 +20890,11 @@
     }
   },
   "de": {
-    "compiledAt": "2027-01-01T23:42:53.086Z",
-    "catalogDigest": "f03b32fc27d4ab385b82c919aeef5a233ccfe930f5e3c6ac8a9385bd79da5dc8",
+    "compiledAt": "2027-01-02T03:05:31.374Z",
+    "catalogDigest": "15aac9e269a20a73bc376ba2d6d49be8ec98e6f345c2ecfaaceca36ef228e8b5",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -26352,11 +26370,11 @@
     }
   },
   "es": {
-    "compiledAt": "2027-01-01T23:43:13.782Z",
-    "catalogDigest": "ca9e1fc591de8770d3a2414529c0be51a34316e668b0123bdd6c47e3452aa2fe",
+    "compiledAt": "2027-01-02T03:05:49.064Z",
+    "catalogDigest": "13bdb4e0974cabb4016165107dfe76a119fe490349a5349b6d298024b013e247",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -30218,11 +30236,11 @@
     }
   },
   "fr": {
-    "compiledAt": "2027-01-01T23:43:57.005Z",
-    "catalogDigest": "c94b12a91bcbabc24b118af9309d19a8f6c23a04aca077a19a5ecd773e23dc54",
+    "compiledAt": "2027-01-02T03:06:25.774Z",
+    "catalogDigest": "19f4bf9344f83bca17c77b7a845b2fea1493ed92a1d141f65f1e62ad44fa6fab",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -34132,11 +34150,11 @@
     }
   },
   "hi": {
-    "compiledAt": "2027-01-01T23:44:18.382Z",
-    "catalogDigest": "f92d3cd61063d6679a3a5e9000e958820f077a9c9fe97ea259b7faff8f1bad85",
+    "compiledAt": "2027-01-02T03:06:41.946Z",
+    "catalogDigest": "5725c47fd62052bd51f7fb9874739d3b4172489801aad9066c97d1f13d93c4e3",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -41946,11 +41964,11 @@
     }
   },
   "ja": {
-    "compiledAt": "2027-01-01T23:44:38.626Z",
-    "catalogDigest": "b5014ecb3e6da96264490112b17797797848190ba3ef05f64b2633cc4c347f2b",
+    "compiledAt": "2027-01-02T03:06:57.047Z",
+    "catalogDigest": "5d32710dcf6c0bad08bad506cf3d1ed8de52e120616cf0cfa1e5cbb78d65fe62",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -43490,11 +43508,11 @@
     }
   },
   "ko": {
-    "compiledAt": "2027-01-01T23:44:57.797Z",
-    "catalogDigest": "d3248f54e44fda6287296ceafddfdd162ac7ea49ef96cffa86dfeeabf0faf6c3",
+    "compiledAt": "2027-01-02T03:07:12.217Z",
+    "catalogDigest": "45b3b3877590437ff4d266ab96d1bed63ff4fbad9c465dd0a4272d2789622b9b",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -48802,11 +48820,11 @@
     }
   },
   "pl": {
-    "compiledAt": "2027-01-01T23:45:41.238Z",
-    "catalogDigest": "7327c776c34d3eb41719cd86a9c686d3ba6b6c71b913bbd52ee9869ab86d7948",
+    "compiledAt": "2027-01-02T03:07:46.193Z",
+    "catalogDigest": "1532911ce498869c9360e707f0c899e6169b83a08cf41161732c83c4c8170912",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -53892,11 +53910,11 @@
     }
   },
   "pt": {
-    "compiledAt": "2027-01-01T23:46:03.000Z",
-    "catalogDigest": "7af9e49b4e5c65fce8596105bee366c39e33d36b8d1a7ae4db0c8867f3d8e75e",
+    "compiledAt": "2027-01-02T03:08:04.697Z",
+    "catalogDigest": "fa57aacb03cec644d6c310adc8f7a772f78a6a64c02de62700810f9f0772af3f",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -58742,11 +58760,11 @@
     }
   },
   "fa": {
-    "compiledAt": "2027-01-01T23:43:35.467Z",
-    "catalogDigest": "9a0881cea85f44b7a6267ed24d8c3c4c9c31292f8a775f926fa5376232df10e5",
+    "compiledAt": "2027-01-02T03:06:08.646Z",
+    "catalogDigest": "d8374a1c81dfe2d1c2739f63b535d7fa2fe0d16af5d67017a820c77ddc2832fa",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
+    "sourceInventoryDigest": "c1c8d34df30c6172cb5dbea5c86cd3c8b1e6d002b2829d844b60294f13235b7b",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [

@@ -38,7 +38,7 @@ function indexViewLines(): string {
     `- /substances/group/{view} - Substance index views: ${SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
     `- /effects/group/{view} - Effect index views: ${EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
     "- /effects/category/{slug} - Effect category pages",
-    `- /reports/group/{view} - Trip report index views: ${REPORTS_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
+    `- /reports/group/{view} - Experience report index views: ${REPORTS_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
   ].join("\n");
 }
 
@@ -49,7 +49,7 @@ function agentAccessSection(options: { languageEditions?: boolean; openData?: bo
   return `## Agent access
 
 ### Markdown
-Every substance, effect, trip report, article, replication and category page,
+Every substance, effect, experience report, article, replication and category page,
 and the home, /substances, /effects, /reports and /articles indexes, has a
 Markdown twin. Append .md to the path (/lsd.md, /effects/visual-drifting.md,
 /index.md for the home page) or send Accept: text/markdown to the normal URL.
@@ -92,7 +92,7 @@ function effectIndexLlmsTxt(config: SiteFlavorConfig): string {
 ## Purpose
 ${config.description}
 ${config.name} documents subjective effects, replications of those effects,
-trip reports and long-form articles. Content is educational and is not
+experience reports and long-form articles. Content is educational and is not
 medical advice.
 
 ## License
@@ -106,7 +106,7 @@ or rightsholder.
 - /effects/{slug} - One subjective effect, for example /effects/visual-drifting
 - /effects/category/{slug} - Effect category pages
 - /replications - Replication gallery; /replications/{slug} is one replication
-- /reports - Trip report index; /reports/{slug} is one report
+- /reports - Experience report index; /reports/{slug} is one report
 - /articles - Articles; /articles/{slug} is one article
 - /blog - Blog posts
 - /{substance-slug} - Substance pages, for example /lsd
@@ -121,7 +121,7 @@ served by the read-only dose.wiki API at ${API_ORIGIN}:
 - ${API_ORIGIN}/substances/{slug} - One substance
 - ${API_ORIGIN}/effects/{slug} - One subjective effect
 - ${API_ORIGIN}/replications/{slug} - One replication and its rights metadata
-- ${API_ORIGIN}/reports/{slug} - One trip report
+- ${API_ORIGIN}/reports/{slug} - One experience report
 - ${API_ORIGIN}/articles/{slug} - One article
 - ${API_ORIGIN}/search?q={text} - Search
 - ${API_ORIGIN}/meta - API version, license and disclaimer
@@ -156,7 +156,7 @@ A paragraph that has not been translated yet is shown in English on the mirror.
 Each host serves its own /llms.txt in its own language.
 
 ### Search engines
-A translated substance, effect, editorial article, trip report or replication
+A translated substance, effect, editorial article, experience report or replication
 page is open to search engines once it is served in the mirror's language: at
 least 90% of its stored paragraphs are translated, including its title where
 the title is translated. Human review is not required; the page says how much
@@ -193,7 +193,7 @@ The English record is the reference when the two disagree.
 - /substances - Index of publicly listed substances
 - /effects - Index of subjective effects
 - /interactions - Redirects to /substances
-- /reports - Structured trip report index
+- /reports - Structured experience report index
 - /blog - Editorial articles
 - /glossary - Translation glossaries for each language
 - /about - About, contributors, downloads, and reuse information
@@ -275,7 +275,7 @@ Each substance article contains structured data in the following format:
   \`available_languages\`. An unsupported locale returns 400 with the supported list.
 - /api/v1/replications/{slug}?locale={code} - One replication, same locale rules
 - /api/v1/effects, /api/v1/effects/{slug} - Subjective effects
-- /api/v1/reports, /api/v1/reports/{slug} - Published trip reports
+- /api/v1/reports, /api/v1/reports/{slug} - Published experience reports
 - /api/v1/articles/{slug} - One editorial article
 - /api/v1/categories/{key} - One psychoactive category and its substances
 - /api/v1/search?q={text}&locale={code} - Search across substances, effects,

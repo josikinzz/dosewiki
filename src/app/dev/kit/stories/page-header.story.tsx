@@ -36,7 +36,7 @@ export const pageHeaderStory: StoryDef = {
         <PageHeader
           className="mb-0"
           icon="lucide:sparkles"
-          title="Trip Reports"
+          title="Experience Reports"
           description="First-person accounts, indexed by substance and dose."
         />
       ),

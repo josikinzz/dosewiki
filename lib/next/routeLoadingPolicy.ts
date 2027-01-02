@@ -43,7 +43,7 @@ export const routeLoadingLabels = {
   category: "Loading category route",
   effect: "Loading effect route",
   mechanism: "Loading mechanism route",
-  report: "Loading trip report route",
+  report: "Loading experience report route",
   search: "Loading search results",
 } as const satisfies Record<LoadingRouteFamily, string>;
 
@@ -57,7 +57,7 @@ const routePendingLabels = {
   category: "Building category groups and related entries",
   effect: "Loading effect summary and references",
   mechanism: "Loading mechanism qualifiers and related substances",
-  report: "Opening trip report content",
+  report: "Opening experience report content",
   search: "Searching labels, aliases, and metadata",
 } as const satisfies Record<LoadingRouteFamily, string>;
 

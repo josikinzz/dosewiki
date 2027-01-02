@@ -3391,6 +3391,11 @@
         "Artist": "कलाकार"
       }
     },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "योगदानकर्ता"
+      }
+    },
     "Find substances, effects, trip reports and contributors.": {
       "terms": {
         "Contributors": "योगदानकर्ता",

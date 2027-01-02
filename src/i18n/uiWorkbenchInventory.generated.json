@@ -2357,17 +2357,6 @@
       "Entactogens"
     ]
   },
-  "legacy.0ef44ed0ae3b85853cbfcca810af8bbf8c9e2b82d9dbcfaf02758e4dc728034b": {
-    "catalogKey": "Gallery results could not finish loading. Everything already shown remains available; retry from the last page.",
-    "source": "Gallery results could not finish loading. Everything already shown remains available; retry from the last page.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/features/replications/ReplicationsGalleryExplorer.tsx"
-    ],
-    "glossaryTerms": [
-      "Gallery results could not finish loading. Everything already shown remains available; retry from the last page."
-    ]
-  },
   "legacy.0efd3e1b879d663a29da109ec480872315f5172d1303751b006b22dd0f22220c": {
     "catalogKey": "Shorten the submission by {{count}} characters or send fewer edits.",
     "source": "Shorten the submission by {{count}} characters or send fewer edits.",
@@ -3521,18 +3510,6 @@
       "{{name}}: {{status}} (federal law, no state entry)"
     ]
   },
-  "legacy.17e4a6e27589d44080df57f026e837e1eb1e62c52a0414cb718274e738bfe80f": {
-    "catalogKey": "trip reports",
-    "source": "trip reports",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/components/pages/UserProfileExpandableSections.tsx",
-      "src/features/article/components/sections/TripReportsSection.tsx"
-    ],
-    "glossaryTerms": [
-      "trip reports"
-    ]
-  },
   "legacy.17f2db02c4b7ee25eb98559c017883dcba56dafb2890e8f667c96c6f5542179e": {
     "catalogKey": "Other deliriants",
     "source": "Other deliriants",
@@ -3864,6 +3841,17 @@
     ],
     "glossaryTerms": [
       "I consent to this report being reviewed and, if published, dedicated to the public domain (CC0), free for anyone to use, with no attribution required. This dedication cannot be revoked once the report is public: anyone who has already copied it may keep using it. If I later ask dose.wiki to remove the report, that removal applies to dose.wiki only, not to copies made elsewhere."
+    ]
+  },
+  "legacy.1a96d5252be4444759b5826bff9abd7f3132ea18a8a6fec72b91e7cea73ef7e2": {
+    "catalogKey": "Browse first-person {{siteName}} experience reports by substance, title, and author.",
+    "source": "Browse first-person {{siteName}} experience reports by substance, title, and author.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/app/reports/_components/ReportsIndexRoute.tsx"
+    ],
+    "glossaryTerms": [
+      "Browse first-person {{siteName}} experience reports by substance, title, and author."
     ]
   },
   "legacy.1aa4cb0bcca76e92e30677e809bb3d4b5c066715ef4d558184e319496bcc5125": {
@@ -4964,6 +4952,7 @@
     "source": "Nothing on file",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
+      "src/features/article/components/sections/LegalityMapPanel.client.tsx",
       "src/features/article/components/sections/LegalitySectionView.tsx"
     ],
     "glossaryTerms": [
@@ -6962,7 +6951,7 @@
     "source": "Browse {{reportCount}} trip reports in {{siteName}}.",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
-      "src/app/reports/_components/ReportsIndexRoute.tsx"
+      "copyBlocks"
     ],
     "glossaryTerms": [
       "Browse {{reportCount}} trip reports in {{siteName}}."
@@ -8343,6 +8332,17 @@
     ],
     "glossaryTerms": [
       "Cross Tolerance"
+    ]
+  },
+  "legacy.3cc49d3440c9ea795861bf33d3a8a7d91acbe0dfebd726576a253ba526056cba": {
+    "catalogKey": "Experience Report",
+    "source": "Experience Report",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/utils/routeChrome.ts"
+    ],
+    "glossaryTerms": [
+      "Experience Report"
     ]
   },
   "legacy.3cd6c26e2419fd05d2e20a743dfd9d41f22254f2f1337bce5e4d5e3e89126df8": {
@@ -12555,7 +12555,7 @@
     "source": "No trip reports found",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
-      "src/features/reports/pages/TripReportsExplorer.tsx"
+      "copyBlocks"
     ],
     "glossaryTerms": [
       "No trip reports found"
@@ -14243,17 +14243,6 @@
       "Mechanism and notes"
     ]
   },
-  "legacy.6975bfb3a0040f54fd5e08f0d6e9a1561875ce73b818bda7fd795e88d0fc0934": {
-    "catalogKey": "Browse first-person {{siteName}} trip reports by substance, title, and author.",
-    "source": "Browse first-person {{siteName}} trip reports by substance, title, and author.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/app/reports/_components/ReportsIndexRoute.tsx"
-    ],
-    "glossaryTerms": [
-      "Browse first-person {{siteName}} trip reports by substance, title, and author."
-    ]
-  },
   "legacy.69824d3b0e70ca6aaa0da1613b65fd914c442bf1f7ad1bb22bcdfbdfe1a05e39": {
     "catalogKey": "References",
     "source": "References",
@@ -14664,7 +14653,10 @@
     "source": "Experience Reports",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
+      "src/app/reports/_components/ReportsIndexRoute.tsx",
+      "src/features/article/components/sections/TripReportsSection.tsx",
       "src/features/reports/pages/TripReportsPage.tsx",
+      "src/schema/substance/sectionCatalog.ts",
       "src/utils/routeChrome.ts"
     ],
     "glossaryTerms": [
@@ -15079,17 +15071,6 @@
       "12 · Where to start reading"
     ]
   },
-  "legacy.708402bebbc4f18f84e46bd10a3b741ee4bab59f4e4852f7ca9b4e971b1cd8ed": {
-    "catalogKey": "Submit a Trip Report",
-    "source": "Submit a Trip Report",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/utils/routeChrome.ts"
-    ],
-    "glossaryTerms": [
-      "Submit a Trip Report"
-    ]
-  },
   "legacy.7088198077e5c2c8760e5e211cc08b07a20864ba4d23615febeb8df88fadfab8": {
     "catalogKey": "This page didn’t load. Try again, or go back to a page that works.",
     "source": "This page didn’t load. Try again, or go back to a page that works.",
@@ -15255,6 +15236,17 @@
     ],
     "glossaryTerms": [
       "Tracers"
+    ]
+  },
+  "legacy.71d3aca68fb8ced6ff9089824ec90e67af0a9f7374a5846175a88ec7bcde497e": {
+    "catalogKey": "Find substances, effects, experience reports and contributors.",
+    "source": "Find substances, effects, experience reports and contributors.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/pages/LiveSearchResultsPage.tsx"
+    ],
+    "glossaryTerms": [
+      "Find substances, effects, experience reports and contributors."
     ]
   },
   "legacy.71dc81f13c2d66fa5814b85a90a18a4181d22caead990696ef3e502dbc86229c": {
@@ -16856,6 +16848,17 @@
       "Poland"
     ]
   },
+  "legacy.7f97589ab769bc983d41c8e1cac3c7558c5f283aa14bf371eeffeb0fcaa32ac4": {
+    "catalogKey": "{{count}} experience report",
+    "source": "{{count}} experience report",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/pages/ProfileContributionCounts.tsx"
+    ],
+    "glossaryTerms": [
+      "{{count}} experience report"
+    ]
+  },
   "legacy.7fa64773dcd67bd040ba4d369ecb33a8e8d698c93e698597017c73474840f10d": {
     "catalogKey": "Palau",
     "source": "Palau",
@@ -17778,7 +17781,8 @@
     "source": "Some results didn’t load.",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
-      "src/components/pages/FocusedSearchResultsPage.tsx"
+      "src/components/pages/FocusedSearchResultsPage.tsx",
+      "src/features/replications/ReplicationsGalleryExplorer.tsx"
     ],
     "glossaryTerms": [
       "Some results didn’t load."
@@ -18624,17 +18628,6 @@
       "Shadow people"
     ]
   },
-  "legacy.8e81998d72b42ec7e03e996699e97df5ca389abf453dbffccbeec6c567d48874": {
-    "catalogKey": "Trip Report",
-    "source": "Trip Report",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/utils/routeChrome.ts"
-    ],
-    "glossaryTerms": [
-      "Trip Report"
-    ]
-  },
   "legacy.8e8dfae9b75212091282fd58d57e7cd8ba4715468bf10ee05cd62298b83bbc23": {
     "catalogKey": "Barbados",
     "source": "Barbados",
@@ -19378,6 +19371,17 @@
       "Previous replication by {{artist}}"
     ]
   },
+  "legacy.93e1c4cedbac59622a3f9f3d22db58f8fb0a22cb23a0a9fdd2173be8bd1bd955": {
+    "catalogKey": "Submit an Experience Report",
+    "source": "Submit an Experience Report",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/utils/routeChrome.ts"
+    ],
+    "glossaryTerms": [
+      "Submit an Experience Report"
+    ]
+  },
   "legacy.93fbcd2ffee2b94e23960258ae5d44cd5561cf64cb6f2c309d17beeb98fea59d": {
     "catalogKey": "Open replication page",
     "source": "Open replication page",
@@ -19761,8 +19765,7 @@
     "source": "Trip reports",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
-      "src/components/pages/FocusedSearchResultsPage.tsx",
-      "src/components/pages/UserProfileExpandableSections.tsx"
+      "copyBlocks"
     ],
     "glossaryTerms": [
       "Trip reports"
@@ -20176,6 +20179,17 @@
     ],
     "glossaryTerms": [
       "Laos"
+    ]
+  },
+  "legacy.98f6769fba24577681da7015c72139af705b09f04ae003bc88592194a62b9920": {
+    "catalogKey": "Browse {{reportCount}} experience reports in {{siteName}}.",
+    "source": "Browse {{reportCount}} experience reports in {{siteName}}.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/app/reports/_components/ReportsIndexRoute.tsx"
+    ],
+    "glossaryTerms": [
+      "Browse {{reportCount}} experience reports in {{siteName}}."
     ]
   },
   "legacy.9909b91f9f914f2e52149e98360277eb9443ed86385b6a8528f6b4a0683d7fca": {
@@ -21529,6 +21543,17 @@
     ],
     "glossaryTerms": [
       "Bronchodilation"
+    ]
+  },
+  "legacy.a313b378720c0cadc8e2955d4c69600cc0cb716c094a73d0b8a66e64702b7963": {
+    "catalogKey": "No experience reports found",
+    "source": "No experience reports found",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/reports/pages/TripReportsExplorer.tsx"
+    ],
+    "glossaryTerms": [
+      "No experience reports found"
     ]
   },
   "legacy.a314dd077d836c39ec907f25532e95f09783de8d49d124137e179d1722f02a87": {
@@ -23810,9 +23835,7 @@
     "source": "Trip Reports",
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
-      "src/app/reports/_components/ReportsIndexRoute.tsx",
-      "src/features/article/components/sections/TripReportsSection.tsx",
-      "src/schema/substance/sectionCatalog.ts"
+      "glossary"
     ],
     "glossaryTerms": [
       "Trip Reports"
@@ -25374,17 +25397,6 @@
       "Tactile effects are any subjective effect which directly alters a person's sense of touch."
     ]
   },
-  "legacy.be97c36db1bf1ddebff6318b738b8da1dc4ea4c9df5148a166733ac3caa6ba0d": {
-    "catalogKey": "{{count}} trip reports",
-    "source": "{{count}} trip reports",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/components/pages/ProfileContributionCounts.tsx"
-    ],
-    "glossaryTerms": [
-      "{{count}} trip reports"
-    ]
-  },
   "legacy.be9f69ed490d2c189e83f6ecbad1159da9e2bda51cb2eebd5fea18e6e9d4e0fb": {
     "catalogKey": "Benzamide",
     "source": "Benzamide",
@@ -25614,6 +25626,18 @@
     ],
     "glossaryTerms": [
       "Aminoindanes are a chemical class of organic compounds and conformationally rigid analogues of amphetamine in which the flexible sidechain is locked into a ring. The indane system, a benzene ring fused to a five-membered carbocyclic ring, carries the amino group on that saturated ring, typically at the 2-position. Members differ by substituents on the aromatic ring, including a methylenedioxy bridge or a halogen, and by N-alkylation. Depending on substitution, members act as stimulants or as more serotonergic entactogens, and tying the amphetamine backbone into the indane ring is what defines and rigidifies the class."
+    ]
+  },
+  "legacy.c175588a29bb1c5184d9248cb9e1c581233c88945914a7454e9708f791d57288": {
+    "catalogKey": "experience reports",
+    "source": "experience reports",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/pages/UserProfileExpandableSections.tsx",
+      "src/features/article/components/sections/TripReportsSection.tsx"
+    ],
+    "glossaryTerms": [
+      "experience reports"
     ]
   },
   "legacy.c177807129860e9266b7257046aaa79dfe40a26a2c23d13ed4cfde79df089b3a": {
@@ -26818,6 +26842,18 @@
     ],
     "glossaryTerms": [
       "Cognitive Suppressions"
+    ]
+  },
+  "legacy.c947b643ab79253711977c683744bb86d588f0efb4e83371d1f3e1c2f29aacec": {
+    "catalogKey": "Experience reports",
+    "source": "Experience reports",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/pages/FocusedSearchResultsPage.tsx",
+      "src/components/pages/UserProfileExpandableSections.tsx"
+    ],
+    "glossaryTerms": [
+      "Experience reports"
     ]
   },
   "legacy.c95597eb1903043de0a1898fb6b055eebe7c62eabb7885d8bf1e6573075622d7": {
@@ -29006,6 +29042,7 @@
       "src/components/glossary/GlossaryUsageDisclosure.tsx",
       "src/components/pages/FocusedSearchResultsPage.tsx",
       "src/features/language-glossary/LanguageGlossaryPage.tsx",
+      "src/features/replications/ReplicationsGalleryExplorer.tsx",
       "src/features/replications/components/LazyReplicationViewerOverlay.tsx",
       "src/features/replications/viewer/ReplicationViewerOverlay.tsx",
       "src/features/replications/viewer/ViewerTransport.tsx"
@@ -30433,17 +30470,6 @@
       "Open-eye"
     ]
   },
-  "legacy.e2b54846756f6ba2ab76c891398aab3fcd3e2376d89fdadc4a18c139262fe48b": {
-    "catalogKey": "Find substances, effects, trip reports and contributors.",
-    "source": "Find substances, effects, trip reports and contributors.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/components/pages/LiveSearchResultsPage.tsx"
-    ],
-    "glossaryTerms": [
-      "Find substances, effects, trip reports and contributors."
-    ]
-  },
   "legacy.e2d73333643e8cadc7961b074457eb3feef34445b3ef4faccdd3c902c0b4c949": {
     "catalogKey": "Bonaire",
     "source": "Bonaire",
@@ -31376,17 +31402,6 @@
     ],
     "glossaryTerms": [
       "Argentina"
-    ]
-  },
-  "legacy.ea195a7a59eede297371fd04cda64fdf68a251173d789fe1f1b43e3958c08d54": {
-    "catalogKey": "{{count}} trip report",
-    "source": "{{count}} trip report",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/components/pages/ProfileContributionCounts.tsx"
-    ],
-    "glossaryTerms": [
-      "{{count}} trip report"
     ]
   },
   "legacy.ea23726dd0fd4e4dd85eb695843fcdd3b6928ab5561fa959f1523bd36bb613fe": {
@@ -32755,6 +32770,17 @@
     ],
     "glossaryTerms": [
       "This section is brief and may be incomplete."
+    ]
+  },
+  "legacy.f269dd1c3aa2c43eb3e5d6b0848a5a36adc80815c0e7358e2cd716a5a271114c": {
+    "catalogKey": "{{count}} experience reports",
+    "source": "{{count}} experience reports",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/pages/ProfileContributionCounts.tsx"
+    ],
+    "glossaryTerms": [
+      "{{count}} experience reports"
     ]
   },
   "legacy.f26bb2f7f333d49ef2caa29649d02285b75ae472cd384e3569d920426fd8c920": {

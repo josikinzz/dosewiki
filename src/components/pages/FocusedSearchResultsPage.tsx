@@ -89,7 +89,7 @@ const groupHeading = (type: SearchEntryType, t: ReturnType<typeof useT>) => {
     case "substance":
       return t("Substances");
     case "report":
-      return t("Trip reports");
+      return t("Experience reports");
     case "effect":
       return t("Effects");
     case "profile":
@@ -228,7 +228,7 @@ export function FocusedSearchResultsPage({
                     {" · "}
                     <SmartLink href={publicHref.effects()} className={proseLinkClassName}>{t("Effects")}</SmartLink>
                     {" · "}
-                    <SmartLink href={publicHref.reports()} className={proseLinkClassName}>{t("Trip reports")}</SmartLink>
+                    <SmartLink href={publicHref.reports()} className={proseLinkClassName}>{t("Experience reports")}</SmartLink>
                   </>
                 }
                 className="px-6 py-10"
