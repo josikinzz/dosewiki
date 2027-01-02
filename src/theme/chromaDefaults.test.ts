@@ -46,13 +46,15 @@ it("bakes only Fun dark at exactly its default coordinates", () => {
   expect(isBakedChromaDefault("fun", "dark", null, accentLevel, surfaceHue, accentHue)).toBe(false);
 });
 
-it("paints a default reader with no chroma sheet before first paint", () => {
+it("paints a default Fun dark reader with no chroma sheet before first paint", () => {
+  localStorage.setItem(VISUAL_STYLE_STORAGE_KEY, "fun");
   runBootstrap();
   expect(document.documentElement.dataset.chroma).toBe("default");
   expect(chromaLinks()).toHaveLength(0);
 });
 
 it("blocks first paint on the look's sheet once a reader moves off the defaults", () => {
+  localStorage.setItem(VISUAL_STYLE_STORAGE_KEY, "fun");
   localStorage.setItem(`${SURFACE_CHROMA_STORAGE_KEY}-fun`, "0.4");
   runBootstrap();
   expect(document.documentElement.dataset.chroma).toBe("");

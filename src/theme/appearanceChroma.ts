@@ -49,8 +49,8 @@ export const DEFAULT_APPEARANCE_COLORS = {
     dark: { surfaceHue: 0, surfaceLevel: 0, accentHue: 217, accentLevel: 0.5 },
   },
   wiki: {
-    light: { surfaceHue: 85, surfaceLevel: 0, accentHue: 0, accentLevel: 0.96 },
-    dark: { surfaceHue: 260, surfaceLevel: 0, accentHue: 0, accentLevel: 0.81 },
+    light: { surfaceHue: 85, surfaceLevel: 0, accentHue: 56, accentLevel: 0.96 },
+    dark: { surfaceHue: 260, surfaceLevel: 0, accentHue: 60, accentLevel: 0.81 },
   },
 } as const satisfies Record<VisualStyle, Record<ColorScheme, AppearanceColorCoordinates>>;
 

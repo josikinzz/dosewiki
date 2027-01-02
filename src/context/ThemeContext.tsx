@@ -33,6 +33,7 @@ import {
   hydrateStoredAppearance,
   type ChromaSlots,
 } from "@/theme/appearanceStorageRuntime";
+import { trackAppearanceChange } from "@/theme/themeAnalytics";
 import { useAppearanceRuntime, useSystemColorScheme } from "@/theme/useAppearanceRuntime";
 
 function clampHueDegrees(value: number): number {
@@ -224,13 +225,18 @@ export function ThemeProvider({
 
   const setVisualStyle = useCallback(
     (value: VisualStyle) => {
-      if (isVisualStyleLocked) {
+      if (isVisualStyleLocked || value === visualStyle) {
         return;
       }
 
+      trackAppearanceChange({
+        axis: "visual_style",
+        from: visualStyle,
+        to: value,
+      });
       setVisualStyleState(value);
     },
-    [isVisualStyleLocked],
+    [isVisualStyleLocked, visualStyle],
   );
 
   const setFontPreference = useCallback(
@@ -356,43 +362,42 @@ export function ThemeProvider({
 
   const setColorSchemePreference = useCallback(
     (value: ColorSchemePreference) => {
-      if (isColorSchemeLocked) {
+      if (isColorSchemeLocked || value === colorSchemePreference) {
         return;
       }
+      trackAppearanceChange({
+        axis: "color_scheme",
+        from: colorSchemePreference,
+        to: value,
+        activeColorScheme: value === "system" ? systemColorScheme : value,
+      });
       setColorSchemePreferenceState(value);
     },
-    [isColorSchemeLocked],
+    [isColorSchemeLocked, colorSchemePreference, systemColorScheme],
   );
 
   const setColorScheme = useCallback(
     (value: ColorScheme) => {
-      if (isColorSchemeLocked) {
-        return;
-      }
-      setColorSchemePreferenceState(value);
+      setColorSchemePreference(value);
     },
-    [isColorSchemeLocked],
+    [setColorSchemePreference],
   );
 
   const toggleColorScheme = useCallback(() => {
-    if (isColorSchemeLocked) {
-      return;
-    }
-    setColorSchemePreferenceState(colorScheme === "dark" ? "light" : "dark");
-  }, [colorScheme, isColorSchemeLocked]);
+    setColorSchemePreference(colorScheme === "dark" ? "light" : "dark");
+  }, [colorScheme, setColorSchemePreference]);
 
   const toggleVisualStyle = useCallback(() => {
     if (isVisualStyleLocked) {
       return;
     }
 
-    setVisualStyleState(
-      (current) =>
-        SUPPORTED_VISUAL_STYLES[
-          (SUPPORTED_VISUAL_STYLES.indexOf(current) + 1) % SUPPORTED_VISUAL_STYLES.length
-        ] ?? current,
-    );
-  }, [isVisualStyleLocked]);
+    const next =
+      SUPPORTED_VISUAL_STYLES[
+        (SUPPORTED_VISUAL_STYLES.indexOf(visualStyle) + 1) % SUPPORTED_VISUAL_STYLES.length
+      ] ?? visualStyle;
+    setVisualStyle(next);
+  }, [isVisualStyleLocked, setVisualStyle, visualStyle]);
 
   const value = useMemo(
     () => ({
