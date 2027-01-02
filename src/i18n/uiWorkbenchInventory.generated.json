@@ -12064,6 +12064,17 @@
       "A novel cognitive state is any cognitive effect which does not merely amplify or suppress familiar states of mind, but rather induces an experience that is qualitatively different from that of ordinary consciousness."
     ]
   },
+  "legacy.57cd7bcac91f27b41638f95e9eb856524c66d3370b4b8caf7202c69413a9ae1d": {
+    "catalogKey": "Submit a structured experience report for private editor review on dose.wiki.",
+    "source": "Submit a structured experience report for private editor review on dose.wiki.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "copyBlocks"
+    ],
+    "glossaryTerms": [
+      "Submit a structured experience report for private editor review on dose.wiki."
+    ]
+  },
   "legacy.57dd3e2793f9a86b69e408bcdc1c1a058ea633ad2edd0e1fe0dd2edc93200505": {
     "catalogKey": "Lossless Effect Index source records retained for reuse by Effect Index, outside dose.wiki's public read paths.",
     "source": "Lossless Effect Index source records retained for reuse by Effect Index, outside dose.wiki's public read paths.",
@@ -19760,17 +19771,6 @@
       "Bolivia"
     ]
   },
-  "legacy.965c65e4027898b55be78bec280aca7ddfd04bf0a64cc761e38bb170941c1055": {
-    "catalogKey": "Trip reports",
-    "source": "Trip reports",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Trip reports"
-    ]
-  },
   "legacy.9679877f263c20895949382ca78f62bb1c65bf742dd1210ae6bd841a076c9da3": {
     "catalogKey": "Artist {{position}}/{{total}}",
     "source": "Artist {{position}}/{{total}}",
@@ -20858,17 +20858,6 @@
     ],
     "glossaryTerms": [
       "Anilidopiperidine (opioid)"
-    ]
-  },
-  "legacy.9da1b2ee26b13083f6ecd2ff419e410b5c61a3d4e7008178789f43e34580d529": {
-    "catalogKey": "Submit a structured trip report for private editor review on dose.wiki.",
-    "source": "Submit a structured trip report for private editor review on dose.wiki.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "copyBlocks"
-    ],
-    "glossaryTerms": [
-      "Submit a structured trip report for private editor review on dose.wiki."
     ]
   },
   "legacy.9dc68f7b68e81175eae3378ba4d3ee4f5c44c315908b4732e0670d31f994af7c": {

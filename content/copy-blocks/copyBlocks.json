@@ -651,7 +651,7 @@
     "kind": "plain",
     "label": "Reports index meta description",
     "group": "SEO",
-    "body": "Browse {{reportCount}} trip reports in {{siteName}}."
+    "body": "Browse {{reportCount}} experience reports in {{siteName}}."
   },
   {
     "key": "contact-intro-effect-index",
@@ -733,7 +733,7 @@
     "kind": "plain",
     "label": "Reports index empty title",
     "group": "Empty states",
-    "body": "No trip reports found"
+    "body": "No experience reports found"
   },
   {
     "key": "empty-reports-description",
@@ -885,9 +885,9 @@
   {
     "key": "seo-reports-submit-description",
     "kind": "plain",
-    "label": "Submit a trip report meta description",
+    "label": "Submit an experience report meta description",
     "group": "SEO",
-    "body": "Submit a structured trip report for private editor review on dose.wiki."
+    "body": "Submit a structured experience report for private editor review on dose.wiki."
   },
   {
     "key": "seo-api-v1-description",
@@ -1123,9 +1123,9 @@
   {
     "key": "docs-code-s1-stat-reports",
     "kind": "plain",
-    "label": "01 · Numbers · stat: trip reports",
+    "label": "01 · Numbers · stat: experience reports",
     "group": "Docs · Code",
-    "body": "Trip reports"
+    "body": "Experience reports"
   },
   {
     "key": "docs-code-s1-stat-src-files",
