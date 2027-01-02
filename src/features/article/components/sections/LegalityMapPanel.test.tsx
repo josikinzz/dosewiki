@@ -53,6 +53,7 @@ function renderMap() {
           },
         ]}
         legend={[{ tone: "gray", label: "Not scheduled" }]}
+        blankCodes={["ml"]}
       />
       <LegalityRowView
         anchorId="legality-ca"
@@ -66,44 +67,52 @@ function renderMap() {
   return screen.getByRole("button", { name: "Expand map" });
 }
 
-it("enlarges the same labeled map, supports zoom, and returns focus on Escape", async () => {
+function mapRegion(name: string) {
+  const region = screen.getByRole("dialog").querySelector(`[data-map-name="${name}"] use`);
+  if (!region) throw new Error(`Missing ${name} on the map`);
+  return region;
+}
+
+const namedInBar = () =>
+  screen.getByRole("dialog").querySelector<HTMLElement>("[aria-live]");
+
+it("zooms the full-screen map and returns focus on Escape", async () => {
   const user = userEvent.setup();
   const trigger = renderMap();
   await user.click(trigger);
   const dialog = within(screen.getByRole("dialog", { name: "Legality" }));
   expect(dialog.getByText("Nothing on file")).toBeVisible();
-  expect(dialog.getByRole("button", { name: "Zoom out" })).toBeDisabled();
+  const zoomOut = dialog.getByRole("button", { name: "Zoom out" });
+  expect(zoomOut).toBeDisabled();
   await user.click(dialog.getByRole("button", { name: "Zoom in" }));
-  expect(dialog.getByText("150%")).toBeVisible();
+  expect(zoomOut).toBeEnabled();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
-it("opens a country by keyboard and reveals it again from the map at the same hash", async () => {
+it("names a country on click, and opens its entry from there, twice at the same hash", async () => {
   const user = userEvent.setup();
   const trigger = renderMap();
-  await user.click(trigger);
-  const select = screen.getByRole("combobox", { name: "By Country" });
-  await user.selectOptions(select, "Canada: Not scheduled");
-  await user.tab();
-  await user.keyboard("{Enter}");
-  const collapse = await screen.findByRole("button", {
-    name: "Hide details for Canada",
-  });
-  await waitFor(() => expect(collapse).toHaveFocus());
-  expect(window.location.hash).toBe("#legality-ca");
-  await user.click(collapse);
-  await user.click(trigger);
-  const country = screen
-    .getByRole("dialog")
-    .querySelector('a[href="#legality-ca"] use');
-  if (!country) throw new Error("Missing Canada map link");
-  await user.click(country);
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Hide details for Canada" }),
-    ).toHaveFocus(),
-  );
+  for (let visit = 0; visit < 2; visit += 1) {
+    await user.click(trigger);
+    await user.click(mapRegion("Canada"));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(namedInBar()).toHaveTextContent("Canada");
+    await user.click(dialog.getByRole("button", { name: "Details" }));
+    const collapse = await screen.findByRole("button", { name: "Hide details for Canada" });
+    await waitFor(() => expect(collapse).toHaveFocus());
+    expect(window.location.hash).toBe("#legality-ca");
+    await user.click(collapse);
+  }
+});
+
+it("names a country with no entry, without offering details", async () => {
+  const user = userEvent.setup();
+  await user.click(renderMap());
+  await user.click(mapRegion("Mali"));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(namedInBar()).toHaveTextContent("Mali");
+  expect(dialog.queryByRole("button", { name: "Details" })).toBeNull();
 });
 
 it("keeps the full status and its citation outside the details toggle", async () => {

@@ -1,0 +1,120 @@
+.inline {
+  position: relative;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 54rem;
+}
+
+/* The label that follows a mouse. */
+.tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(18rem, 80%);
+  padding: 0.375rem 0.625rem;
+  pointer-events: none;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* A phone held upright gets the map turned on its side, so it fills the
+   screen. Keep this query in step with SIDEWAYS_QUERY. */
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 767px) {
+  .frame {
+    inset: 0 auto auto 100%;
+    width: 100dvh;
+    height: 100vw;
+    padding: env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top);
+    rotate: 90deg;
+    transform-origin: 0 0;
+  }
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  container-type: size;
+}
+
+.stage[data-panning] { cursor: grabbing; }
+
+.map {
+  position: relative;
+  width: min(98cqw, calc(96cqh * var(--map-ratio)));
+  pointer-events: none;
+}
+
+.map[data-glide] { transition: transform var(--motion-base) var(--ease-out); }
+
+.map :global([data-map-name]),
+.map :global([data-map-name]) * { pointer-events: auto; }
+
+/* Keep outlines and city dots the same size at every zoom. */
+.map :global(.theme-legality-map-country) { stroke-width: calc(0.6px / var(--map-zoom, 1)); }
+.map circle {
+  scale: calc(1 / var(--map-zoom, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-width: 0.5px;
+}
+
+.map :global([data-map-selected]) {
+  fill: currentColor;
+  stroke: var(--theme-text-primary);
+  stroke-width: calc(1.4px / var(--map-zoom, 1));
+}
+
+/* The shared border image thickens with zoom. Here each country draws its own. */
+.map :global(.theme-legality-map-borders) { display: none; }
+
+.blank {
+  fill: transparent;
+  stroke: color-mix(in oklab, var(--theme-text-faint) 60%, transparent);
+  stroke-width: calc(0.6px / var(--map-zoom, 1));
+  stroke-linejoin: round;
+}
+.blank:hover,
+.blank[data-map-selected] { fill: color-mix(in oklab, var(--theme-text-primary) 12%, transparent); }
+
+.close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 3;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+}
+
+.region {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map[data-glide] { transition: none; }
+}
