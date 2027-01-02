@@ -59,7 +59,7 @@ export const loadReportsIndexRoute = cache(async (locale: LiveLocale | null = nu
 });
 
 export const REPORT_FALLBACK_METADATA: RouteMetadataSource = {
-  title: "Trip report",
+  title: "Experience report",
   description: `Browse experience reports from ${SITE_FLAVOR_CONFIG.name} contributors.`,
 };
 

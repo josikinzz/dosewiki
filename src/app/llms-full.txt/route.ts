@@ -49,7 +49,7 @@ export async function GET() {
           entries: articles.map((item) => ({ name: item.title, path: `/articles/${item.slug}`, summary: item.shortDescription ?? item.excerpt })),
         },
         {
-          heading: "Trip reports",
+          heading: "Experience reports",
           entries: reports.map((item) => ({ name: item.title, path: `/reports/${item.slug}`, detail: [item.author, item.substanceNames?.join(", ")].filter(Boolean).join("; ") })),
         },
       ],

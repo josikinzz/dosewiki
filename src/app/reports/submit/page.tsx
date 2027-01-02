@@ -11,7 +11,7 @@ export async function generateMetadata() {
     description: flavoredCopyText(
       copy,
       "seo-reports-submit-description",
-      `Submit a structured trip report for private editor review on ${SITE_FLAVOR_CONFIG.name}.`,
+      `Submit a structured experience report for private editor review on ${SITE_FLAVOR_CONFIG.name}.`,
     ),
     pathname: "/reports/submit",
     noIndex: true,

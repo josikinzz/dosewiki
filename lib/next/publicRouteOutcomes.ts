@@ -38,7 +38,7 @@ export const effectsIndexEmptyState: PublicRouteEmptyState = {
 
 export const reportsIndexEmptyState: PublicRouteEmptyState = {
   badge: "No reports yet",
-  title: "No trip reports found",
+  title: "No experience reports found",
   description:
     "There aren't any public reports yet. Once reports are available, they'll appear here grouped by substance, title, or author.",
   icon: "lucide:file-search",

@@ -15,7 +15,7 @@ export interface ProfileContributionTotals {
 }
 
 const COUNT_LABELS: Record<keyof ProfileContributionTotals, { one: string; many: string }> = {
-  tripReports: { one: msg("{{count}} trip report"), many: msg("{{count}} trip reports") },
+  tripReports: { one: msg("{{count}} experience report"), many: msg("{{count}} experience reports") },
   effectArticles: { one: msg("{{count}} effect article"), many: msg("{{count}} effect articles") },
   replications: { one: msg("{{count}} replication"), many: msg("{{count}} replications") },
   reviewedArticles: { one: msg("{{count}} reviewed article"), many: msg("{{count}} reviewed articles") },

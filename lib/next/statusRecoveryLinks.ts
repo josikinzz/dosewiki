@@ -18,7 +18,7 @@ const statusRecoveryLinkIntents = {
 const statusRecoveryLinkLabels = {
   substances: "Substances",
   effects: "Effects",
-  reports: "Trip reports",
+  reports: "Experience reports",
 } as const satisfies Record<StatusRecoveryLinkKey, string>;
 
 export function getStatusRecoveryLink(key: StatusRecoveryLinkKey): StatusRecoveryLink {

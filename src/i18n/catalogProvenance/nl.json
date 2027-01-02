@@ -376,6 +376,41 @@
         "Sensory": "Zintuiglijk"
       }
     },
+    "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.": {
+      "terms": {
+        "Audio": "Audio",
+        "dose.wiki": "dose.wiki",
+        "Drifting": "Vloeiende visuele vervorming",
+        "Duration": "Werkingsduur",
+        "Ego death": "Egodood",
+        "Images": "Afbeeldingen",
+        "Interactions": "Interacties",
+        "Legality": "Juridische status",
+        "Replication": "Replicatie",
+        "Replications": "Replicaties",
+        "Sources": "Bronnen",
+        "Subjective Effects": "Subjectieve effecten",
+        "Videos": "Video's"
+      }
+    },
+    "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} experience reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.": {
+      "terms": {
+        "Audio": "Audio",
+        "dose.wiki": "dose.wiki",
+        "Drifting": "Vloeiende visuele vervorming",
+        "Duration": "Werkingsduur",
+        "Ego death": "Egodood",
+        "Images": "Afbeeldingen",
+        "Interactions": "Interacties",
+        "Legality": "Juridische status",
+        "Nootropic": "Nootropicum",
+        "Replication": "Replicatie",
+        "Replications": "Replicaties",
+        "Sources": "Bronnen",
+        "Subjective Effects": "Subjectieve effecten",
+        "Videos": "Video's"
+      }
+    },
     "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.": {
       "terms": {
         "Audio": "Audio",
@@ -441,6 +476,14 @@
         "hallucinogen": "hallucinogeen",
         "psychedelic": "psychedelicum",
         "Psychedelics": "Psychedelica"
+      }
+    },
+    "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy experience reports. See [License & reuse](/docs/license).": {
+      "terms": {
+        "Effect Index": "Effect Index",
+        "Media": "Media",
+        "Replication": "Replicatie",
+        "TripSit": "TripSit"
       }
     },
     "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).": {
@@ -3334,6 +3377,11 @@
         "Trip Reports": "Tripverslagen"
       }
     },
+    "Experience reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.": {
+      "terms": {
+        "dose.wiki": "dose.wiki"
+      }
+    },
     "Experiential replications": {
       "terms": {
         "Experiential replications": "Ervaringsreplicaties",
@@ -3389,6 +3437,11 @@
     "Final artist": {
       "terms": {
         "Artist": "Kunstenaar"
+      }
+    },
+    "Find substances, effects, experience reports and contributors.": {
+      "terms": {
+        "Contributors": "Medewerkers"
       }
     },
     "Find substances, effects, trip reports and contributors.": {
@@ -5648,6 +5701,14 @@
         "Pipradrol homologue": "Pipradrolhomoloog"
       }
     },
+    "Piru is an app for logging doses and writing experience reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's experience report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.": {
+      "terms": {
+        "dose.wiki": "dose.wiki",
+        "Duration": "Werkingsduur",
+        "Library": "Bibliotheek",
+        "PsychonautWiki": "PsychonautWiki"
+      }
+    },
     "Piru is an app for logging doses and writing trip reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's trip report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub.": {
       "terms": {
         "dose.wiki": "dose.wiki",
@@ -6174,6 +6235,13 @@
         "Restricted": "Aan beperkingen onderworpen"
       }
     },
+    "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data.": {
+      "terms": {
+        "dose.wiki": "dose.wiki",
+        "Media": "Media",
+        "Replication": "Replicatie"
+      }
+    },
     "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.": {
       "terms": {
         "dose.wiki": "dose.wiki",
@@ -6689,6 +6757,11 @@
         "Sublingual": "Sublinguaal"
       }
     },
+    "Submit a structured experience report for private editor review on dose.wiki.": {
+      "terms": {
+        "dose.wiki": "dose.wiki"
+      }
+    },
     "Submit a structured trip report for private editor review on dose.wiki.": {
       "terms": {
         "dose.wiki": "dose.wiki",
@@ -7104,6 +7177,21 @@
         "Trip Reports": "Tripverslagen"
       }
     },
+    "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Experience reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "dosering",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "Interacties",
+        "Other": "Overig",
+        "Pharmacology": "Farmacologie",
+        "PsychonautWiki": "PsychonautWiki",
+        "References": "Referenties",
+        "Replication": "Replicatie",
+        "Replications": "Replicaties",
+        "Subjective Effect Index": "Index van subjectieve effecten"
+      }
+    },
     "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
       "terms": {
         "dosage": "dosering",
@@ -7119,6 +7207,20 @@
         "Subjective Effect Index": "Index van subjectieve effecten",
         "trip report": "tripverslag",
         "Trip Reports": "Tripverslagen"
+      }
+    },
+    "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Experience reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "dosering",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "Interacties",
+        "Other": "Overig",
+        "Pharmacology": "Farmacologie",
+        "References": "Referenties",
+        "Replication": "Replicatie",
+        "Replications": "Replicaties",
+        "Subjective Effect Index": "Index van subjectieve effecten"
       }
     },
     "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
@@ -8181,6 +8283,16 @@
     "withdrawal": {
       "terms": {
         "withdrawal": "ontwenning"
+      }
+    },
+    "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy experience reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or experience reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).": {
+      "terms": {
+        "dose.wiki": "dose.wiki",
+        "harm reduction": "harm reduction",
+        "Other": "Overig",
+        "Replication": "Replicatie",
+        "Replications": "Replicaties",
+        "TripSit": "TripSit"
       }
     },
     "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).": {

@@ -77,7 +77,7 @@ export function LiveSearchResultsPage({ initialQuery, initialResults = [] }: Liv
               icon="lucide:search"
               title={t("Search {{siteName}}", { siteName: SITE_FLAVOR_CONFIG.name })}
               description={t(
-                "Find substances, effects, trip reports and contributors.",
+                "Find substances, effects, experience reports and contributors.",
               )}
             />
           </Surface>

@@ -15,7 +15,7 @@ This repository is the Next.js application behind dose.wiki and its Effect Index
 - **[Substance articles](https://dose.wiki/substances):** dose, duration, effects, interactions, chemistry, and legality by country.
 - **[Subjective effect articles](https://dose.wiki/effects):** individual components of altered states, from [visual drifting](https://dose.wiki/effects/drifting) to [ego death](https://dose.wiki/effects/ego-death).
 - **[Replications](https://dose.wiki/replications):** images, videos, and audio that recreate subjective effects.
-- **[Trip reports](https://dose.wiki/reports):** first-person accounts of individual experiences.
+- **[Experience reports](https://dose.wiki/reports):** first-person accounts of individual experiences.
 
 ### Sources and review
 
@@ -33,7 +33,7 @@ The other collections are entirely human-created:
 
 - **Effect articles** form the [Subjective Effect Index](https://dose.wiki/effects), written over more than a decade across several websites.
 - **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit's [r/replications](https://reddit.com/r/replications) community.
-- **Trip reports** are written by their authors and reviewed by an editor before publication.
+- **Experience reports** are written by their authors and reviewed by an editor before publication.
 
 The site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](https://dose.wiki/about#contact).
 
@@ -70,7 +70,7 @@ Sign in at `/sign-in`. The protected editor is mounted at `/dev` with tab and it
 The editor groups related work rather than exposing separate applications:
 
 - article work includes Substances, Review, Citations, Tags, and Index layout;
-- intake and moderation include Trip reports, Feedback, and Site feedback;
+- intake and moderation include Experience reports, Feedback, and Site feedback;
 - media tools include Molecules, Banners, and Replications;
 - publication tools include Writing, Blog, Copy, and Contributors;
 - Profile and Change log remain primary account and audit destinations.

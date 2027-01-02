@@ -83,7 +83,7 @@
     "kind": "markdown",
     "label": "Reuse notice",
     "group": "About",
-    "body": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license)."
+    "body": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy experience reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or experience reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license)."
   },
   {
     "key": "about-reuse-notice-effect-index",
@@ -149,7 +149,7 @@
     "kind": "markdown",
     "label": "Official collaboration: Piru",
     "group": "About",
-    "body": "Piru is an app for logging doses and writing trip reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's trip report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub."
+    "body": "Piru is an app for logging doses and writing experience reports, on iPhone, Android and Mac, with an Apple Watch companion. It records what you took, how much, and when, draws estimated effect curves from duration data, and lets you check in on mood and effects as a session goes. A finished session exports as a report, and can fill in dose.wiki's experience report form.\n\nIts substance library works offline, draws on dose.wiki's data, and shows where each field came from. Everything stays on your device, with no account, ads, or analytics, and it can import journals from the PsychonautWiki app.\n\nPiru is made by [kageroumado](https://github.com/kageroumado) and [pharmacykitty](https://github.com/pharmacykitty). The iPhone beta is on [TestFlight](https://kagerou.glass/get/piru/ios?from=dosewiki); the [Android app](https://kagerou.glass/get/piru/android?from=dosewiki) and the [Mac app](https://kagerou.glass/get/piru/mac?from=dosewiki) are free downloads from GitHub."
   },
   {
     "key": "effect-index-home-intro-lead",
@@ -651,7 +651,7 @@
     "kind": "plain",
     "label": "Reports index meta description",
     "group": "SEO",
-    "body": "Browse {{reportCount}} trip reports in {{siteName}}."
+    "body": "Browse {{reportCount}} experience reports in {{siteName}}."
   },
   {
     "key": "contact-intro-effect-index",
@@ -733,7 +733,7 @@
     "kind": "plain",
     "label": "Reports index empty title",
     "group": "Empty states",
-    "body": "No trip reports found"
+    "body": "No experience reports found"
   },
   {
     "key": "empty-reports-description",
@@ -845,7 +845,7 @@
     "kind": "plain",
     "label": "Licensing and reuse meta description",
     "group": "SEO",
-    "body": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data."
+    "body": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data."
   },
   {
     "key": "seo-about-coverage-description",
@@ -885,9 +885,9 @@
   {
     "key": "seo-reports-submit-description",
     "kind": "plain",
-    "label": "Submit a trip report meta description",
+    "label": "Submit an experience report meta description",
     "group": "SEO",
-    "body": "Submit a structured trip report for private editor review on dose.wiki."
+    "body": "Submit a structured experience report for private editor review on dose.wiki."
   },
   {
     "key": "seo-api-v1-description",
@@ -1123,9 +1123,9 @@
   {
     "key": "docs-code-s1-stat-reports",
     "kind": "plain",
-    "label": "01 · Numbers · stat: trip reports",
+    "label": "01 · Numbers · stat: experience reports",
     "group": "Docs · Code",
-    "body": "Trip reports"
+    "body": "Experience reports"
   },
   {
     "key": "docs-code-s1-stat-src-files",
@@ -1514,7 +1514,7 @@
     "kind": "markdown",
     "label": "06 · Data layer · table row: tripReports / tripReportSubstances",
     "group": "Docs · Code",
-    "body": "Trip reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table."
+    "body": "Experience reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table."
   },
   {
     "key": "docs-code-s6-table-trip-report-submissions",
@@ -1717,7 +1717,7 @@
     "kind": "markdown",
     "label": "07 · Traffic · submit card: who",
     "group": "Docs · Code",
-    "body": "Trip reports, article feedback, site feedback, and mailing-list signups require no sign-in."
+    "body": "Experience reports, article feedback, site feedback, and mailing-list signups require no sign-in."
   },
   {
     "key": "docs-code-s7-submit-how",
@@ -1731,7 +1731,7 @@
     "kind": "markdown",
     "label": "07 · Traffic · submit card: key",
     "group": "Docs · Code",
-    "body": "Editors can publish reviewed trip reports through [Flow C](#s10). Feedback and mailing-list signups remain private."
+    "body": "Editors can publish reviewed experience reports through [Flow C](#s10). Feedback and mailing-list signups remain private."
   },
   {
     "key": "docs-code-s7-write-label",
@@ -1794,7 +1794,7 @@
     "kind": "markdown",
     "label": "07 · Traffic · licensing paragraph",
     "group": "Docs · Code",
-    "body": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license)."
+    "body": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy experience reports. See [License & reuse](/docs/license)."
   },
   {
     "key": "docs-code-s8-intro",
@@ -2047,7 +2047,7 @@
     "kind": "plain",
     "label": "10 · Flows · Flow C subheading",
     "group": "Docs · Code",
-    "body": "Flow C: a reader submits a trip report"
+    "body": "Flow C: a reader submits an experience report"
   },
   {
     "key": "docs-code-s10-flow-c-step1-title",
@@ -2444,7 +2444,7 @@
       "dose.wiki-authored article prose and structured fields.",
       "The downloadable `SubstanceIndex.json` snapshot and schema, apart from its `interactions` field.",
       "Molecule structure SVGs drawn or laid out by dose.wiki, plus their manifest.",
-      "Trip reports submitted through the current report form."
+      "Experience reports submitted through the current report form."
     ]
   },
   {
@@ -2460,7 +2460,7 @@
     "label": "01 · Quick answer: check-before-reuse list",
     "group": "Docs · License",
     "items": [
-      "Legacy trip reports, where rights remain with the author.",
+      "Legacy experience reports, where rights remain with the author.",
       "Subjective-effect replication images, videos, and audio.",
       "TripSit interaction ratings and combination guidance.",
       "Reagent-test data fetched from protestkit.eu.",
@@ -2598,7 +2598,7 @@
     "kind": "plain",
     "label": "02 · Reuse matrix: legacy reports row title",
     "group": "Docs · License",
-    "body": "Legacy trip reports"
+    "body": "Legacy experience reports"
   },
   {
     "key": "docs-license-s2-legacy-reports-notes",
@@ -2812,7 +2812,7 @@
     "kind": "plain",
     "label": "04 · Important exceptions: legacy reports label",
     "group": "Docs · License",
-    "body": "Legacy trip reports"
+    "body": "Legacy experience reports"
   },
   {
     "key": "docs-license-s4-legacy-title",
@@ -2826,7 +2826,7 @@
     "kind": "markdown",
     "label": "04 · Important exceptions: legacy reports body",
     "group": "Docs · License",
-    "body": "Trip reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report."
+    "body": "Experience reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report."
   },
   {
     "key": "docs-license-s4-new-reports-label",

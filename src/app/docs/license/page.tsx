@@ -24,7 +24,7 @@ export async function generateMetadata() {
 
   return buildPublicPageMetadata({
     title: t("Licensing and reuse"),
-    description: t(copy.text("seo-docs-license-description") || msg("Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.")),
+    description: t(copy.text("seo-docs-license-description") || msg("Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, experience reports, interaction ratings, and reagent-test data.")),
     pathname: "/docs/license",
   });
 }

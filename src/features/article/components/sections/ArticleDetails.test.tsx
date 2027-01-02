@@ -23,7 +23,7 @@ describe("article details", () => {
       }));
       const preparedReports = prepareSubstanceTripReports(reports, { collapsedLimit: 3 });
       render(<TripReportsSection preparedReports={preparedReports} />);
-      const trigger = screen.getByRole("button", { name: "trip reports, 3 more" });
+      const trigger = screen.getByRole("button", { name: "experience reports, 3 more" });
       expect(screen.getAllByRole("link")).toHaveLength(3);
       await user.click(trigger);
       expect(trigger).toHaveFocus();

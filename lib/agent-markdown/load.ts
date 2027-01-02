@@ -129,7 +129,7 @@ async function loadRecord(route: AgentRecordRoute, locale: string | null, base: 
       const entries: IndexEntry[] = [
         { name: "Substances", path: "/substances", summary: "Index of publicly listed substances" },
         { name: "Subjective effects", path: "/effects", summary: "Index of subjective effects" },
-        { name: "Trip reports", path: "/reports", summary: "Structured experience reports" },
+        { name: "Experience reports", path: "/reports", summary: "First-person accounts of individual experiences" },
         { name: "Articles", path: "/articles", summary: "Editorial articles" },
         { name: "Replications", path: "/replications", summary: "Visual and audio replications of effects" },
         { name: "About", path: "/about", summary: "About the project, contributors, downloads and reuse" },
@@ -159,7 +159,7 @@ async function loadRecord(route: AgentRecordRoute, locale: string | null, base: 
         case "reports": {
           const items = locale ? await getLocalizedReportList(locale) : await getPublicReports();
           return {
-            title: "Trip reports",
+            title: "Experience reports",
             type: "index",
             body: renderIndexBody(items.map((item) => ({
               name: `${item.title}${item.author ? ` (${item.author})` : ""}`,

@@ -66,7 +66,7 @@ export function UserTripReportsSection({
     <section className="space-y-5">
       <PublicSectionHeading
         icon={icons.fileSignature}
-        title={t("Trip reports")}
+        title={t("Experience reports")}
         titleElement="h2"
         actions={
           <PublicPill tone="neutral" size="sm">
@@ -77,7 +77,7 @@ export function UserTripReportsSection({
 
       <ExpandableList
         id={`${profileKey}-reports`}
-        ariaLabelBase={t("trip reports")}
+        ariaLabelBase={t("experience reports")}
         items={sortedTripReports}
         collapsedCount={Math.max(sortedTripReports.length - PREVIEW_REPORTS, 0)}
         className="gap-4"

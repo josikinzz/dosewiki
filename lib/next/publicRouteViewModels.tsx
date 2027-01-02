@@ -175,7 +175,7 @@ export function buildReportsIndexViewModel(input: {
   return {
     metadata: {
       title: msg("Experience Reports Index"),
-      description: `Browse ${input.reportCount} trip reports in ${SITE_FLAVOR_CONFIG.name}.`,
+      description: `Browse ${input.reportCount} experience reports in ${SITE_FLAVOR_CONFIG.name}.`,
     },
     pageProps: {
       reportHrefPrefix: REPORT_HREF_PREFIX,

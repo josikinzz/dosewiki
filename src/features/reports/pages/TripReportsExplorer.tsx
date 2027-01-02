@@ -174,7 +174,7 @@ export function TripReportsExplorer({
         <StateCard
           badge={emptyState?.badge ?? t("No reports yet")}
           badgeVariant="secondary"
-          title={emptyState?.title ?? t("No trip reports found")}
+          title={emptyState?.title ?? t("No experience reports found")}
           description={
             emptyState?.description ??
             t(

@@ -420,8 +420,8 @@ const EFFECT_INDEX_CONFIG: SiteFlavorConfig = {
       ],
     },
     reports: {
-      label: "Trip Reports",
-      children: [{ label: "Trip Reports", href: "/reports" }],
+      label: "Experience Reports",
+      children: [{ label: "Experience Reports", href: "/reports" }],
     },
     about: {
       label: "Project",
