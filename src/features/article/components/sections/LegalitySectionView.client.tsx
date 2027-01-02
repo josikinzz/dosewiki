@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useEditSlots } from "../../EditSlots";
+import { ExpandButton } from "@/components/common/ExpandButton";
 import { DisclosureGlyph } from "@/components/common/DisclosureGlyph";
 import { useT } from "@/i18n/client";
 import type { LegalityRowVariant, LegalityTone } from "./LegalitySectionView";
@@ -224,5 +225,82 @@ export function LegalityDisclosures({
     <div ref={rootRef} className={className}>
       {children}
     </div>
+  );
+}
+
+const VISIBLE_COUNTRIES = 10;
+// Hiding one or two rows would cost more than it saves.
+const FOLD_ABOVE = 12;
+
+/**
+ * Lists one status's countries in two columns, A to Z across, and folds a long
+ * list. Folded rows stay in the page for find-in-page, map links
+ * and saved addresses, and none is remounted when the list opens.
+ */
+export function LegalityCountryList({ rows }: { rows: { key: string; row: ReactNode }[] }) {
+  const t = useT();
+  const listId = useId();
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const followedHash = useRef(false);
+  const [open, setOpen] = useState(false);
+  const limit = rows.length > FOLD_ABOVE ? VISIBLE_COUNTRIES : rows.length;
+  const hiddenCount = rows.length - limit;
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || open || !hiddenCount) return;
+    const folded = [...list.querySelectorAll<HTMLElement>("[data-legality-folded]")];
+    for (const row of folded) row.setAttribute("hidden", "until-found");
+    // Show the rows now: a map link moves focus before React renders again.
+    const reveal = () => {
+      for (const row of folded) row.removeAttribute("hidden");
+      setOpen(true);
+    };
+    const revealHash = () => {
+      const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (target && folded.some((row) => row.contains(target))) reveal();
+    };
+    // Follow the saved address once, so closing the list keeps it closed.
+    if (!followedHash.current) revealHash();
+    followedHash.current = true;
+    list.addEventListener("beforematch", reveal);
+    window.addEventListener("hashchange", revealHash);
+    return () => {
+      list.removeEventListener("beforematch", reveal);
+      window.removeEventListener("hashchange", revealHash);
+    };
+  }, [open, hiddenCount]);
+
+  return (
+    <>
+      <div ref={listRef} id={listId} className="grid min-w-0 items-start sm:grid-cols-2 sm:gap-x-10">
+        {rows.map(({ key, row }, index) => {
+          const folded = !open && index >= limit;
+          return (
+            <div
+              key={key}
+              hidden={folded}
+              data-legality-folded={folded ? "" : undefined}
+              // A country with states opens across both columns.
+              className="min-w-0 sm:has-[>[data-expanded]_[data-variant=state]]:col-span-full"
+            >
+              {row}
+            </div>
+          );
+        })}
+      </div>
+      {hiddenCount ? (
+        <div className="mt-2 flex justify-center">
+          <ExpandButton
+            isExpanded={open}
+            onToggle={() => setOpen((value) => !value)}
+            variant="count"
+            count={hiddenCount}
+            ariaControls={listId}
+            ariaLabel={open ? t("Show fewer countries") : t("Show {{count}} more countries", { count: hiddenCount })}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }

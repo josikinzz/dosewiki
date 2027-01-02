@@ -119,13 +119,13 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
+      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-9 ps-2 text-sm outline-none data-[state=checked]:text-[var(--theme-accent-strong)]",
       className
     )}
     checked={checked}
     {...props}
   >
-    <span className="absolute start-2 flex size-4 items-center justify-center">
+    <span className="absolute end-2 flex size-4 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
         <Icon icon="lucide:check" size={16} />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -143,14 +143,14 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
+      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-9 ps-2 text-sm outline-none data-[state=checked]:text-[var(--theme-accent-strong)]",
       className
     )}
     {...props}
   >
-    <span className="absolute start-2 flex size-4 items-center justify-center">
+    <span className="absolute end-2 flex size-4 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Icon icon="lucide:circle" size={8} className="fill-current" />
+        <Icon icon="lucide:check" size={16} />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

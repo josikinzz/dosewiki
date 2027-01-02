@@ -390,7 +390,7 @@ export const IndexCardListItem = memo(function IndexCardListItem({
   // Compact classes keep a long index from repeating the same utility string.
   const className = cn(
     "index-row-target theme-text-secondary",
-    interactive && "theme-index-card-link theme-focus-ring",
+    interactive && "theme-index-card-link theme-focus-ring-inset",
   );
   const depthAttribute = depth === 1 ? "1" : undefined;
 

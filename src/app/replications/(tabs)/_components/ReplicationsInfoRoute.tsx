@@ -27,7 +27,7 @@ const REPLICATIONS_INFO_COPY_KEYS = [
 const introMarkdownComponents = {
   ...publicMarkdownComponents,
   p: ({ node: _node, ...props }: { node?: unknown }) => (
-    <p className="theme-text-secondary max-w-3xl text-base leading-7" {...props} />
+    <p className="theme-text-secondary mt-4 text-lead leading-8 first:mt-0" {...props} />
   ),
 };
 
@@ -50,7 +50,7 @@ export async function ReplicationsInfoRoute() {
   return (
     <>
       <ReplicationsTabNav />
-      <div className="mx-auto mt-8 w-full max-w-7xl">
+      <div className="mx-auto mt-8 w-full max-w-3xl">
         <h2 className="sr-only">{t("More Info")}</h2>
 
         <CopyBlock copyKey={REPLICATIONS_INTRO_KEY}>

@@ -8,3 +8,7 @@ export const CONTROL_TRIGGER_CHEVRON_CLASS =
   "theme-text-faint hidden size-4 shrink-0 md:block";
 
 export const CONTROL_MENU_ITEM_CLASS = "min-h-11 gap-2 md:min-h-9";
+
+/** The one filled control in a bar. The menus beside it stay quiet. */
+export const CONTROL_SEARCH_CLASS =
+  "rounded-full border-transparent bg-[var(--theme-surface-muted)] shadow-none focus:border-[color:var(--theme-field-focus-border)]";

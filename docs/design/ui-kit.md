@@ -66,6 +66,8 @@ Use `ProseDisclosure` directly after a sentence when the paragraph continues or 
 
 In Subjective Effects, show introductions in full in a single column. In multiple columns, fold text longer than six lines after the first complete sentence. Keep a single sentence intact. Article disclosures show keyboard focus with an accent underline on the glyph. Forced colors retain the system outline.
 
+Legality lists countries under their exact status, so rows do not repeat it. A status with more than 12 countries shows the first 10 and a count button. Map links, saved addresses and find-in-page open the rest.
+
 | `ExpandButton` variant | Use |
 | --- | --- |
 | `inline` | Icon only, with no container. Inside chips, badges, inline prose, and compact value rows. For a row whose only action reveals a note, use a single button containing the label and the mark. |
@@ -98,6 +100,8 @@ Source-attribution pills such as TripSit and PROtestkit use `theme-external-sour
 ## Menus and focus
 
 `DropdownMenu`, `Select`, and `Command` rows use `.theme-menu-row`, and group headings use `.theme-menu-label`. `focusRingClassName` and `theme-focus-ring` draw a 2px neutral keyboard-focus outline in Vivid and Clinical. Wiki uses a 2px accent outline. Fields emphasize their existing border, with a flush outline in Wiki.
+
+Mark the chosen menu row with the accent color and a check at its end, without indenting the other rows. A focused field takes a muted accent border from `--theme-field-focus-border`. Index links change to the accent color on hover and draw no box.
 
 The sticky header underlines the label of the `aria-current="page"` link once across all three styles. Keep the link and its submenu button free of bottom borders. The Wiki mobile menu marks the current row with a leading rule.
 

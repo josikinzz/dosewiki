@@ -3533,17 +3533,6 @@
       "trip reports"
     ]
   },
-  "legacy.17e9d11b3cd35afe0d1f062ec30e416457da253b28aa7e6a977107d56dec8457": {
-    "catalogKey": "Stays private until an editor approves it.",
-    "source": "Stays private until an editor approves it.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/features/reports/pages/TripReportsPresentation.tsx"
-    ],
-    "glossaryTerms": [
-      "Stays private until an editor approves it."
-    ]
-  },
   "legacy.17f2db02c4b7ee25eb98559c017883dcba56dafb2890e8f667c96c6f5542179e": {
     "catalogKey": "Other deliriants",
     "source": "Other deliriants",
@@ -3663,17 +3652,6 @@
     ],
     "glossaryTerms": [
       "Tech stack: what each tool is for"
-    ]
-  },
-  "legacy.18f9ce1db5fcae3be3c0733e3e59286a5c6a027f36e04a93443d9bf7ec48b189": {
-    "catalogKey": "Legacy content. A statistically backed ontology from {{lab}} is coming soon.",
-    "source": "Legacy content. A statistically backed ontology from {{lab}} is coming soon.",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/components/common/SEIRoadmapNotice.tsx"
-    ],
-    "glossaryTerms": [
-      "Legacy content. A statistically backed ontology from {{lab}} is coming soon."
     ]
   },
   "legacy.190b303579751254ca3d5e1f6e14a79bb189eb29af5cf0cd1766926ed098a181": {
@@ -8199,6 +8177,17 @@
       "Subjective effects"
     ]
   },
+  "legacy.3b36ca9aba63209ecdfa4bb3b3845cae59dde8c09a1fdb90cfd9fdccc168adc2": {
+    "catalogKey": "Show {{count}} more countries",
+    "source": "Show {{count}} more countries",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/article/components/sections/LegalitySectionView.client.tsx"
+    ],
+    "glossaryTerms": [
+      "Show {{count}} more countries"
+    ]
+  },
   "legacy.3b7ea51793e9d906afa06afb86252abb48e1125cc96a7f5efabcfd8597ea183a": {
     "catalogKey": "Clear search",
     "source": "Clear search",
@@ -12638,17 +12627,6 @@
       "Saba"
     ]
   },
-  "legacy.5d81e70289afd6694e6889e072844dc5bc6bfbebcf540c40a541e8943db63869": {
-    "catalogKey": "Report highlights",
-    "source": "Report highlights",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/features/reports/pages/TripReportsExplorer.tsx"
-    ],
-    "glossaryTerms": [
-      "Report highlights"
-    ]
-  },
   "legacy.5da8aa2d10b9b98b7f2dbfdf52f9d4d7a2630227f58bcf9851ec8dc902c53056": {
     "catalogKey": "via redosing",
     "source": "via redosing",
@@ -13354,6 +13332,17 @@
     ],
     "glossaryTerms": [
       "<b>Dissociatives</b> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs."
+    ]
+  },
+  "legacy.633fe20bc852251b4ea1bcb59eb1e21d8db045579e9a36647885ccb69673456d": {
+    "catalogKey": "Legacy content. A quantitatively backed ontology from {{lab}} is coming soon.",
+    "source": "Legacy content. A quantitatively backed ontology from {{lab}} is coming soon.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/components/common/SEIRoadmapNotice.tsx"
+    ],
+    "glossaryTerms": [
+      "Legacy content. A quantitatively backed ontology from {{lab}} is coming soon."
     ]
   },
   "legacy.634d16f0af6252e1c20ee28cd9e7b1357c4f67695adadf7b9ddc59c877405829": {
@@ -17410,6 +17399,17 @@
       "Sensory overload"
     ]
   },
+  "legacy.8363a26bf01877362780dd73a75147aa7131760e2e4184ccc71df88199a22414": {
+    "catalogKey": "Show fewer countries",
+    "source": "Show fewer countries",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/article/components/sections/LegalitySectionView.client.tsx"
+    ],
+    "glossaryTerms": [
+      "Show fewer countries"
+    ]
+  },
   "legacy.83847367d9b533f193f7c05ba1f102d0dd7565a1606b46f0e76d45b5f7b962af": {
     "catalogKey": "Full tolerance",
     "source": "Full tolerance",
@@ -19843,17 +19843,6 @@
     ],
     "glossaryTerms": [
       ". Downloads also include third-party material with separate terms. See the license page before reusing it."
-    ]
-  },
-  "legacy.96ec5d338ae3cc5f788b7d5bbf86e0fb8d258d00cc2d6945329ca8b1df5a3959": {
-    "catalogKey": "Recently added",
-    "source": "Recently added",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/features/reports/pages/TripReportsExplorer.tsx"
-    ],
-    "glossaryTerms": [
-      "Recently added"
     ]
   },
   "legacy.970a3b33c5c9280755cd4bd999cf5b0090155dbd5d93163c8d90ab3e11ade3e3": {
@@ -26176,8 +26165,7 @@
     "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
     "locations": [
       "src/features/reports/components/ReportHeroSection.tsx",
-      "src/features/reports/components/TripReportCard.tsx",
-      "src/features/reports/pages/TripReportsExplorer.tsx"
+      "src/features/reports/components/TripReportCard.tsx"
     ],
     "glossaryTerms": [
       "Featured"

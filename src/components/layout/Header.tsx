@@ -583,7 +583,10 @@ export function Header({
               className="safari-svg-gpu h-10 w-10"
               draggable={false}
             />
-            {model.currentView.type === "home" ? null : <SiteVersionBadge variant="logoOverlay" />}
+            {/* The server renders a missing page as home, so hide the badge rather than leave it out. */}
+            <span className={model.currentView.type === "home" ? "hidden" : "contents"}>
+              <SiteVersionBadge variant="logoOverlay" />
+            </span>
           </span>
           <span className="hidden flex-col items-start justify-center gap-0.5 xl:flex">
             <span dir="ltr" className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>

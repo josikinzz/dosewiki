@@ -170,40 +170,6 @@ export function foldSparseGroups<TReport>(
     : [...kept.slice(0, tailIndex), folded, ...kept.slice(tailIndex)];
 }
 
-export function selectRecentlyAddedReports<TReport extends ReportLike>(
-  reports: readonly TReport[],
-  limit: number,
-): TReport[] {
-  return [...reports]
-    .sort((left, right) => {
-      const delta = publicationValue(right) - publicationValue(left);
-      if (delta !== 0) {
-        return delta;
-      }
-      const experience = reportDateValue(right) - reportDateValue(left);
-      return experience !== 0 ? experience : left.title.localeCompare(right.title);
-    })
-    .slice(0, Math.max(limit, 0));
-}
-
-export function selectFeaturedReports<TReport extends ReportLike>(
-  reports: readonly TReport[],
-  limit: number,
-): TReport[] {
-  return [...reports]
-    .filter((report) => report.featured)
-    .sort((left, right) => {
-      const delta = reportDateValue(right) - reportDateValue(left);
-      return delta !== 0 ? delta : left.title.localeCompare(right.title);
-    })
-    .slice(0, Math.max(limit, 0));
-}
-
-function publicationValue<TReport extends ReportLike>(report: TReport): number {
-  const parsed = report.publishedAt ? Date.parse(report.publishedAt) : Number.NaN;
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
 function sortWithinGroup<TReport extends ReportLike>(
   reports: readonly TReport[],
   sortKey: ReportSortKey,
@@ -256,10 +222,6 @@ function orderGroups<TReport extends ReportLike>(
     })
     .sort((left, right) => compareDatedLast(left.rank, right.rank, direction) || left.group.name.localeCompare(right.group.name))
     .map((entry) => entry.group);
-}
-
-function reportDateValue<TReport extends Pick<ReportLike, "subject">>(report: TReport): number {
-  return tripDateSortValue(report.subject.trip_date) ?? 0;
 }
 
 export function getSubstanceTripReportGroups<TReport extends Pick<TripReport, "featured" | "substances" | "title">>(

@@ -20,10 +20,8 @@ import { substanceIconName } from "@/utils/josieIcons";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorLink } from "./AuthorLink";
-import { FeaturedStar } from "./FeaturedStar";
 import { isReportTitle } from "../domain/tripReportIndex";
 
-export type TripReportCardDensity = "full" | "compact";
 export type TripReportCardSurfaceTone = "default" | "dense";
 
 export type TripReportCardProjection = {
@@ -60,7 +58,6 @@ export function projectTripReportCard(
 
 export interface TripReportCardProps {
   className?: string;
-  density?: TripReportCardDensity;
   href?: string;
   onClick?: () => void;
   report: TripReportCardSource;
@@ -73,7 +70,6 @@ export interface TripReportCardProps {
 
 export const TripReportCard = memo(function TripReportCard({
   className,
-  density = "full",
   href,
   onClick,
   report,
@@ -84,25 +80,18 @@ export const TripReportCard = memo(function TripReportCard({
 }: TripReportCardProps) {
   const projected = projectTripReportCard(report);
   const disableNestedLinks = Boolean(href || onClick);
-  const content =
-    density === "compact" ? (
-      <CompactTripReportCardContent
-        report={projected}
-        disableNestedLinks={disableNestedLinks}
-        showFeatured={showFeatured}
-      />
-    ) : (
-      <FullTripReportCardContent
-        report={projected}
-        disableNestedLinks={disableNestedLinks}
-        showFeatured={showFeatured}
-        showSubstances={showSubstances}
-        showAuthor={showAuthor}
-        surfaceTone={surfaceTone}
-      />
-    );
+  const content = (
+    <TripReportCardContent
+      report={projected}
+      disableNestedLinks={disableNestedLinks}
+      showFeatured={showFeatured}
+      showSubstances={showSubstances}
+      showAuthor={showAuthor}
+      surfaceTone={surfaceTone}
+    />
+  );
   const cardClassName = cn(
-    getTripReportCardClassName(density, surfaceTone),
+    getTripReportCardClassName(surfaceTone),
     disableNestedLinks && "transition-[scale,border-color,background-color,box-shadow,color] duration-fast active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100",
     className,
   );
@@ -126,20 +115,9 @@ export const TripReportCard = memo(function TripReportCard({
   );
 });
 
-export const COMPACT_TRIP_REPORT_CARD_CLASS = cn(
-  surfaceVariants({ variant: "subtle", padding: "xs", radius: "lg" }),
-  interactiveSurfaceVariants({ variant: "quiet" }),
-  "group flex w-full items-center gap-3 text-start",
-);
-
 function getTripReportCardClassName(
-  density: TripReportCardDensity,
   surfaceTone: TripReportCardSurfaceTone,
 ) {
-  if (density === "compact") {
-    return COMPACT_TRIP_REPORT_CARD_CLASS;
-  }
-
   if (surfaceTone === "dense") {
     return cn(
       surfaceVariants({ variant: "subtle", padding: "md", radius: "lg" }),
@@ -155,7 +133,7 @@ function getTripReportCardClassName(
   );
 }
 
-function FullTripReportCardContent({
+function TripReportCardContent({
   disableNestedLinks,
   report,
   showFeatured,
@@ -194,38 +172,6 @@ function FullTripReportCardContent({
           substances={report.substances}
           surfaceTone={surfaceTone}
         />
-      ) : null}
-    </>
-  );
-}
-
-function CompactTripReportCardContent({
-  disableNestedLinks,
-  report,
-  showFeatured,
-}: {
-  disableNestedLinks: boolean;
-  report: TripReportCardProjection;
-  showFeatured: boolean;
-}) {
-  return (
-    <>
-      <div className="shrink-0 self-center">
-        <AuthorAvatar
-          authorName={report.authorName}
-          avatarUrl={report.authorAvatarUrl}
-          size={32}
-        />
-      </div>
-
-      <TripReportCardTitleBlock
-        report={report}
-        disableNestedLinks={disableNestedLinks}
-        compact
-      />
-
-      {showFeatured && report.featured ? (
-        <FeaturedStar size={20} className="theme-icon-accent shrink-0 self-center" />
       ) : null}
     </>
   );

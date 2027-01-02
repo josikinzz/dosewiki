@@ -1180,7 +1180,7 @@ a[data-nav-pending="true"] {
 }
 
 .theme-global-search-input:focus {
-  border-color: var(--theme-text-secondary);
+  border-color: var(--theme-field-focus-border);
   background-color: var(--theme-field-on-chrome-surface);
   box-shadow: var(--theme-elevation-field-inset);
 }
@@ -1200,7 +1200,7 @@ a[data-nav-pending="true"] {
 }
 
 .theme-home-search-input:focus {
-  border-color: var(--theme-text-secondary);
+  border-color: var(--theme-field-focus-border);
   background-color: var(--theme-home-search-input-focus-background-color);
   box-shadow: var(--theme-elevation-field-inset);
 }
@@ -3732,10 +3732,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 
 @media (hover: hover) {
   .theme-index-card-link:hover {
-    background: var(--theme-frosted-control-on-panel-hover-bg) !important;
     color: var(--theme-accent-strong) !important;
-    box-shadow: var(--theme-frosted-control-on-panel-hover-shadow) !important;
-    --tw-ring-color: var(--theme-index-card-link-hover-tw-ring-color);
   }
 }
 
@@ -3945,7 +3942,7 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 .theme-header-surface .theme-global-search-input:focus {
-  border-color: var(--theme-text-secondary);
+  border-color: var(--theme-field-focus-border);
   background: color-mix(
     in srgb,
     var(--theme-toggle-pill-bg) 76%,
@@ -3969,9 +3966,18 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
   outline-offset: -2px;
 }
 
+:root {
+  --theme-field-focus-border: color-mix(in srgb, var(--theme-accent) 60%, var(--theme-field-border));
+}
+
 :where(.theme-field-focus):is(:focus, [data-state="open"]) {
-  border-color: var(--theme-text-secondary);
+  border-color: var(--theme-field-focus-border);
   outline: none;
+}
+
+/* A pointer click opens a menu button; only the keyboard needs its focus shown. */
+button.theme-field-focus:focus:not(:focus-visible, [data-state="open"]) {
+  border-color: var(--theme-field-border);
 }
 
 @media (forced-colors: active) {
@@ -4157,7 +4163,8 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
   }
 }
 
-.theme-beta-disclaimer-icon {
+.theme-beta-disclaimer-icon,
+.theme-beta-disclaimer-text {
   color: var(--theme-danger-text-vivid);
 }
 
@@ -4171,7 +4178,7 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 .theme-beta-disclaimer {
-  color: var(--theme-text-secondary);
+  color: inherit;
   text-decoration-color: currentColor;
 }
 

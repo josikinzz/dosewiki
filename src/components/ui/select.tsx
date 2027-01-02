@@ -157,12 +157,12 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex w-full cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
+      "theme-menu-row relative flex w-full cursor-pointer select-none items-center py-1.5 pe-9 ps-2 text-sm outline-none data-[state=checked]:text-[var(--theme-accent-strong)]",
       className
     )}
     {...props}
   >
-    <span className="absolute start-2 flex size-4 items-center justify-center">
+    <span className="absolute end-2 flex size-4 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
         <Icon icon="lucide:check" size={16} className="theme-accent-emphasis" />
       </SelectPrimitive.ItemIndicator>

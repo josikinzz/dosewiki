@@ -566,7 +566,7 @@ html[data-visual-style="pro"] .theme-home-search-input {
 }
 
 html[data-visual-style="pro"] .theme-home-search-input:focus {
-  border-color: var(--theme-text-secondary);
+  border-color: var(--theme-field-focus-border);
   background-color: var(--ei-surface-raised);
   box-shadow: var(--theme-elevation-field-inset);
 }

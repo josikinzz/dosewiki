@@ -1,10 +1,10 @@
 {
   "zh-Hans": {
-    "compiledAt": "2027-01-01T22:58:18.494Z",
-    "catalogDigest": "f7d4808c4eb7e3e020431d4ce595dc8fc77308431c43a8dec98f831fad6e4cf2",
+    "compiledAt": "2027-01-01T23:46:49.875Z",
+    "catalogDigest": "a4de827d23ec582aad108b34629b63efdcef3aa7225ecc037b5e1c208157bd2f",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -794,11 +794,11 @@
     }
   },
   "ru": {
-    "compiledAt": "2027-01-01T22:58:03.130Z",
-    "catalogDigest": "b100f74f5dff8d8dac134e2a9e4d7e80059996c0b26ff3c3547ce2dbd817c0b3",
+    "compiledAt": "2027-01-01T23:46:26.100Z",
+    "catalogDigest": "28b399672a8220cfa7228a74dd7fb7a99ca6d7ce8217c4cf73c794d2efb7dcb4",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -2266,11 +2266,11 @@
     }
   },
   "nl": {
-    "compiledAt": "2027-01-01T22:57:25.803Z",
-    "catalogDigest": "d0debdb3ab1dfb4502cdddb84f9fa52ff42605b6f2cce553587c6167be465c5c",
+    "compiledAt": "2027-01-01T23:45:17.245Z",
+    "catalogDigest": "0270bb62cdf6131d7b5444d1b681c5bc0e6667030e2ea711e71a0cc18e33a4b3",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -8238,11 +8238,11 @@
     }
   },
   "ar": {
-    "compiledAt": "2027-01-01T22:52:08.085Z",
-    "catalogDigest": "d6c643f370a0e23adc71b64bab497b3b1b062a32701e03ef11d659418046cd8d",
+    "compiledAt": "2027-01-01T23:42:11.261Z",
+    "catalogDigest": "4860ea70a14ce75e756072849ee2d1180258369652270f3483ce7aba56640857",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -15764,11 +15764,11 @@
     }
   },
   "cs": {
-    "compiledAt": "2027-01-01T22:52:26.192Z",
-    "catalogDigest": "652d9daf8c879cd905c954dce55064ae6ff5e9365d936b406fba258a2ea16af7",
+    "compiledAt": "2027-01-01T23:42:33.243Z",
+    "catalogDigest": "cd36484fa7ed24da1f50cfd62012d3f6c349ed68c598729db008f9c127a90d64",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -20872,11 +20872,11 @@
     }
   },
   "de": {
-    "compiledAt": "2027-01-01T22:52:46.795Z",
-    "catalogDigest": "ae9ad8c1fcc2be7a837b9d088fd95c083844bd784b0a157108789577476b0f45",
+    "compiledAt": "2027-01-01T23:42:53.086Z",
+    "catalogDigest": "f03b32fc27d4ab385b82c919aeef5a233ccfe930f5e3c6ac8a9385bd79da5dc8",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -26352,11 +26352,11 @@
     }
   },
   "es": {
-    "compiledAt": "2027-01-01T22:53:08.201Z",
-    "catalogDigest": "35dea4d12f9101ed8f5545041abc41929df373d38a80e4bf6b3b95382d85b953",
+    "compiledAt": "2027-01-01T23:43:13.782Z",
+    "catalogDigest": "ca9e1fc591de8770d3a2414529c0be51a34316e668b0123bdd6c47e3452aa2fe",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -30218,11 +30218,11 @@
     }
   },
   "fr": {
-    "compiledAt": "2027-01-01T22:56:17.609Z",
-    "catalogDigest": "88e8550db24e953e50bda916cc078998f2969b38a12cf10300bf79c29114d871",
+    "compiledAt": "2027-01-01T23:43:57.005Z",
+    "catalogDigest": "c94b12a91bcbabc24b118af9309d19a8f6c23a04aca077a19a5ecd773e23dc54",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -34132,11 +34132,11 @@
     }
   },
   "hi": {
-    "compiledAt": "2027-01-01T22:56:34.767Z",
-    "catalogDigest": "02c08d38091314508cbd8b143fa2cb91921a5900bf467f9e369292f8391a9977",
+    "compiledAt": "2027-01-01T23:44:18.382Z",
+    "catalogDigest": "f92d3cd61063d6679a3a5e9000e958820f077a9c9fe97ea259b7faff8f1bad85",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -41946,11 +41946,11 @@
     }
   },
   "ja": {
-    "compiledAt": "2027-01-01T22:56:51.257Z",
-    "catalogDigest": "e08d5d5abddcfe265c103fd0941dfebfdd80d7f2563ebd4f0a1e63b8d08b621b",
+    "compiledAt": "2027-01-01T23:44:38.626Z",
+    "catalogDigest": "b5014ecb3e6da96264490112b17797797848190ba3ef05f64b2633cc4c347f2b",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -43490,11 +43490,11 @@
     }
   },
   "ko": {
-    "compiledAt": "2027-01-01T22:57:07.212Z",
-    "catalogDigest": "11f5d3a6421aa5f7d69e7ce9568f8ac536f15ba8c546f4b0105f647211d44013",
+    "compiledAt": "2027-01-01T23:44:57.797Z",
+    "catalogDigest": "d3248f54e44fda6287296ceafddfdd162ac7ea49ef96cffa86dfeeabf0faf6c3",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -48802,11 +48802,11 @@
     }
   },
   "pl": {
-    "compiledAt": "2027-01-01T22:54:46.561Z",
-    "catalogDigest": "fd64c3b05b81739b90d0fd92929f66fc98b8b27338cd9bad2fa7417d7c85d547",
+    "compiledAt": "2027-01-01T23:45:41.238Z",
+    "catalogDigest": "7327c776c34d3eb41719cd86a9c686d3ba6b6c71b913bbd52ee9869ab86d7948",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -53892,11 +53892,11 @@
     }
   },
   "pt": {
-    "compiledAt": "2027-01-01T22:57:44.760Z",
-    "catalogDigest": "c925b4b0ffb5efd057628149283b2223ba8b345fef40e219f6cc524d063bdd4c",
+    "compiledAt": "2027-01-01T23:46:03.000Z",
+    "catalogDigest": "7af9e49b4e5c65fce8596105bee366c39e33d36b8d1a7ae4db0c8867f3d8e75e",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
@@ -58742,11 +58742,11 @@
     }
   },
   "fa": {
-    "compiledAt": "2027-01-01T22:55:59.156Z",
-    "catalogDigest": "12f3003e4429330ec0d65d2e0a85cc11386d3d76a8e37832c6712e02d50a1b47",
+    "compiledAt": "2027-01-01T23:43:35.467Z",
+    "catalogDigest": "9a0881cea85f44b7a6267ed24d8c3c4c9c31292f8a775f926fa5376232df10e5",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
-    "sourceInventoryDigest": "55bc05d81193c963eb17d5c3e7410a8ecac75d0c4ac86251ea50f44b3de74f1a",
+    "sourceInventoryDigest": "b925d8dd7de497f80e5833d810cf7fc0129aebe16292b5cf2c9f1e69c19ab70e",
     "pendingRefresh": [],
     "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [

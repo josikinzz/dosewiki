@@ -10,6 +10,7 @@ import type {
   USStateLegality,
 } from "@/schema";
 import {
+  CANONICAL_LEGAL_STATUSES,
   CANONICAL_STATUS_LABELS,
   type CanonicalLegalStatus,
 } from "@/schema/substance/legalStatuses";
@@ -28,6 +29,7 @@ import {
   ToneGroupHeading,
 } from "./articleSectionViews.editor";
 import {
+  LegalityCountryList,
   LegalityDisclosures,
   LegalityRowView,
 } from "./LegalitySectionView.client";
@@ -93,12 +95,6 @@ const EXACT: Record<string, LegalityTone> = {
   Unscheduled: "gray",
   "Not scheduled": "gray",
 };
-// What each group heading already says, so its rows need not repeat it.
-const PLAIN_STATUSES: Partial<Record<LegalityTone, CanonicalLegalStatus>> = {
-  red: "prohibited",
-  blue: "prescription_only",
-  gray: "unscheduled",
-};
 const PATTERNS: [RegExp, LegalityTone][] = [
   [/\billegal\b|\bprohibited\b|\bbanned\b|\bforbidden\b/i, "red"],
   [/\bclass\s*a\b/i, "red"],
@@ -126,6 +122,16 @@ const GROUPS: { tone: LegalityTone; label: string; title?: string }[] = [
     title: msg("Not scheduled does not imply legal to possess or supply"),
   },
 ];
+
+/** The heading a country is listed under. It says the status, so rows need not. */
+function statusHeading({ tone, label, canonical }: ReturnType<typeof badge>): string {
+  if (canonical === "analog_covered") return msg("Analogue or blanket ban");
+  if (canonical) return CANONICAL_STATUS_LABELS[canonical];
+  const written = label.trim().toLowerCase();
+  return Object.values(CANONICAL_STATUS_LABELS).find((known) => known.toLowerCase() === written)
+    ?? GROUPS.find((group) => group.tone === tone)?.label
+    ?? label;
+}
 
 // Common non-canonical legality status labels translated in LegalityRowView
 // when a row carries a plain status string without inline citations.
@@ -385,12 +391,9 @@ function Row({
       statusTone={resolved.tone}
       statusRepeatsGroup={
         isGrouped &&
-        (resolved.canonical
-          ? PLAIN_STATUSES[resolved.tone] === resolved.canonical
-          : GROUPS.some(
-              ({ tone, label }) =>
-                tone === resolved.tone && label === resolved.label,
-            ))
+        // A citation on the status needs the visible label.
+        (!info.status || stripCitationTokens(info.status) === info.status) &&
+        (Boolean(resolved.canonical) || statusHeading(resolved).toLowerCase() === resolved.label.trim().toLowerCase())
       }
       statusTitle={resolved.canonical ? undefined : resolved.label}
       statusLabel={
@@ -459,7 +462,7 @@ function States({
           value=""
         />
       )}
-      <div className="space-y-1">
+      <div className="grid items-start gap-y-1 sm:grid-cols-2 sm:gap-x-10">
         {states.map(([name, info]) => {
           const file =
             usStateFlagMappings[name as keyof typeof usStateFlagMappings];
@@ -513,55 +516,64 @@ export const LegalitySection = memo(function LegalitySection({
   ) : undefined;
   const anchorIds = countryAnchorIds(countries);
   const mapShapes = buildMapShapes(countries, anchorIds, states);
-  const groups = GROUPS.map((group) => ({
-    ...group,
-    entries: countries.filter(([, info]) => badge(info).tone === group.tone),
-  })).filter((group) => group.entries.length);
+  const order = [
+    ...CANONICAL_LEGAL_STATUSES.map((canonical) =>
+      canonical === "analog_covered" ? msg("Analogue or blanket ban") : CANONICAL_STATUS_LABELS[canonical]),
+    ...GROUPS.map((group) => group.label),
+  ];
+  const byHeading = new Map<string, { title?: string; entries: typeof countries }>();
+  for (const entry of countries) {
+    const resolved = badge(entry[1]);
+    const label = statusHeading(resolved);
+    const group = byHeading.get(label) ?? {
+      title: GROUPS.find(({ tone }) => tone === resolved.tone)?.title,
+      entries: [],
+    };
+    group.entries.push(entry);
+    byHeading.set(label, group);
+  }
+  const groups = [...byHeading]
+    .map(([label, group]) => ({ label, ...group }))
+    .sort((left, right) => order.indexOf(left.label) - order.indexOf(right.label));
   const countryGroups =
     countries.length || states.length ? (
       <LegalityDisclosures className="space-y-6">
         {groups.map((group) => (
-          <section key={group.tone} className="min-w-0">
+          <section key={group.label} className="min-w-0">
             <ToneGroupHeading
               label={group.label}
               count={group.entries.length}
               title={group.title}
             />
-            <div className="min-w-0 sm:flex sm:gap-10">
-              {[
-                group.entries.slice(0, Math.ceil(group.entries.length / 2)),
-                group.entries.slice(Math.ceil(group.entries.length / 2)),
-              ].map((column, index) => (
-                <div key={index} className="min-w-0 sm:w-0 sm:flex-1">
-                  {column.map(([name, info]) => {
-                    const code = getCountryCode(name);
-                    return (
-                      <div key={name} className="min-w-0">
-                        <Row
-                          article={article}
-                          name={name}
-                          info={info}
-                          variant="country"
-                          anchorId={anchorIds.get(name)}
-                          pathParts={["legality", "countries", name]}
-                          flagSrc={code ? `/flags/${code}.svg` : undefined}
-                          footer={
-                            name === "United States" && states.length ? (
-                              <States
-                                usAnchorId={anchorIds.get(name)}
-                                article={article}
-                                note={legality.usStatesNote}
-                                states={states}
-                              />
-                            ) : undefined
-                          }
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            <LegalityCountryList
+              rows={group.entries.map(([name, info]) => {
+                const code = getCountryCode(name);
+                return {
+                  key: name,
+                  row: (
+                    <Row
+                      article={article}
+                      name={name}
+                      info={info}
+                      variant="country"
+                      anchorId={anchorIds.get(name)}
+                      pathParts={["legality", "countries", name]}
+                      flagSrc={code ? `/flags/${code}.svg` : undefined}
+                      footer={
+                        name === "United States" && states.length ? (
+                          <States
+                            usAnchorId={anchorIds.get(name)}
+                            article={article}
+                            note={legality.usStatesNote}
+                            states={states}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  ),
+                };
+              })}
+            />
           </section>
         ))}
       </LegalityDisclosures>
