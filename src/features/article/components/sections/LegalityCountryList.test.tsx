@@ -35,4 +35,6 @@ it("opens the list for a link to a folded country", () => {
   window.location.hash = "country-25";
   act(() => void window.dispatchEvent(new HashChangeEvent("hashchange")));
   expect(foldedCount()).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Show fewer countries" }));
+  expect(foldedCount()).toBe(20);
 });

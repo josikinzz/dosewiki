@@ -50,6 +50,12 @@ button.index-card-menu:is(:hover, :focus-visible, [data-state="open"]) {
   .index-card .index-card-menu { width: 2rem; }
 }
 
+/* Very large text: break a word before it pushes the count off the card. */
+@container index-card-head (width < 12.5rem) {
+  .index-card .index-card-name,
+  .index-card .index-card-heading > [id] { min-width: 0; }
+}
+
 .index-card-section + .index-card-section {
   margin-block-start: 1.25rem;
 }

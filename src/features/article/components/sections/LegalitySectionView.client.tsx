@@ -241,6 +241,7 @@ export function LegalityCountryList({ rows }: { rows: { key: string; row: ReactN
   const t = useT();
   const listId = useId();
   const listRef = useRef<HTMLDivElement | null>(null);
+  const followedHash = useRef(false);
   const [open, setOpen] = useState(false);
   const limit = rows.length > FOLD_ABOVE ? VISIBLE_COUNTRIES : rows.length;
   const hiddenCount = rows.length - limit;
@@ -259,7 +260,9 @@ export function LegalityCountryList({ rows }: { rows: { key: string; row: ReactN
       const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
       if (target && folded.some((row) => row.contains(target))) reveal();
     };
-    revealHash();
+    // Follow the saved address once, so closing the list keeps it closed.
+    if (!followedHash.current) revealHash();
+    followedHash.current = true;
     list.addEventListener("beforematch", reveal);
     window.addEventListener("hashchange", revealHash);
     return () => {

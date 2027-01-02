@@ -111,3 +111,14 @@
     }
   }
 }
+
+/* Without scripts nothing can open a fold, so show everything. */
+@media (scripting: none) {
+  .theme-effects-masonry .theme-effect-note[data-estimated] > [data-note-rest] { display: inline !important; }
+  .theme-effects-masonry .theme-effect-note[data-estimated] > .theme-prose-disclosure { display: none !important; }
+
+  /* Tailwind hides [hidden] with !important in this layer. */
+  @layer base {
+    div[data-legality-folded] { display: block !important; }
+  }
+}

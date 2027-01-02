@@ -391,6 +391,8 @@ function Row({
       statusTone={resolved.tone}
       statusRepeatsGroup={
         isGrouped &&
+        // A citation on the status needs the visible label.
+        (!info.status || stripCitationTokens(info.status) === info.status) &&
         (Boolean(resolved.canonical) || statusHeading(resolved).toLowerCase() === resolved.label.trim().toLowerCase())
       }
       statusTitle={resolved.canonical ? undefined : resolved.label}
@@ -519,18 +521,20 @@ export const LegalitySection = memo(function LegalitySection({
       canonical === "analog_covered" ? msg("Analogue or blanket ban") : CANONICAL_STATUS_LABELS[canonical]),
     ...GROUPS.map((group) => group.label),
   ];
-  const groups = GROUPS.flatMap(({ tone, title }) => {
-    const byHeading = new Map<string, typeof countries>();
-    for (const entry of countries) {
-      const resolved = badge(entry[1]);
-      if (resolved.tone !== tone) continue;
-      const label = statusHeading(resolved);
-      byHeading.set(label, [...(byHeading.get(label) ?? []), entry]);
-    }
-    return [...byHeading]
-      .sort(([left], [right]) => order.indexOf(left) - order.indexOf(right))
-      .map(([label, entries]) => ({ label, title, entries }));
-  });
+  const byHeading = new Map<string, { title?: string; entries: typeof countries }>();
+  for (const entry of countries) {
+    const resolved = badge(entry[1]);
+    const label = statusHeading(resolved);
+    const group = byHeading.get(label) ?? {
+      title: GROUPS.find(({ tone }) => tone === resolved.tone)?.title,
+      entries: [],
+    };
+    group.entries.push(entry);
+    byHeading.set(label, group);
+  }
+  const groups = [...byHeading]
+    .map(([label, group]) => ({ label, ...group }))
+    .sort((left, right) => order.indexOf(left.label) - order.indexOf(right.label));
   const countryGroups =
     countries.length || states.length ? (
       <LegalityDisclosures className="space-y-6">
