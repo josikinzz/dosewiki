@@ -36,7 +36,7 @@ export const VISUAL_STYLE_STYLESHEETS: Readonly<Record<VisualStyle, AppearanceSt
         id: PRO_THEME_STYLESHEET_LINK_ID,
         href: PRO_THEME_STYLESHEET_HREF,
         anchor: VISUAL_STYLE_STYLESHEET_ANCHOR,
-        blocksFirstPaint: false,
+        blocksFirstPaint: true,
       }
     : null,
   wiki: WIKI_THEME_STYLESHEET_REQUIRED

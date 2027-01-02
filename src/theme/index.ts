@@ -29,6 +29,11 @@ import {
   TEXT_SIZE_PROPERTY,
   TEXT_SIZE_RANGE,
 } from "./appearanceTypography";
+import {
+  THEME_EXPERIMENT_EXISTING_MARKER,
+  THEME_EXPERIMENT_STORAGE_KEY,
+  THEME_EXPERIMENT_VARIANTS,
+} from "./themeExperiment";
 import tokenInterface from "./theme-token-interface.json";
 
 const THEME_TOKEN_INTERFACE = tokenInterface;
@@ -92,6 +97,16 @@ export const SURFACE_HUE_STORAGE_KEY = THEME_TOKEN_INTERFACE.surfaceHueStorageKe
 export const ACCENT_HUE_STORAGE_KEY = THEME_TOKEN_INTERFACE.accentHueStorageKey;
 export const THEME_META_ID = THEME_TOKEN_INTERFACE.metaId;
 
+export {
+  isThemeExperimentVariant,
+  readThemeExperimentAssignment,
+  THEME_EXPERIMENT_EXISTING_MARKER,
+  THEME_EXPERIMENT_ID,
+  THEME_EXPERIMENT_STORAGE_KEY,
+  THEME_EXPERIMENT_VARIANTS,
+  type ThemeExperimentAssignment,
+} from "./themeExperiment";
+
 export const APPEARANCE_META_COLORS = THEME_TOKEN_INTERFACE.metaColors as Readonly<
   Record<VisualStyle, Readonly<Record<ColorScheme, string>>>
 >;
@@ -138,6 +153,7 @@ function buildAxisResolution({
   storageKey,
   validitySet,
   resolveSystem = false,
+  randomizeVisualStyle = false,
 }: {
   variable: string;
   fallback: string;
@@ -145,6 +161,7 @@ function buildAxisResolution({
   storageKey: string;
   validitySet: string;
   resolveSystem?: boolean;
+  randomizeVisualStyle?: boolean;
 }): string {
   if (locked) {
     return `  const ${variable} = ${JSON.stringify(fallback)};`;
@@ -174,6 +191,38 @@ function buildAxisResolution({
   }`;
   }
 
+  if (randomizeVisualStyle) {
+    return `  let ${variable} = ${JSON.stringify(fallback)};
+  try {
+    const stored = window.localStorage.getItem(${JSON.stringify(storageKey)});
+    if (Object.prototype.hasOwnProperty.call(${validitySet}, stored)) {
+      ${variable} = stored;
+      if (!window.localStorage.getItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)})) {
+        window.localStorage.setItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)}, ${JSON.stringify(THEME_EXPERIMENT_EXISTING_MARKER)});
+      }
+    } else {
+      const p = window.location.pathname;
+      if (p !== "/embed/replications" && !p.startsWith("/dev") && !(typeof navigator !== "undefined" && navigator.webdriver)) {
+        const POOL = ${JSON.stringify(THEME_EXPERIMENT_VARIANTS)};
+        const exp = window.localStorage.getItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)});
+        const hadExp = POOL.indexOf(exp) !== -1;
+        const picked = hadExp ? exp : POOL[Math.floor(Math.random() * POOL.length)];
+        if (!hadExp) window.localStorage.setItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)}, picked);
+        try {
+          window.localStorage.setItem(${JSON.stringify(storageKey)}, picked);
+          ${variable} = picked;
+        } catch {
+          if (!hadExp) {
+            try {
+              window.localStorage.removeItem(${JSON.stringify(THEME_EXPERIMENT_STORAGE_KEY)});
+            } catch {}
+          }
+        }
+      }
+    }
+  } catch {}`;
+  }
+
   return `  let ${variable} = ${JSON.stringify(fallback)};
   try {
     const stored = window.localStorage.getItem(${JSON.stringify(storageKey)});
@@ -199,6 +248,7 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
     locked: !policy.showVisualStyleToggle,
     storageKey: VISUAL_STYLE_STORAGE_KEY,
     validitySet: "COLORS",
+    randomizeVisualStyle: policy.showVisualStyleToggle,
   });
   const colorScheme = buildAxisResolution({
     variable: "scheme",

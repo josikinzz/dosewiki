@@ -8,6 +8,10 @@ import {
   POSTHOG_PROJECT_KEY,
   POSTHOG_UI_HOST,
 } from "@server/next/analyticsHostPolicy";
+import {
+  attachPostHogThemeTracking,
+  enrichPostHogEventWithTheme,
+} from "@/theme/themeAnalytics";
 
 let postHogStarted = false;
 
@@ -77,7 +81,9 @@ export function ApprovedPublicAnalytics({ host }: { host?: string }) {
           disable_external_dependency_loading: true,
           persistence: "localStorage",
           respect_dnt: true,
+          before_send: enrichPostHogEventWithTheme,
         });
+        attachPostHogThemeTracking(importedPostHog);
         return;
       }
 

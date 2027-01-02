@@ -105,6 +105,7 @@ describe("theme bootstrap pre-paint system color scheme", () => {
 
   it("defaults first-time DoseWiki visitors to OS light before paint", () => {
     installMatchMedia("light");
+    vi.spyOn(Math, "random").mockReturnValue(0);
     new Function(buildThemeBootstrapScript(SITE_FLAVOR_CONFIGS.dosewiki))();
 
     expect(document.documentElement.dataset.theme).toBe("light");
@@ -120,6 +121,7 @@ describe("theme bootstrap pre-paint system color scheme", () => {
 
   it("defaults first-time DoseWiki visitors to OS dark with baked defaults", () => {
     installMatchMedia("dark");
+    vi.spyOn(Math, "random").mockReturnValue(0);
     new Function(buildThemeBootstrapScript(SITE_FLAVOR_CONFIGS.dosewiki))();
 
     expect(document.documentElement.dataset.theme).toBe("dark");
